@@ -1,0 +1,146 @@
+import 'package:drift/drift.dart';
+
+/// User's MS profile & emergency details (single-row table).
+class HealthProfiles extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get fullName => text().withDefault(const Constant(''))();
+  TextColumn get msType =>
+      text().withDefault(const Constant('RRMS'))(); // RRMS, SPMS, PPMS, CIS
+  DateTimeColumn get diagnosisDate => dateTime().nullable()();
+  TextColumn get bloodType => text().withDefault(const Constant(''))();
+  TextColumn get allergies => text().withDefault(const Constant(''))();
+  TextColumn get emergencyNotes => text().withDefault(const Constant(''))();
+  TextColumn get emergencyContactName =>
+      text().withDefault(const Constant(''))();
+  TextColumn get emergencyContactPhone =>
+      text().withDefault(const Constant(''))();
+  TextColumn get regionCode => text().withDefault(const Constant('GLOBAL'))();
+  TextColumn get tempUnit => text().withDefault(const Constant('C'))(); // C or F
+  IntColumn get dailySpoonBudget =>
+      integer().withDefault(const Constant(12))();
+  IntColumn get dailyHydrationGoalMl =>
+      integer().withDefault(const Constant(2000))();
+}
+
+/// Care team contacts (neurologist, MS nurse, GP, pharmacy).
+class CareTeamMembers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get role => text()(); // neurologist, ms_nurse, gp, pharmacy, other
+  TextColumn get phone => text().withDefault(const Constant(''))();
+  TextColumn get clinic => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Medications: daily pills, cyclic injections, infusions, PRN meds.
+class Medications extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get category =>
+      text()(); // pill, injection, infusion, prn
+  TextColumn get dosage => text()();
+  TextColumn get scheduleType =>
+      text()(); // daily, interval_days, weekly, monthly, prn
+  IntColumn get intervalDays => integer().withDefault(const Constant(1))();
+  TextColumn get reminderTime =>
+      text().withDefault(const Constant('08:00'))(); // HH:mm
+  BoolColumn get trackInjectionSite =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get nextDueAt => dateTime().nullable()();
+  IntColumn get remainingAmount => integer().nullable()();
+  IntColumn get refillThreshold => integer().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Dose adherence & injection-site history.
+class MedicationLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get medicationId =>
+      integer().references(Medications, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get loggedAt => dateTime()();
+  TextColumn get status => text()(); // taken, skipped, snoozed
+  TextColumn get injectionSite => text().nullable()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Quick 1-tap daily symptom & wellbeing check-ins.
+class SymptomCheckIns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get fatigue => integer().withDefault(const Constant(1))(); // 1-5
+  IntColumn get brainFog => integer().withDefault(const Constant(1))(); // 1-5
+  IntColumn get spasticityPain =>
+      integer().withDefault(const Constant(1))(); // 1-5
+  IntColumn get mobility => integer().withDefault(const Constant(1))(); // 1-5
+  IntColumn get mood => integer().withDefault(const Constant(3))(); // 1-5
+  TextColumn get triggersJson => text().withDefault(const Constant('[]'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Relapse / flare-up timeline.
+class FlareLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get endDate => dateTime().nullable()();
+  TextColumn get symptoms => text()();
+  IntColumn get severity => integer().withDefault(const Constant(3))(); // 1-5
+  TextColumn get treatmentNotes => text().withDefault(const Constant(''))();
+}
+
+/// Daily energy ("Spoon") & hydration pacing logs.
+class PacingLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get spoonsUsed => integer().withDefault(const Constant(0))();
+  IntColumn get hydrationMl => integer().withDefault(const Constant(0))();
+}
+
+/// Heat sensitivity (Uhthoff's phenomenon) settings.
+class HeatSettings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  RealColumn get tempThresholdC =>
+      real().withDefault(const Constant(26.0))();
+  RealColumn get apparentTempThresholdC =>
+      real().withDefault(const Constant(28.0))();
+  BoolColumn get useGps => boolean().withDefault(const Constant(true))();
+  TextColumn get savedCityName =>
+      text().withDefault(const Constant('Melbourne'))();
+  RealColumn get savedLat => real().withDefault(const Constant(-37.8136))();
+  RealColumn get savedLon => real().withDefault(const Constant(144.9631))();
+  BoolColumn get alertsEnabled => boolean().withDefault(const Constant(true))();
+}
+
+/// Private MRI/lab/prescription document vault.
+class VaultDocuments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get category =>
+      text()(); // mri, lab, prescription, insurance, other
+  TextColumn get localPath => text()();
+  DateTimeColumn get documentDate => dateTime()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Appointments, MRI scans, bloodwork, and infusions.
+class Appointments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get type =>
+      text()(); // neuro, mri, lab, infusion, other
+  DateTimeColumn get dateTimeAt => dateTime()();
+  TextColumn get location => text().withDefault(const Constant(''))();
+  IntColumn get reminderHoursBefore =>
+      integer().withDefault(const Constant(24))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// User-saved personal assistance resources.
+class PersonalResources extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text()();
+  TextColumn get category => text().withDefault(const Constant('other'))();
+  TextColumn get url => text().withDefault(const Constant(''))();
+  TextColumn get phone => text().withDefault(const Constant(''))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}

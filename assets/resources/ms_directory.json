@@ -1,0 +1,110 @@
+[
+  {
+    "id": "global_msif",
+    "title": "Multiple Sclerosis International Federation (MSIF)",
+    "region": "GLOBAL",
+    "category": "society",
+    "description": "Global network of MS organizations, research updates, and country-by-country support directory.",
+    "url": "https://www.msif.org",
+    "phone": ""
+  },
+  {
+    "id": "global_who_mental",
+    "title": "Find A Helpline — Global Crisis Support",
+    "region": "GLOBAL",
+    "category": "helpline",
+    "description": "Free, confidential mental health and crisis support lines in over 130 countries.",
+    "url": "https://findahelpline.com",
+    "phone": ""
+  },
+  {
+    "id": "au_ms_australia",
+    "title": "MS Australia",
+    "region": "AU",
+    "category": "society",
+    "description": "National peak body for people living with MS in Australia, advocacy, and state service links.",
+    "url": "https://www.msaustralia.org.au",
+    "phone": "1800 042 138"
+  },
+  {
+    "id": "au_ndis",
+    "title": "NDIS (National Disability Insurance Scheme)",
+    "region": "AU",
+    "category": "financial",
+    "description": "Australian government funding for disability supports, mobility aids, and home modifications.",
+    "url": "https://www.ndis.gov.au",
+    "phone": "1800 800 110"
+  },
+  {
+    "id": "au_lifeline",
+    "title": "Lifeline Australia",
+    "region": "AU",
+    "category": "helpline",
+    "description": "24/7 crisis support and suicide prevention.",
+    "url": "https://www.lifeline.org.au",
+    "phone": "13 11 14"
+  },
+  {
+    "id": "us_nmss",
+    "title": "National MS Society (USA)",
+    "region": "US",
+    "category": "society",
+    "description": "MS Navigators, support groups, financial assistance, and cooling program referrals.",
+    "url": "https://www.nationalmssociety.org",
+    "phone": "1-800-344-4867"
+  },
+  {
+    "id": "us_msaa_cooling",
+    "title": "MSAA Cooling Distribution Program",
+    "region": "US",
+    "category": "cooling",
+    "description": "Provides free cooling vests and accessories to eligible individuals living with MS.",
+    "url": "https://mymsaa.org/msaa-help/cooling-products/",
+    "phone": "1-800-532-7667"
+  },
+  {
+    "id": "us_988",
+    "title": "988 Suicide & Crisis Lifeline",
+    "region": "US",
+    "category": "helpline",
+    "description": "24/7 free and confidential emotional support.",
+    "url": "https://988lifeline.org",
+    "phone": "988"
+  },
+  {
+    "id": "uk_ms_society",
+    "title": "MS Society UK",
+    "region": "UK",
+    "category": "society",
+    "description": "UK MS helpline, benefits advice, local groups, and research.",
+    "url": "https://www.mssociety.org.uk",
+    "phone": "0808 800 8000"
+  },
+  {
+    "id": "uk_ms_trust",
+    "title": "MS Trust (UK)",
+    "region": "UK",
+    "category": "society",
+    "description": "Trusted clinical information, MS nurse finder, and symptom guides.",
+    "url": "https://mstrust.org.uk",
+    "phone": "0800 032 3839"
+  },
+  {
+    "id": "ca_ms_canada",
+    "title": "MS Canada",
+    "region": "CA",
+    "category": "society",
+    "description": "MS Knowledge Network, peer support, and financial/equipment assistance programs.",
+    "url": "https://mscanada.ca",
+    "phone": "1-844-859-6789"
+  },
+  {
+    "id": "eu_emsp",
+    "title": "European Multiple Sclerosis Platform (EMSP)",
+    "region": "EU",
+    "category": "society",
+    "description": "Umbrella organization connecting national MS societies across Europe.",
+    "url": "https://emsp.org",
+    "phone": ""
+  }
+]

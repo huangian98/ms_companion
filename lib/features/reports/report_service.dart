@@ -1,0 +1,106 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:csv/csv.dart';
+import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import '../../core/database/app_database.dart';
+import '../medications/medication_logic.dart';
+
+class ReportService {
+  /// Builds a Neurologist Visit Prep PDF in memory.
+  static Future<Uint8List> buildNeurologistVisitPdf({
+    required HealthProfile profile,
+    required List<Medication> medications,
+    required List<MedicationLog> medLogs,
+    required List<SymptomCheckIn> checkIns,
+    required List<FlareLog> flares,
+  }) async {
+    final doc = pw.Document();
+    final adherence = MedicationLogic.calculateAdherencePercent(medLogs);
+
+    double avg(Iterable<int> values) {
+      if (values.isEmpty) return 0;
+      return values.reduce((a, b) => a + b) / values.length;
+    }
+
+    final avgFatigue = avg(checkIns.map((c) => c.fatigue));
+    final avgFog = avg(checkIns.map((c) => c.brainFog));
+    final avgPain = avg(checkIns.map((c) => c.spasticityPain));
+
+    doc.addPage(
+      pw.MultiPage(
+        build: (context) => [
+          pw.Header(
+            level: 0,
+            child: pw.Text('Neurologist Visit Prep Summary'),
+          ),
+          pw.Text(
+            'Generated: ${DateFormat.yMMMd().add_jm().format(DateTime.now())}',
+          ),
+          pw.SizedBox(height: 12),
+          pw.Text('Patient: ${profile.fullName.isEmpty ? "Not set" : profile.fullName}'),
+          pw.Text('MS Type: ${profile.msType}'),
+          pw.Text('Allergies: ${profile.allergies.isEmpty ? "None" : profile.allergies}'),
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('Medications & Adherence')),
+          pw.Text('Overall logged adherence: ${adherence.toStringAsFixed(1)}%'),
+          pw.SizedBox(height: 6),
+          if (medications.isEmpty)
+            pw.Text('No active medications recorded.')
+          else
+            ...medications.map(
+              (m) => pw.Bullet(
+                text: '${m.name} (${m.dosage}) - ${m.category}, ${m.scheduleType}',
+              ),
+            ),
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('Symptom Averages (Last ${checkIns.length} Check-Ins)')),
+          pw.Text('Fatigue: ${avgFatigue.toStringAsFixed(1)} / 5'),
+          pw.Text('Brain Fog: ${avgFog.toStringAsFixed(1)} / 5'),
+          pw.Text('Spasticity / Pain: ${avgPain.toStringAsFixed(1)} / 5'),
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('Flare / Relapse History')),
+          if (flares.isEmpty)
+            pw.Text('No flares recorded.')
+          else
+            ...flares.map(
+              (f) => pw.Bullet(
+                text: '${DateFormat.yMMMd().format(f.startDate)}: ${f.symptoms} (Severity ${f.severity}/5)',
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return doc.save();
+  }
+
+  /// Generates a CSV string of symptom check-ins.
+  static String buildCheckInsCsv(List<SymptomCheckIn> checkIns) {
+    final rows = <List<dynamic>>[
+      ['Date', 'Fatigue', 'BrainFog', 'SpasticityPain', 'Mobility', 'Mood', 'Triggers', 'Notes'],
+      ...checkIns.map((c) => [
+            c.date.toIso8601String(),
+            c.fatigue,
+            c.brainFog,
+            c.spasticityPain,
+            c.mobility,
+            c.mood,
+            c.triggersJson,
+            c.notes,
+          ]),
+    ];
+    return const ListToCsvConverter().convert(rows);
+  }
+
+  /// Writes bytes to a temporary file for sharing via share_plus.
+  static Future<File> writeTempFile(String filename, List<int> bytes) async {
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path, filename));
+    return file.writeAsBytes(bytes, flush: true);
+  }
+}

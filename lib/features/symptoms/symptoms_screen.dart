@@ -1,0 +1,438 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/database/app_database.dart';
+import '../../core/providers.dart';
+
+final recentCheckInsProvider = StreamProvider<List<SymptomCheckIn>>((ref) {
+  return ref.watch(databaseProvider).watchRecentCheckIns(limit: 30);
+});
+
+final flareLogsProvider = StreamProvider<List<FlareLog>>((ref) {
+  return ref.watch(databaseProvider).watchFlareLogs();
+});
+
+const List<String> commonMsTriggers = [
+  'Heat',
+  'Poor Sleep',
+  'Stress',
+  'Overexertion',
+  'Illness',
+  'Dehydration',
+];
+
+class SymptomsScreen extends ConsumerWidget {
+  const SymptomsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final checkInsAsync = ref.watch(recentCheckInsProvider);
+    final flaresAsync = ref.watch(flareLogsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Symptoms & Wellbeing')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showQuickCheckInSheet(context, ref),
+        icon: const Icon(Icons.bolt),
+        label: const Text('1-Tap Check-In'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          checkInsAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Text('Error: $e'),
+            data: (checkIns) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '14-Day Fatigue & Brain Fog Trend',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 180,
+                    child: checkIns.isEmpty
+                        ? const Card(
+                            child: Center(
+                              child: Text('Log a check-in to see your trends.'),
+                            ),
+                          )
+                        : _SymptomTrendChart(checkIns: checkIns),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Flare / Relapse Log',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _showAddFlareDialog(context, ref),
+                        icon: const Icon(Icons.warning_amber_rounded),
+                        label: const Text('Log Flare'),
+                      ),
+                    ],
+                  ),
+                  flaresAsync.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (e, _) => Text('Error: $e'),
+                    data: (flares) {
+                      if (flares.isEmpty) {
+                        return const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('No flares logged.'),
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: flares.map((f) {
+                          final active = f.endDate == null;
+                          return Card(
+                            child: ListTile(
+                              leading: Icon(
+                                Icons.local_fire_department,
+                                color: active ? Colors.red : Colors.grey,
+                              ),
+                              title: Text(f.symptoms),
+                              subtitle: Text(
+                                'Started ${DateFormat.MMMd().format(f.startDate)}'
+                                '${f.endDate != null ? ' • Ended ${DateFormat.MMMd().format(f.endDate!)}' : ' • Ongoing'}'
+                                ' • Severity ${f.severity}/5',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (active)
+                                    TextButton(
+                                      onPressed: () => ref
+                                          .read(databaseProvider)
+                                          .resolveFlare(f.id, DateTime.now()),
+                                      child: const Text('Resolve'),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Delete flare entry',
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () => ref
+                                        .read(databaseProvider)
+                                        .deleteFlareLog(f.id),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Recent Check-Ins',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  ...checkIns.take(10).map((c) {
+                    return Card(
+                      child: ListTile(
+                        title: Text(DateFormat.MMMd().add_jm().format(c.date)),
+                        subtitle: Text(
+                          'Fatigue: ${c.fatigue}/5 • Fog: ${c.brainFog}/5 • Pain: ${c.spasticityPain}/5 • Mood: ${c.mood}/5',
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'Delete check-in',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => ref
+                              .read(databaseProvider)
+                              .deleteSymptomCheckIn(c.id),
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 80),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showAddFlareDialog(BuildContext context, WidgetRef ref) async {
+    final symptomsCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    int severity = 3;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Log Flare / Relapse'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: symptomsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Primary symptoms (e.g. optic neuritis, numbness)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Severity: '),
+                  Expanded(
+                    child: Slider(
+                      value: severity.toDouble(),
+                      min: 1,
+                      max: 5,
+                      divisions: 4,
+                      label: '$severity',
+                      onChanged: (v) => setState(() => severity = v.round()),
+                    ),
+                  ),
+                ],
+              ),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Treatment / notes (optional)',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (symptomsCtrl.text.trim().isEmpty) return;
+                await ref.read(databaseProvider).addFlareLog(
+                      FlareLogsCompanion.insert(
+                        startDate: DateTime.now(),
+                        symptoms: symptomsCtrl.text.trim(),
+                        severity: Value(severity),
+                        treatmentNotes: Value(notesCtrl.text.trim()),
+                      ),
+                    );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save Flare'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Quick 1-tap check-in bottom sheet usable from Dashboard or SymptomsScreen.
+Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
+  int fatigue = 2;
+  int brainFog = 2;
+  int spasticityPain = 2;
+  int mobility = 2;
+  int mood = 3;
+  final selectedTriggers = <String>{};
+  final notesCtrl = TextEditingController();
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          top: 20,
+          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Quick Daily Check-In',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              _ScaleRow(
+                label: 'Fatigue (1=Low, 5=Severe)',
+                value: fatigue,
+                onChanged: (v) => setState(() => fatigue = v),
+              ),
+              _ScaleRow(
+                label: 'Brain Fog',
+                value: brainFog,
+                onChanged: (v) => setState(() => brainFog = v),
+              ),
+              _ScaleRow(
+                label: 'Spasticity / Pain',
+                value: spasticityPain,
+                onChanged: (v) => setState(() => spasticityPain = v),
+              ),
+              _ScaleRow(
+                label: 'Mobility Difficulty',
+                value: mobility,
+                onChanged: (v) => setState(() => mobility = v),
+              ),
+              _ScaleRow(
+                label: 'Mood (1=Low, 5=Great)',
+                value: mood,
+                onChanged: (v) => setState(() => mood = v),
+              ),
+              const SizedBox(height: 8),
+              const Text('Triggers today:'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: commonMsTriggers.map((t) {
+                  final selected = selectedTriggers.contains(t);
+                  return FilterChip(
+                    label: Text(t),
+                    selected: selected,
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        selectedTriggers.add(t);
+                      } else {
+                        selectedTriggers.remove(t);
+                      }
+                    }),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Quick note (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () async {
+                    await ref.read(databaseProvider).addSymptomCheckIn(
+                          SymptomCheckInsCompanion.insert(
+                            date: DateTime.now(),
+                            fatigue: Value(fatigue),
+                            brainFog: Value(brainFog),
+                            spasticityPain: Value(spasticityPain),
+                            mobility: Value(mobility),
+                            mood: Value(mood),
+                            triggersJson:
+                                Value(jsonEncode(selectedTriggers.toList())),
+                            notes: Value(notesCtrl.text.trim()),
+                          ),
+                        );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('Save Check-In'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ScaleRow extends StatelessWidget {
+  const _ScaleRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 4),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 1, label: Text('1')),
+              ButtonSegment(value: 2, label: Text('2')),
+              ButtonSegment(value: 3, label: Text('3')),
+              ButtonSegment(value: 4, label: Text('4')),
+              ButtonSegment(value: 5, label: Text('5')),
+            ],
+            selected: {value},
+            onSelectionChanged: (s) => onChanged(s.first),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SymptomTrendChart extends StatelessWidget {
+  const _SymptomTrendChart({required this.checkIns});
+
+  final List<SymptomCheckIn> checkIns;
+
+  @override
+  Widget build(BuildContext context) {
+    final ordered = checkIns.take(14).toList().reversed.toList();
+    final fatigueSpots = <FlSpot>[];
+    final fogSpots = <FlSpot>[];
+
+    for (var i = 0; i < ordered.length; i++) {
+      fatigueSpots.add(FlSpot(i.toDouble(), ordered[i].fatigue.toDouble()));
+      fogSpots.add(FlSpot(i.toDouble(), ordered[i].brainFog.toDouble()));
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: LineChart(
+          LineChartData(
+            minY: 1,
+            maxY: 5,
+            titlesData: const FlTitlesData(
+              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            ),
+            lineBarsData: [
+              LineChartBarData(
+                spots: fatigueSpots,
+                isCurved: true,
+                color: Colors.teal,
+                barWidth: 3,
+              ),
+              LineChartBarData(
+                spots: fogSpots,
+                isCurved: true,
+                color: Colors.amber,
+                barWidth: 3,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

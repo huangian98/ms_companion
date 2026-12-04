@@ -1,0 +1,168 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/providers.dart';
+import 'report_service.dart';
+
+class ReportsAndSettingsScreen extends ConsumerStatefulWidget {
+  const ReportsAndSettingsScreen({super.key});
+
+  @override
+  ConsumerState<ReportsAndSettingsScreen> createState() =>
+      _ReportsAndSettingsScreenState();
+}
+
+class _ReportsAndSettingsScreenState
+    extends ConsumerState<ReportsAndSettingsScreen> {
+  bool _lockEnabled = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLockState();
+  }
+
+  Future<void> _loadLockState() async {
+    final enabled = await ref.read(securityServiceProvider).isLockEnabled();
+    if (mounted) setState(() => _lockEnabled = enabled);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lowSpoon = ref.watch(lowSpoonModeProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Reports & Security')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  title: const Text('Export Neurologist Visit Prep (PDF)'),
+                  subtitle: const Text(
+                      'Summarizes meds, adherence, symptom averages & flares'),
+                  trailing: _busy
+                      ? const CircularProgressIndicator()
+                      : const Icon(Icons.share),
+                  onTap: _busy ? null : _exportPdf,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.table_chart_outlined),
+                  title: const Text('Export Symptom History (CSV)'),
+                  subtitle: const Text('Spreadsheet-ready check-in logs'),
+                  trailing: const Icon(Icons.share),
+                  onTap: _busy ? null : _exportCsv,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Low-Spoon / Flare Mode'),
+                  subtitle: const Text(
+                      'High-contrast dark theme & oversized tap targets'),
+                  value: lowSpoon,
+                  onChanged: (v) =>
+                      ref.read(lowSpoonModeProvider.notifier).set(v),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('PIN / Biometric App Lock'),
+                  subtitle: const Text(
+                      'Require authentication when opening the app'),
+                  value: _lockEnabled,
+                  onChanged: _toggleLock,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleLock(bool enable) async {
+    final sec = ref.read(securityServiceProvider);
+    if (enable) {
+      final pinCtrl = TextEditingController();
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Set App Lock PIN'),
+          content: TextField(
+            controller: pinCtrl,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Enter 4+ digit PIN'),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, pinCtrl.text.trim().length >= 4),
+              child: const Text('Enable'),
+            ),
+          ],
+        ),
+      );
+      if (saved == true) {
+        await sec.setPin(pinCtrl.text.trim());
+        setState(() => _lockEnabled = true);
+      }
+    } else {
+      await sec.clearPin();
+      setState(() => _lockEnabled = false);
+    }
+  }
+
+  Future<void> _exportPdf() async {
+    setState(() => _busy = true);
+    try {
+      final db = ref.read(databaseProvider);
+      final profile = await db.getProfile();
+      final meds = await db.getAllMedications();
+      final logs = await db.watchRecentMedicationLogs(limit: 100).first;
+      final checkIns = await db.watchRecentCheckIns(limit: 90).first;
+      final flares = await db.watchFlareLogs().first;
+
+      final bytes = await ReportService.buildNeurologistVisitPdf(
+        profile: profile,
+        medications: meds,
+        medLogs: logs,
+        checkIns: checkIns,
+        flares: flares,
+      );
+      final file = await ReportService.writeTempFile(
+          'ms_neurologist_visit_prep.pdf', bytes);
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _exportCsv() async {
+    setState(() => _busy = true);
+    try {
+      final db = ref.read(databaseProvider);
+      final checkIns = await db.watchRecentCheckIns(limit: 365).first;
+      final csvText = ReportService.buildCheckInsCsv(checkIns);
+      final file = await ReportService.writeTempFile(
+          'ms_symptom_history.csv', utf8.encode(csvText));
+      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+}
