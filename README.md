@@ -24,6 +24,11 @@
   - **14-Day Trend Charts:** Visualize fatigue and brain fog trends over time.
   - **Spoon & Hydration Pacing:** Track daily energy ("Spoon") budget and water intake (`+250 mL`).
 
+- **Cognitive Function & Brain Fog**
+  - **30-Second Symbol-Digit Check (SDMT-Inspired):** Measures processing speed and reaction time using high-contrast geometric symbols, with symbol-to-digit mappings automatically shuffled to different positions between tests to avoid muscle memory.
+  - **PDQ-5 Brain Fog Screener:** Optional 5-item Perceived Deficits Questionnaire (MSQLI) covering attention, memory, planning, and mental slowing.
+  - **Personal Baseline & Comparable Cognitive Score (0–100):** Mark rested checks as your personal baseline, track your normalized 0–100 **Cognitive Score** over time on a trend chart, surface mild/noticeable brain fog signals, and include results in the Neurologist Visit Prep PDF.
+
 - **Heat Warning (Uhthoff's Phenomenon)**
   - Fetches live temperature, humidity, apparent temperature, and daily peak forecasts from the keyless **Open-Meteo** API (using device GPS or a configurable fallback city).
   - Evaluates customizable °C/°F thresholds, triggers local warnings, and surfaces practical MS cooling tips.
@@ -55,6 +60,7 @@
 
 - **100% Local-Only Storage:** All health records are stored on-device in an encrypted **SQLite (SQLCipher)** database via Drift (`ms_companion_encrypted.sqlite`). There is no remote backend or user account tracking.
 - **Key Management & App Lock:** The 32-byte encryption key is stored in `flutter_secure_storage` (iOS Keychain / Android Keystore, with an app-private fallback for unsigned simulator builds). Optional **PIN + Biometric App Lock** (`local_auth`) protects access on launch.
+- **Privacy Policy:** See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details on local data storage, permissions, and Open-Meteo weather requests.
 
 ---
 
