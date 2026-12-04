@@ -28,7 +28,7 @@ class MedicationsScreen extends ConsumerWidget {
         title: const Text('Medicine Tracker'),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddMedicationDialog(context, ref),
+        onPressed: () => _showMedicationFormDialog(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Add Med'),
       ),
@@ -86,6 +86,13 @@ class MedicationsScreen extends ConsumerWidget {
                       '${DateFormat.MMMd().add_jm().format(log.loggedAt)}'
                       '${log.injectionSite != null ? ' • Site: ${log.injectionSite}' : ''}',
                     ),
+                    trailing: IconButton(
+                      tooltip: 'Delete dose entry',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => ref
+                          .read(databaseProvider)
+                          .deleteMedicationLog(log.id),
+                    ),
                   );
                 }),
               const SizedBox(height: 80),
@@ -96,27 +103,46 @@ class MedicationsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _showAddMedicationDialog(
-      BuildContext context, WidgetRef ref) async {
-    final nameCtrl = TextEditingController();
-    final dosageCtrl = TextEditingController();
-    final intervalCtrl = TextEditingController(text: '14');
-    final remainingCtrl = TextEditingController();
-    final thresholdCtrl = TextEditingController(text: '5');
-    String category = 'pill';
-    String scheduleType = 'daily';
-    bool trackSite = false;
-    TimeOfDay reminder = const TimeOfDay(hour: 8, minute: 0);
-    final List<TimeOfDay> multiReminders = [
-      const TimeOfDay(hour: 8, minute: 0),
-      const TimeOfDay(hour: 20, minute: 0),
-    ];
+  Future<void> _showMedicationFormDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    Medication? existing,
+  }) async {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final dosageCtrl = TextEditingController(text: existing?.dosage ?? '');
+    final intervalCtrl = TextEditingController(
+      text: (existing?.intervalDays ?? 14).toString(),
+    );
+    final remainingCtrl = TextEditingController(
+      text: existing?.remainingAmount?.toString() ?? '',
+    );
+    final thresholdCtrl = TextEditingController(
+      text: (existing?.refillThreshold ?? 5).toString(),
+    );
+    String category = existing?.category ?? 'pill';
+    String scheduleType = existing?.scheduleType ?? 'daily';
+    bool trackSite = existing?.trackInjectionSite ?? false;
+
+    final parsedTimes = existing != null
+        ? MedicationLogic.parseReminderTimes(existing.reminderTime)
+            .map((t) => TimeOfDay(hour: t.hour, minute: t.minute))
+            .toList()
+        : <TimeOfDay>[];
+    TimeOfDay reminder =
+        parsedTimes.isNotEmpty ? parsedTimes.first : const TimeOfDay(hour: 8, minute: 0);
+    final List<TimeOfDay> multiReminders = parsedTimes.isNotEmpty
+        ? parsedTimes
+        : [
+            const TimeOfDay(hour: 8, minute: 0),
+            const TimeOfDay(hour: 20, minute: 0),
+          ];
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Add Medication'),
+          title: Text(isEdit ? 'Edit Medication' : 'Add Medication'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -301,31 +327,56 @@ class MedicationsScreen extends ConsumerWidget {
                     ? int.tryParse(thresholdCtrl.text.trim())
                     : null;
                 final db = ref.read(databaseProvider);
-                final id = await db.addMedication(
-                  MedicationsCompanion.insert(
-                    name: name,
-                    category: category,
-                    dosage: dosageCtrl.text.trim().isEmpty
-                        ? 'As prescribed'
-                        : dosageCtrl.text.trim(),
-                    scheduleType: scheduleType,
-                    intervalDays: Value(interval),
-                    reminderTime: Value(timeStr),
-                    trackInjectionSite: Value(trackSite),
-                    nextDueAt: Value(nextDue),
-                    remainingAmount: Value(remaining),
-                    refillThreshold: Value(threshold),
-                  ),
-                );
+                final dosageText = dosageCtrl.text.trim().isEmpty
+                    ? 'As prescribed'
+                    : dosageCtrl.text.trim();
+                final int medId;
+                if (isEdit) {
+                  medId = existing.id;
+                  await db.updateMedication(
+                    medId,
+                    MedicationsCompanion(
+                      name: Value(name),
+                      category: Value(category),
+                      dosage: Value(dosageText),
+                      scheduleType: Value(scheduleType),
+                      intervalDays: Value(interval),
+                      reminderTime: Value(timeStr),
+                      trackInjectionSite: Value(trackSite),
+                      nextDueAt: Value(nextDue),
+                      remainingAmount: Value(remaining),
+                      refillThreshold: Value(threshold),
+                    ),
+                  );
+                } else {
+                  medId = await db.addMedication(
+                    MedicationsCompanion.insert(
+                      name: name,
+                      category: category,
+                      dosage: dosageText,
+                      scheduleType: scheduleType,
+                      intervalDays: Value(interval),
+                      reminderTime: Value(timeStr),
+                      trackInjectionSite: Value(trackSite),
+                      nextDueAt: Value(nextDue),
+                      remainingAmount: Value(remaining),
+                      refillThreshold: Value(threshold),
+                    ),
+                  );
+                }
                 if (nextDue != null) {
                   await ref
                       .read(notificationServiceProvider)
                       .scheduleMedicationReminder(
-                        id: id,
+                        id: medId,
                         title: 'Medication Due: $name',
-                        body: dosageCtrl.text.trim(),
+                        body: dosageText,
                         scheduledAt: nextDue,
                       );
+                } else {
+                  await ref
+                      .read(notificationServiceProvider)
+                      .cancelReminder(medId);
                 }
                 if (ctx.mounted) Navigator.pop(ctx);
               },
@@ -425,6 +476,17 @@ class _MedicationCard extends ConsumerWidget {
                   child: const Text('Skip'),
                 ),
                 const Spacer(),
+                IconButton(
+                  tooltip: 'Edit medication',
+                  onPressed: () => context
+                      .findAncestorWidgetOfExactType<MedicationsScreen>()
+                      ?._showMedicationFormDialog(
+                        context,
+                        ref,
+                        existing: medication,
+                      ),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
                 IconButton(
                   tooltip: 'Update supply / refill alert',
                   onPressed: () => _showRefillDialog(context, ref),

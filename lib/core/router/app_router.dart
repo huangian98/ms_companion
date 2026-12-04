@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/exercise/exercise_screen.dart';
 import '../../features/medications/medications_screen.dart';
 import '../../features/reports/reports_and_settings_screen.dart';
 import '../../features/resources/resources_screen.dart';
@@ -19,7 +20,7 @@ final appRouter = GoRouter(
           '/meds' => 1,
           '/symptoms' => 2,
           '/vault' => 3,
-          '/resources' => 4,
+          '/exercise' => 4,
           _ => 0,
         };
         return Scaffold(
@@ -37,7 +38,7 @@ final appRouter = GoRouter(
                 case 3:
                   context.go('/vault');
                 case 4:
-                  context.go('/resources');
+                  context.go('/exercise');
               }
             },
             destinations: const [
@@ -62,9 +63,9 @@ final appRouter = GoRouter(
                 label: 'Vault',
               ),
               NavigationDestination(
-                icon: Icon(Icons.support_outlined),
-                selectedIcon: Icon(Icons.support),
-                label: 'Resources',
+                icon: Icon(Icons.fitness_center_outlined),
+                selectedIcon: Icon(Icons.fitness_center),
+                label: 'Exercise',
               ),
             ],
           ),
@@ -88,14 +89,18 @@ final appRouter = GoRouter(
           builder: (context, state) => const VaultScreen(),
         ),
         GoRoute(
-          path: '/resources',
-          builder: (context, state) => const ResourcesScreen(),
+          path: '/exercise',
+          builder: (context, state) => const ExerciseScreen(),
         ),
       ],
     ),
     GoRoute(
       path: '/reports',
       builder: (context, state) => const ReportsAndSettingsScreen(),
+    ),
+    GoRoute(
+      path: '/resources',
+      builder: (context, state) => const ResourcesScreen(),
     ),
   ],
 );

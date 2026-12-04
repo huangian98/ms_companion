@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers.dart';
@@ -87,6 +88,17 @@ class _ReportsAndSettingsScreenState
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.support_outlined),
+              title: const Text('Assistance & Resources'),
+              subtitle: const Text(
+                  'MS organizations, helplines, financial aid & saved links'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/resources'),
+            ),
+          ),
         ],
       ),
     );
@@ -136,6 +148,7 @@ class _ReportsAndSettingsScreenState
       final logs = await db.watchRecentMedicationLogs(limit: 100).first;
       final checkIns = await db.watchRecentCheckIns(limit: 90).first;
       final flares = await db.watchFlareLogs().first;
+      final exercises = await db.watchExerciseLogs(limit: 90).first;
 
       final bytes = await ReportService.buildNeurologistVisitPdf(
         profile: profile,
@@ -143,6 +156,7 @@ class _ReportsAndSettingsScreenState
         medLogs: logs,
         checkIns: checkIns,
         flares: flares,
+        exerciseLogs: exercises,
       );
       final file = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);

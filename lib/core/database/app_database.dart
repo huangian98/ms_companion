@@ -24,6 +24,7 @@ part 'app_database.g.dart';
     VaultDocuments,
     Appointments,
     PersonalResources,
+    ExerciseLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -56,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,6 +65,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 2) {
             await m.addColumn(medications, medications.remainingAmount);
             await m.addColumn(medications, medications.refillThreshold);
+          }
+          if (from < 3) {
+            await m.createTable(exerciseLogs);
           }
         },
       );
@@ -131,6 +135,9 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> logMedicationDose(MedicationLogsCompanion entry) =>
       into(medicationLogs).insert(entry);
+
+  Future<int> deleteMedicationLog(int id) =>
+      (delete(medicationLogs)..where((t) => t.id.equals(id))).go();
 
   // --- Symptoms & Flares ---
   Stream<List<SymptomCheckIn>> watchRecentCheckIns({int limit = 30}) =>
@@ -239,4 +246,17 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> deletePersonalResource(int id) =>
       (delete(personalResources)..where((t) => t.id.equals(id))).go();
+
+  // --- Exercise Logs ---
+  Stream<List<ExerciseLog>> watchExerciseLogs({int limit = 50}) =>
+      (select(exerciseLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> addExerciseLog(ExerciseLogsCompanion entry) =>
+      into(exerciseLogs).insert(entry);
+
+  Future<int> deleteExerciseLog(int id) =>
+      (delete(exerciseLogs)..where((t) => t.id.equals(id))).go();
 }

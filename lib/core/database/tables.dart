@@ -144,3 +144,15 @@ class PersonalResources extends Table {
   TextColumn get phone => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }
+
+/// Completed MS-friendly guided routines and custom workouts.
+class ExerciseLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get completedAt => dateTime()();
+  TextColumn get title => text()();
+  TextColumn get category => text().withDefault(const Constant('general'))();
+  IntColumn get durationMinutes => integer()();
+  IntColumn get effortLevel => integer().withDefault(const Constant(2))();
+  IntColumn get spoonsUsed => integer().withDefault(const Constant(0))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}

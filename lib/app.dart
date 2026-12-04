@@ -14,13 +14,16 @@ class MsCompanionApp extends ConsumerWidget {
     final lowSpoon = ref.watch(lowSpoonModeProvider);
     final isUnlocked = ref.watch(isUnlockedProvider);
 
-    final theme = lowSpoon ? AppTheme.lowSpoonHighContrast() : AppTheme.light();
+    final themeMode = lowSpoon ? ThemeMode.dark : ThemeMode.light;
 
     if (!isUnlocked) {
       return MaterialApp(
         title: 'MS Companion',
         debugShowCheckedModeBanner: false,
-        theme: theme,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.lowSpoonHighContrast(),
+        themeMode: themeMode,
+        themeAnimationDuration: Duration.zero,
         home: const LockScreen(),
       );
     }
@@ -28,7 +31,10 @@ class MsCompanionApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'MS Companion',
       debugShowCheckedModeBanner: false,
-      theme: theme,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.lowSpoonHighContrast(),
+      themeMode: themeMode,
+      themeAnimationDuration: Duration.zero,
       routerConfig: appRouter,
     );
   }

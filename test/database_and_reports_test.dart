@@ -51,14 +51,28 @@ void main() {
     final checkIns = await db.watchRecentCheckIns().first;
     final flares = await db.watchFlareLogs().first;
 
+    final exId = await db.addExerciseLog(
+      ExerciseLogsCompanion.insert(
+        completedAt: DateTime(2026, 12, 1),
+        title: 'Seated Stretch',
+        durationMinutes: 10,
+      ),
+    );
+    final exercises = await db.watchExerciseLogs().first;
+    expect(exercises, hasLength(1));
+
     final pdfBytes = await ReportService.buildNeurologistVisitPdf(
       profile: profile,
       medications: meds,
       medLogs: [],
       checkIns: checkIns,
       flares: flares,
+      exerciseLogs: exercises,
     );
     expect(utf8.decode(pdfBytes.take(4).toList()), '%PDF');
+
+    await db.deleteExerciseLog(exId);
+    expect(await db.watchExerciseLogs().first, isEmpty);
 
     final csv = ReportService.buildCheckInsCsv(checkIns);
     expect(csv, contains('Fatigue'));
@@ -68,5 +82,22 @@ void main() {
     await db.deleteFlareLog(flares.first.id);
     expect(await db.watchRecentCheckIns().first, isEmpty);
     expect(await db.watchFlareLogs().first, isEmpty);
+
+    await db.updateMedication(
+      meds.first.id,
+      const MedicationsCompanion(dosage: Value('40mg')),
+    );
+    final updatedMeds = await db.getAllMedications();
+    expect(updatedMeds.first.dosage, '40mg');
+
+    final logId = await db.logMedicationDose(
+      MedicationLogsCompanion.insert(
+        medicationId: meds.first.id,
+        loggedAt: DateTime(2026, 12, 1),
+        status: 'taken',
+      ),
+    );
+    await db.deleteMedicationLog(logId);
+    expect(await db.getLogsForMedication(meds.first.id), isEmpty);
   });
 }

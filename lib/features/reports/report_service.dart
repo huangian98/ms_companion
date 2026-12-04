@@ -18,6 +18,7 @@ class ReportService {
     required List<MedicationLog> medLogs,
     required List<SymptomCheckIn> checkIns,
     required List<FlareLog> flares,
+    List<ExerciseLog> exerciseLogs = const [],
   }) async {
     final doc = pw.Document();
     final adherence = MedicationLogic.calculateAdherencePercent(medLogs);
@@ -71,6 +72,14 @@ class ReportService {
               (f) => pw.Bullet(
                 text: '${DateFormat.yMMMd().format(f.startDate)}: ${f.symptoms} (Severity ${f.severity}/5)',
               ),
+            ),
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('Exercise & Activity')),
+          if (exerciseLogs.isEmpty)
+            pw.Text('No exercise sessions recorded.')
+          else
+            pw.Text(
+              'Logged sessions: ${exerciseLogs.length} - Total duration: ${exerciseLogs.fold<int>(0, (s, e) => s + e.durationMinutes)} min',
             ),
         ],
       ),
