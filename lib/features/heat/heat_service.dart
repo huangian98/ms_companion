@@ -36,6 +36,35 @@ class HeatService {
 
   final http.Client _client;
 
+  void dispose() => _client.close();
+
+  /// Resolves a city name via Open-Meteo's keyless geocoding API.
+  Future<({String name, double lat, double lon})?> geocodeCity(
+      String cityName) async {
+    final trimmed = cityName.trim();
+    if (trimmed.isEmpty) return null;
+    try {
+      final uri = Uri.parse(
+        'https://geocoding-api.open-meteo.com/v1/search'
+        '?name=${Uri.encodeQueryComponent(trimmed)}&count=1',
+      );
+      final response =
+          await _client.get(uri).timeout(const Duration(seconds: 6));
+      if (response.statusCode != 200) return null;
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final results = json['results'] as List<dynamic>?;
+      if (results == null || results.isEmpty) return null;
+      final first = results.first as Map<String, dynamic>;
+      return (
+        name: (first['name'] as String?) ?? trimmed,
+        lat: (first['latitude'] as num).toDouble(),
+        lon: (first['longitude'] as num).toDouble(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   static const List<String> coolingTips = [
     'Use a cooling vest, neck wrap, or cold pack on wrists/neck.',
     'Drink chilled water or electrolyte fluids regularly.',

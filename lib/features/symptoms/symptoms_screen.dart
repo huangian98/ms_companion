@@ -183,68 +183,73 @@ class SymptomsScreen extends ConsumerWidget {
     final notesCtrl = TextEditingController();
     int severity = 3;
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Log Flare / Relapse'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: symptomsCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Primary symptoms (e.g. optic neuritis, numbness)',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  const Text('Severity: '),
-                  Expanded(
-                    child: Slider(
-                      value: severity.toDouble(),
-                      min: 1,
-                      max: 5,
-                      divisions: 4,
-                      label: '$severity',
-                      onChanged: (v) => setState(() => severity = v.round()),
-                    ),
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Log Flare / Relapse'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: symptomsCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Primary symptoms (e.g. optic neuritis, numbness)',
                   ),
-                ],
-              ),
-              TextField(
-                controller: notesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Treatment / notes (optional)',
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('Severity: '),
+                    Expanded(
+                      child: Slider(
+                        value: severity.toDouble(),
+                        min: 1,
+                        max: 5,
+                        divisions: 4,
+                        label: '$severity',
+                        onChanged: (v) => setState(() => severity = v.round()),
+                      ),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Treatment / notes (optional)',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  if (symptomsCtrl.text.trim().isEmpty) return;
+                  await ref.read(databaseProvider).addFlareLog(
+                        FlareLogsCompanion.insert(
+                          startDate: DateTime.now(),
+                          symptoms: symptomsCtrl.text.trim(),
+                          severity: Value(severity),
+                          treatmentNotes: Value(notesCtrl.text.trim()),
+                        ),
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save Flare'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (symptomsCtrl.text.trim().isEmpty) return;
-                await ref.read(databaseProvider).addFlareLog(
-                      FlareLogsCompanion.insert(
-                        startDate: DateTime.now(),
-                        symptoms: symptomsCtrl.text.trim(),
-                        severity: Value(severity),
-                        treatmentNotes: Value(notesCtrl.text.trim()),
-                      ),
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save Flare'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      symptomsCtrl.dispose();
+      notesCtrl.dispose();
+    }
   }
 }
 
@@ -258,109 +263,113 @@ Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
   final selectedTriggers = <String>{};
   final notesCtrl = TextEditingController();
 
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 20,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Quick Daily Check-In',
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              _ScaleRow(
-                label: 'Fatigue (1=Low, 5=Severe)',
-                value: fatigue,
-                onChanged: (v) => setState(() => fatigue = v),
-              ),
-              _ScaleRow(
-                label: 'Brain Fog',
-                value: brainFog,
-                onChanged: (v) => setState(() => brainFog = v),
-              ),
-              _ScaleRow(
-                label: 'Spasticity / Pain',
-                value: spasticityPain,
-                onChanged: (v) => setState(() => spasticityPain = v),
-              ),
-              _ScaleRow(
-                label: 'Mobility Difficulty',
-                value: mobility,
-                onChanged: (v) => setState(() => mobility = v),
-              ),
-              _ScaleRow(
-                label: 'Mood (1=Low, 5=Great)',
-                value: mood,
-                onChanged: (v) => setState(() => mood = v),
-              ),
-              const SizedBox(height: 8),
-              const Text('Triggers today:'),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: commonMsTriggers.map((t) {
-                  final selected = selectedTriggers.contains(t);
-                  return FilterChip(
-                    label: Text(t),
-                    selected: selected,
-                    onSelected: (v) => setState(() {
-                      if (v) {
-                        selectedTriggers.add(t);
-                      } else {
-                        selectedTriggers.remove(t);
-                      }
-                    }),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: notesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Quick note (optional)',
-                  border: OutlineInputBorder(),
+  try {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Quick Daily Check-In',
+                  style: Theme.of(ctx).textTheme.titleLarge,
                 ),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () async {
-                    await ref.read(databaseProvider).addSymptomCheckIn(
-                          SymptomCheckInsCompanion.insert(
-                            date: DateTime.now(),
-                            fatigue: Value(fatigue),
-                            brainFog: Value(brainFog),
-                            spasticityPain: Value(spasticityPain),
-                            mobility: Value(mobility),
-                            mood: Value(mood),
-                            triggersJson:
-                                Value(jsonEncode(selectedTriggers.toList())),
-                            notes: Value(notesCtrl.text.trim()),
-                          ),
-                        );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                  child: const Text('Save Check-In'),
+                const SizedBox(height: 12),
+                _ScaleRow(
+                  label: 'Fatigue (1=Low, 5=Severe)',
+                  value: fatigue,
+                  onChanged: (v) => setState(() => fatigue = v),
                 ),
-              ),
-            ],
+                _ScaleRow(
+                  label: 'Brain Fog',
+                  value: brainFog,
+                  onChanged: (v) => setState(() => brainFog = v),
+                ),
+                _ScaleRow(
+                  label: 'Spasticity / Pain',
+                  value: spasticityPain,
+                  onChanged: (v) => setState(() => spasticityPain = v),
+                ),
+                _ScaleRow(
+                  label: 'Mobility Difficulty',
+                  value: mobility,
+                  onChanged: (v) => setState(() => mobility = v),
+                ),
+                _ScaleRow(
+                  label: 'Mood (1=Low, 5=Great)',
+                  value: mood,
+                  onChanged: (v) => setState(() => mood = v),
+                ),
+                const SizedBox(height: 8),
+                const Text('Triggers today:'),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: commonMsTriggers.map((t) {
+                    final selected = selectedTriggers.contains(t);
+                    return FilterChip(
+                      label: Text(t),
+                      selected: selected,
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          selectedTriggers.add(t);
+                        } else {
+                          selectedTriggers.remove(t);
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Quick note (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () async {
+                      await ref.read(databaseProvider).addSymptomCheckIn(
+                            SymptomCheckInsCompanion.insert(
+                              date: DateTime.now(),
+                              fatigue: Value(fatigue),
+                              brainFog: Value(brainFog),
+                              spasticityPain: Value(spasticityPain),
+                              mobility: Value(mobility),
+                              mood: Value(mood),
+                              triggersJson:
+                                  Value(jsonEncode(selectedTriggers.toList())),
+                              notes: Value(notesCtrl.text.trim()),
+                            ),
+                          );
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    child: const Text('Save Check-In'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  } finally {
+    notesCtrl.dispose();
+  }
 }
 
 class _ScaleRow extends StatelessWidget {

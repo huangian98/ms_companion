@@ -65,14 +65,6 @@ class CognitiveTestLogic {
     ),
   ];
 
-  static const List<String> pdqScaleLabels = [
-    'Never (0)',
-    'Rarely (1)',
-    'Sometimes (2)',
-    'Often (3)',
-    'Almost Always (4)',
-  ];
-
   /// Generates a shuffled symbol-to-digit (1..6) key for a test session.
   /// When [previousKey] is provided, guarantees every symbol moves to a different
   /// digit position to avoid muscle memory across consecutive tests.

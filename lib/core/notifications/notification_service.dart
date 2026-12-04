@@ -26,6 +26,23 @@ class NotificationService {
     _initialized = true;
   }
 
+  NotificationDetails _buildDetails(
+    String channelId,
+    String channelName,
+    String description,
+  ) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channelId,
+        channelName,
+        channelDescription: description,
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: const DarwinNotificationDetails(),
+    );
+  }
+
   Future<void> showHeatAlert({
     required String title,
     required String body,
@@ -35,15 +52,10 @@ class NotificationService {
       id: 9001,
       title: title,
       body: body,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'heat_alerts',
-          'Heat Warnings',
-          channelDescription: "Alerts for Uhthoff's phenomenon heat thresholds",
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(),
+      notificationDetails: _buildDetails(
+        'heat_alerts',
+        'Heat Warnings',
+        "Alerts for Uhthoff's phenomenon heat thresholds",
       ),
     );
   }
@@ -63,15 +75,10 @@ class NotificationService {
       title: title,
       body: body,
       scheduledDate: target,
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'med_reminders',
-          'Medication Reminders',
-          channelDescription: 'Reminders for MS medications and infusions',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(),
+      notificationDetails: _buildDetails(
+        'med_reminders',
+        'Medication Reminders',
+        'Reminders for MS medications and infusions',
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
@@ -87,15 +94,10 @@ class NotificationService {
       id: 20000 + medId,
       title: 'Refill Needed: $medName',
       body: 'Only $remaining dose(s) left. Time to get more.',
-      notificationDetails: const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'refill_alerts',
-          'Medication Refill Alerts',
-          channelDescription: 'Alerts when medication supply is running low',
-          importance: Importance.high,
-          priority: Priority.high,
-        ),
-        iOS: DarwinNotificationDetails(),
+      notificationDetails: _buildDetails(
+        'refill_alerts',
+        'Medication Refill Alerts',
+        'Alerts when medication supply is running low',
       ),
     );
   }

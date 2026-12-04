@@ -14,6 +14,8 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   final _pinController = TextEditingController();
   String? _error;
   bool _canBiometric = false;
+  int _failedAttempts = 0;
+  DateTime? _lockedUntil;
 
   @override
   void initState() {
@@ -39,14 +41,29 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   }
 
   Future<void> _verifyPin() async {
+    final now = DateTime.now();
+    if (_lockedUntil != null && now.isBefore(_lockedUntil!)) {
+      final secs = _lockedUntil!.difference(now).inSeconds + 1;
+      setState(() => _error = 'Too many attempts. Try again in ${secs}s.');
+      return;
+    }
     final ok = await ref
         .read(securityServiceProvider)
         .verifyPin(_pinController.text.trim());
     if (!mounted) return;
     if (ok) {
+      _failedAttempts = 0;
+      _lockedUntil = null;
       ref.read(isUnlockedProvider.notifier).unlock();
     } else {
-      setState(() => _error = 'Incorrect PIN. Please try again.');
+      _failedAttempts++;
+      if (_failedAttempts >= 5) {
+        _lockedUntil = DateTime.now().add(const Duration(seconds: 30));
+        _failedAttempts = 0;
+        setState(() => _error = 'Too many incorrect PINs. Wait 30 seconds.');
+      } else {
+        setState(() => _error = 'Incorrect PIN. Please try again.');
+      }
     }
   }
 

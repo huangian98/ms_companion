@@ -163,66 +163,70 @@ class ExerciseScreen extends ConsumerWidget {
     bool deductSpoons = defaultSpoons > 0;
     final notesCtrl = TextEditingController();
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Save Completed Movement'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('$title ($durationMinutes min)'),
-                const SizedBox(height: 12),
-                Text('Effort level: $effort / 5'),
-                Slider(
-                  value: effort.toDouble(),
-                  min: 1,
-                  max: 5,
-                  divisions: 4,
-                  onChanged: (v) => setState(() => effort = v.round()),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('Deduct $spoons spoon(s) from today'),
-                  value: deductSpoons,
-                  onChanged: (v) => setState(() => deductSpoons = v),
-                ),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'How did you feel? (optional)',
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Save Completed Movement'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('$title ($durationMinutes min)'),
+                  const SizedBox(height: 12),
+                  Text('Effort level: $effort / 5'),
+                  Slider(
+                    value: effort.toDouble(),
+                    min: 1,
+                    max: 5,
+                    divisions: 4,
+                    onChanged: (v) => setState(() => effort = v.round()),
                   ),
-                ),
-              ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Deduct $spoons spoon(s) from today'),
+                    value: deductSpoons,
+                    onChanged: (v) => setState(() => deductSpoons = v),
+                  ),
+                  TextField(
+                    controller: notesCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'How did you feel? (optional)',
+                    ),
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Discard'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final usedSpoons = deductSpoons ? spoons : 0;
+                  await _persistExerciseLog(
+                    ref: ref,
+                    title: title,
+                    category: category,
+                    durationMinutes: durationMinutes,
+                    effortLevel: effort,
+                    spoonsUsed: usedSpoons,
+                    notes: notesCtrl.text.trim(),
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save Log'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Discard'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final usedSpoons = deductSpoons ? spoons : 0;
-                await _persistExerciseLog(
-                  ref: ref,
-                  title: title,
-                  category: category,
-                  durationMinutes: durationMinutes,
-                  effortLevel: effort,
-                  spoonsUsed: usedSpoons,
-                  notes: notesCtrl.text.trim(),
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save Log'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      notesCtrl.dispose();
+    }
   }
 
   Future<void> _showManualLogDialog(BuildContext context, WidgetRef ref) async {
@@ -234,122 +238,129 @@ class ExerciseScreen extends ConsumerWidget {
     int effort = 2;
     bool deductSpoons = true;
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Log Workout / Activity'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Activity (e.g. Walk, Physio, Swimming)',
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Log Workout / Activity'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Activity (e.g. Walk, Physio, Swimming)',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Category'),
-                  items: const [
-                    DropdownMenuItem(value: 'custom', child: Text('Custom / General')),
-                    DropdownMenuItem(value: 'stretching', child: Text('Stretching')),
-                    DropdownMenuItem(value: 'seated', child: Text('Seated / Chair')),
-                    DropdownMenuItem(value: 'balance', child: Text('Balance & Core')),
-                    DropdownMenuItem(value: 'breathwork', child: Text('Breathwork')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => category = v);
-                  },
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: durationCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Minutes',
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    decoration: const InputDecoration(labelText: 'Category'),
+                    items: const [
+                      DropdownMenuItem(value: 'custom', child: Text('Custom / General')),
+                      DropdownMenuItem(value: 'stretching', child: Text('Stretching')),
+                      DropdownMenuItem(value: 'seated', child: Text('Seated / Chair')),
+                      DropdownMenuItem(value: 'balance', child: Text('Balance & Core')),
+                      DropdownMenuItem(value: 'breathwork', child: Text('Breathwork')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => category = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: durationCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Minutes',
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: spoonsCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Spoon Cost',
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: spoonsCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Spoon Cost',
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Text('Effort: '),
-                    Expanded(
-                      child: Slider(
-                        value: effort.toDouble(),
-                        min: 1,
-                        max: 5,
-                        divisions: 4,
-                        label: '$effort',
-                        onChanged: (v) => setState(() => effort = v.round()),
-                      ),
-                    ),
-                  ],
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Deduct from today\'s spoons'),
-                  value: deductSpoons,
-                  onChanged: (v) => setState(() => deductSpoons = v),
-                ),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes (optional)',
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text('Effort: '),
+                      Expanded(
+                        child: Slider(
+                          value: effort.toDouble(),
+                          min: 1,
+                          max: 5,
+                          divisions: 4,
+                          label: '$effort',
+                          onChanged: (v) => setState(() => effort = v.round()),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Deduct from today\'s spoons'),
+                    value: deductSpoons,
+                    onChanged: (v) => setState(() => deductSpoons = v),
+                  ),
+                  TextField(
+                    controller: notesCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Notes (optional)',
+                    ),
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final title = titleCtrl.text.trim();
+                  if (title.isEmpty) return;
+                  final mins =
+                      (int.tryParse(durationCtrl.text.trim()) ?? 15).clamp(1, 600);
+                  final spoonCost = deductSpoons
+                      ? (int.tryParse(spoonsCtrl.text.trim()) ?? 0).clamp(0, 20)
+                      : 0;
+                  await _persistExerciseLog(
+                    ref: ref,
+                    title: title,
+                    category: category,
+                    durationMinutes: mins,
+                    effortLevel: effort,
+                    spoonsUsed: spoonCost,
+                    notes: notesCtrl.text.trim(),
+                  );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                final title = titleCtrl.text.trim();
-                if (title.isEmpty) return;
-                final mins =
-                    (int.tryParse(durationCtrl.text.trim()) ?? 15).clamp(1, 600);
-                final spoonCost = deductSpoons
-                    ? (int.tryParse(spoonsCtrl.text.trim()) ?? 0).clamp(0, 20)
-                    : 0;
-                await _persistExerciseLog(
-                  ref: ref,
-                  title: title,
-                  category: category,
-                  durationMinutes: mins,
-                  effortLevel: effort,
-                  spoonsUsed: spoonCost,
-                  notes: notesCtrl.text.trim(),
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      titleCtrl.dispose();
+      durationCtrl.dispose();
+      spoonsCtrl.dispose();
+      notesCtrl.dispose();
+    }
   }
 
   Future<void> _persistExerciseLog({

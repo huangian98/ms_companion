@@ -130,8 +130,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                                 if (r.url.isNotEmpty)
                                   IconButton(
                                     icon: const Icon(Icons.open_in_new),
-                                    onPressed: () =>
-                                        launchUrl(Uri.parse(r.url)),
+                                    onPressed: () => _launchSafeUrl(r.url),
                                   ),
                               ],
                             ),
@@ -166,11 +165,27 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
                             title: Text(s.title),
                             subtitle: Text(
                                 '${s.phone} ${s.url} ${s.notes}'.trim()),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => ref
-                                  .read(databaseProvider)
-                                  .deletePersonalResource(s.id),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (s.phone.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(Icons.call),
+                                    onPressed: () => launchUrl(
+                                        Uri(scheme: 'tel', path: s.phone)),
+                                  ),
+                                if (s.url.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(Icons.open_in_new),
+                                    onPressed: () => _launchSafeUrl(s.url),
+                                  ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => ref
+                                      .read(databaseProvider)
+                                      .deletePersonalResource(s.id),
+                                ),
+                              ],
                             ),
                           ),
                         ))
@@ -184,48 +199,63 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
     );
   }
 
+  Future<void> _launchSafeUrl(String raw) async {
+    final uri = Uri.tryParse(raw.trim());
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      return;
+    }
+    await launchUrl(uri);
+  }
+
   Future<void> _addPersonalResource(BuildContext context, WidgetRef ref) async {
     final titleCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final urlCtrl = TextEditingController();
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Save Personal Resource'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Title')),
-            TextField(
-                controller: phoneCtrl,
-                decoration: const InputDecoration(labelText: 'Phone')),
-            TextField(
-                controller: urlCtrl,
-                decoration: const InputDecoration(labelText: 'Website URL')),
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Save Personal Resource'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title')),
+              TextField(
+                  controller: phoneCtrl,
+                  decoration: const InputDecoration(labelText: 'Phone')),
+              TextField(
+                  controller: urlCtrl,
+                  decoration: const InputDecoration(labelText: 'Website URL')),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (titleCtrl.text.trim().isEmpty) return;
+                await ref.read(databaseProvider).addPersonalResource(
+                      PersonalResourcesCompanion.insert(
+                        title: titleCtrl.text.trim(),
+                        phone: Value(phoneCtrl.text.trim()),
+                        url: Value(urlCtrl.text.trim()),
+                      ),
+                    );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              if (titleCtrl.text.trim().isEmpty) return;
-              await ref.read(databaseProvider).addPersonalResource(
-                    PersonalResourcesCompanion.insert(
-                      title: titleCtrl.text.trim(),
-                      phone: Value(phoneCtrl.text.trim()),
-                      url: Value(urlCtrl.text.trim()),
-                    ),
-                  );
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      titleCtrl.dispose();
+      phoneCtrl.dispose();
+      urlCtrl.dispose();
+    }
   }
 }

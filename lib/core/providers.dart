@@ -17,6 +17,9 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
   return NotificationService();
 });
 
+/// Overridden in main.dart so locked state takes effect on the very first frame.
+final initialLockEnabledProvider = Provider<bool>((ref) => false);
+
 /// Toggles Low-Spoon / Flare Mode (high contrast, oversized tap targets, simplified UI).
 class LowSpoonNotifier extends Notifier<bool> {
   @override
@@ -33,7 +36,7 @@ final lowSpoonModeProvider = NotifierProvider<LowSpoonNotifier, bool>(
 /// Tracks whether the app is currently unlocked in this session.
 class UnlockedNotifier extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() => !ref.watch(initialLockEnabledProvider);
 
   void lock() => state = false;
   void unlock() => state = true;
@@ -45,8 +48,4 @@ final isUnlockedProvider = NotifierProvider<UnlockedNotifier, bool>(
 
 final profileStreamProvider = StreamProvider<HealthProfile>((ref) {
   return ref.watch(databaseProvider).watchProfile();
-});
-
-final heatSettingsStreamProvider = StreamProvider<HeatSetting>((ref) {
-  return ref.watch(databaseProvider).watchHeatSettings();
 });

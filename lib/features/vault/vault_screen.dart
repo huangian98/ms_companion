@@ -189,100 +189,108 @@ class _ProfileAndTeamTab extends ConsumerWidget {
     String unit = current?.tempUnit ?? 'C';
     String region = current?.regionCode ?? 'GLOBAL';
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Edit MS Profile'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Full Name')),
-                DropdownButtonFormField<String>(
-                  initialValue: msType,
-                  decoration: const InputDecoration(labelText: 'MS Type'),
-                  items: const [
-                    DropdownMenuItem(value: 'RRMS', child: Text('RRMS')),
-                    DropdownMenuItem(value: 'SPMS', child: Text('SPMS')),
-                    DropdownMenuItem(value: 'PPMS', child: Text('PPMS')),
-                    DropdownMenuItem(value: 'CIS', child: Text('CIS')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => msType = v);
-                  },
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: unit,
-                  decoration: const InputDecoration(labelText: 'Temp Unit'),
-                  items: const [
-                    DropdownMenuItem(value: 'C', child: Text('Celsius (°C)')),
-                    DropdownMenuItem(value: 'F', child: Text('Fahrenheit (°F)')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => unit = v);
-                  },
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: region,
-                  decoration: const InputDecoration(labelText: 'Region'),
-                  items: const [
-                    DropdownMenuItem(value: 'GLOBAL', child: Text('Global')),
-                    DropdownMenuItem(value: 'AU', child: Text('Australia')),
-                    DropdownMenuItem(value: 'US', child: Text('United States')),
-                    DropdownMenuItem(value: 'UK', child: Text('United Kingdom')),
-                    DropdownMenuItem(value: 'CA', child: Text('Canada')),
-                    DropdownMenuItem(value: 'EU', child: Text('Europe')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => region = v);
-                  },
-                ),
-                TextField(
-                    controller: bloodCtrl,
-                    decoration: const InputDecoration(labelText: 'Blood Type')),
-                TextField(
-                    controller: allergyCtrl,
-                    decoration: const InputDecoration(labelText: 'Allergies')),
-                TextField(
-                    controller: ecNameCtrl,
-                    decoration:
-                        const InputDecoration(labelText: 'Emergency Contact')),
-                TextField(
-                    controller: ecPhoneCtrl,
-                    decoration:
-                        const InputDecoration(labelText: 'Emergency Phone')),
-              ],
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Edit MS Profile'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Full Name')),
+                  DropdownButtonFormField<String>(
+                    initialValue: msType,
+                    decoration: const InputDecoration(labelText: 'MS Type'),
+                    items: const [
+                      DropdownMenuItem(value: 'RRMS', child: Text('RRMS')),
+                      DropdownMenuItem(value: 'SPMS', child: Text('SPMS')),
+                      DropdownMenuItem(value: 'PPMS', child: Text('PPMS')),
+                      DropdownMenuItem(value: 'CIS', child: Text('CIS')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => msType = v);
+                    },
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: unit,
+                    decoration: const InputDecoration(labelText: 'Temp Unit'),
+                    items: const [
+                      DropdownMenuItem(value: 'C', child: Text('Celsius (°C)')),
+                      DropdownMenuItem(value: 'F', child: Text('Fahrenheit (°F)')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => unit = v);
+                    },
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: region,
+                    decoration: const InputDecoration(labelText: 'Region'),
+                    items: const [
+                      DropdownMenuItem(value: 'GLOBAL', child: Text('Global')),
+                      DropdownMenuItem(value: 'AU', child: Text('Australia')),
+                      DropdownMenuItem(value: 'US', child: Text('United States')),
+                      DropdownMenuItem(value: 'UK', child: Text('United Kingdom')),
+                      DropdownMenuItem(value: 'CA', child: Text('Canada')),
+                      DropdownMenuItem(value: 'EU', child: Text('Europe')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => region = v);
+                    },
+                  ),
+                  TextField(
+                      controller: bloodCtrl,
+                      decoration: const InputDecoration(labelText: 'Blood Type')),
+                  TextField(
+                      controller: allergyCtrl,
+                      decoration: const InputDecoration(labelText: 'Allergies')),
+                  TextField(
+                      controller: ecNameCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Emergency Contact')),
+                  TextField(
+                      controller: ecPhoneCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Emergency Phone')),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  await ref.read(databaseProvider).updateProfile(
+                        HealthProfilesCompanion(
+                          fullName: Value(nameCtrl.text.trim()),
+                          msType: Value(msType),
+                          tempUnit: Value(unit),
+                          regionCode: Value(region),
+                          bloodType: Value(bloodCtrl.text.trim()),
+                          allergies: Value(allergyCtrl.text.trim()),
+                          emergencyContactName: Value(ecNameCtrl.text.trim()),
+                          emergencyContactPhone: Value(ecPhoneCtrl.text.trim()),
+                        ),
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () async {
-                await ref.read(databaseProvider).updateProfile(
-                      HealthProfilesCompanion(
-                        fullName: Value(nameCtrl.text.trim()),
-                        msType: Value(msType),
-                        tempUnit: Value(unit),
-                        regionCode: Value(region),
-                        bloodType: Value(bloodCtrl.text.trim()),
-                        allergies: Value(allergyCtrl.text.trim()),
-                        emergencyContactName: Value(ecNameCtrl.text.trim()),
-                        emergencyContactPhone: Value(ecPhoneCtrl.text.trim()),
-                      ),
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      nameCtrl.dispose();
+      allergyCtrl.dispose();
+      bloodCtrl.dispose();
+      ecNameCtrl.dispose();
+      ecPhoneCtrl.dispose();
+    }
   }
 
   Future<void> _addCareMember(BuildContext context, WidgetRef ref) async {
@@ -291,63 +299,69 @@ class _ProfileAndTeamTab extends ConsumerWidget {
     final clinicCtrl = TextEditingController();
     String role = 'neurologist';
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Add Care Team Contact'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Name')),
-              DropdownButtonFormField<String>(
-                initialValue: role,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: const [
-                  DropdownMenuItem(
-                      value: 'neurologist', child: Text('Neurologist')),
-                  DropdownMenuItem(value: 'ms_nurse', child: Text('MS Nurse')),
-                  DropdownMenuItem(value: 'gp', child: Text('GP / Primary')),
-                  DropdownMenuItem(value: 'pharmacy', child: Text('Pharmacy')),
-                  DropdownMenuItem(value: 'other', child: Text('Other')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => role = v);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Add Care Team Contact'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Name')),
+                DropdownButtonFormField<String>(
+                  initialValue: role,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: const [
+                    DropdownMenuItem(
+                        value: 'neurologist', child: Text('Neurologist')),
+                    DropdownMenuItem(value: 'ms_nurse', child: Text('MS Nurse')),
+                    DropdownMenuItem(value: 'gp', child: Text('GP / Primary')),
+                    DropdownMenuItem(value: 'pharmacy', child: Text('Pharmacy')),
+                    DropdownMenuItem(value: 'other', child: Text('Other')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => role = v);
+                  },
+                ),
+                TextField(
+                    controller: clinicCtrl,
+                    decoration: const InputDecoration(labelText: 'Clinic')),
+                TextField(
+                    controller: phoneCtrl,
+                    decoration: const InputDecoration(labelText: 'Phone')),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  if (nameCtrl.text.trim().isEmpty) return;
+                  await ref.read(databaseProvider).addCareTeamMember(
+                        CareTeamMembersCompanion.insert(
+                          name: nameCtrl.text.trim(),
+                          role: role,
+                          clinic: Value(clinicCtrl.text.trim()),
+                          phone: Value(phoneCtrl.text.trim()),
+                        ),
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
+                child: const Text('Save'),
               ),
-              TextField(
-                  controller: clinicCtrl,
-                  decoration: const InputDecoration(labelText: 'Clinic')),
-              TextField(
-                  controller: phoneCtrl,
-                  decoration: const InputDecoration(labelText: 'Phone')),
             ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () async {
-                if (nameCtrl.text.trim().isEmpty) return;
-                await ref.read(databaseProvider).addCareTeamMember(
-                      CareTeamMembersCompanion.insert(
-                        name: nameCtrl.text.trim(),
-                        role: role,
-                        clinic: Value(clinicCtrl.text.trim()),
-                        phone: Value(phoneCtrl.text.trim()),
-                      ),
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      nameCtrl.dispose();
+      phoneCtrl.dispose();
+      clinicCtrl.dispose();
+    }
   }
 }
 
@@ -382,9 +396,15 @@ class _DocumentsTab extends ConsumerWidget {
                     ),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: () => ref
-                          .read(databaseProvider)
-                          .deleteVaultDocument(d.id),
+                      onPressed: () async {
+                        final file = File(d.localPath);
+                        if (await file.exists()) {
+                          await file.delete();
+                        }
+                        await ref
+                            .read(databaseProvider)
+                            .deleteVaultDocument(d.id);
+                      },
                     ),
                   ),
                 );
@@ -470,71 +490,76 @@ class _AppointmentsTab extends ConsumerWidget {
     String type = 'neuro';
     DateTime pickedDate = DateTime.now().add(const Duration(days: 7));
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Add Appointment'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                  controller: titleCtrl,
-                  decoration: const InputDecoration(labelText: 'Title')),
-              DropdownButtonFormField<String>(
-                initialValue: type,
-                decoration: const InputDecoration(labelText: 'Type'),
-                items: const [
-                  DropdownMenuItem(value: 'neuro', child: Text('Neurologist')),
-                  DropdownMenuItem(value: 'mri', child: Text('MRI Scan')),
-                  DropdownMenuItem(value: 'lab', child: Text('Bloodwork / Lab')),
-                  DropdownMenuItem(value: 'infusion', child: Text('Infusion')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => type = v);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Add Appointment'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(labelText: 'Title')),
+                DropdownButtonFormField<String>(
+                  initialValue: type,
+                  decoration: const InputDecoration(labelText: 'Type'),
+                  items: const [
+                    DropdownMenuItem(value: 'neuro', child: Text('Neurologist')),
+                    DropdownMenuItem(value: 'mri', child: Text('MRI Scan')),
+                    DropdownMenuItem(value: 'lab', child: Text('Bloodwork / Lab')),
+                    DropdownMenuItem(value: 'infusion', child: Text('Infusion')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => type = v);
+                  },
+                ),
+                TextField(
+                    controller: locCtrl,
+                    decoration: const InputDecoration(labelText: 'Location')),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Date: ${DateFormat.yMMMd().format(pickedDate)}'),
+                  trailing: const Icon(Icons.date_range),
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: pickedDate,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 730)),
+                    );
+                    if (d != null) setState(() => pickedDate = d);
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  if (titleCtrl.text.trim().isEmpty) return;
+                  await ref.read(databaseProvider).addAppointment(
+                        AppointmentsCompanion.insert(
+                          title: titleCtrl.text.trim(),
+                          type: type,
+                          dateTimeAt: pickedDate,
+                          location: Value(locCtrl.text.trim()),
+                        ),
+                      );
+                  if (ctx.mounted) Navigator.pop(ctx);
                 },
-              ),
-              TextField(
-                  controller: locCtrl,
-                  decoration: const InputDecoration(labelText: 'Location')),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('Date: ${DateFormat.yMMMd().format(pickedDate)}'),
-                trailing: const Icon(Icons.date_range),
-                onTap: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: pickedDate,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 730)),
-                  );
-                  if (d != null) setState(() => pickedDate = d);
-                },
+                child: const Text('Save'),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () async {
-                if (titleCtrl.text.trim().isEmpty) return;
-                await ref.read(databaseProvider).addAppointment(
-                      AppointmentsCompanion.insert(
-                        title: titleCtrl.text.trim(),
-                        type: type,
-                        dateTimeAt: pickedDate,
-                        location: Value(locCtrl.text.trim()),
-                      ),
-                    );
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      titleCtrl.dispose();
+      locCtrl.dispose();
+    }
   }
 }

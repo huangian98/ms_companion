@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,30 +109,36 @@ class _ReportsAndSettingsScreenState
     final sec = ref.read(securityServiceProvider);
     if (enable) {
       final pinCtrl = TextEditingController();
-      final saved = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Set App Lock PIN'),
-          content: TextField(
-            controller: pinCtrl,
-            keyboardType: TextInputType.number,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Enter 4+ digit PIN'),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, pinCtrl.text.trim().length >= 4),
-              child: const Text('Enable'),
+      bool? saved;
+      try {
+        saved = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Set App Lock PIN'),
+            content: TextField(
+              controller: pinCtrl,
+              keyboardType: TextInputType.number,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Enter 4+ digit PIN'),
             ),
-          ],
-        ),
-      );
-      if (saved == true) {
-        await sec.setPin(pinCtrl.text.trim());
-        setState(() => _lockEnabled = true);
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.pop(ctx, pinCtrl.text.trim().length >= 4),
+                child: const Text('Enable'),
+              ),
+            ],
+          ),
+        );
+        if (saved == true) {
+          await sec.setPin(pinCtrl.text.trim());
+          setState(() => _lockEnabled = true);
+        }
+      } finally {
+        pinCtrl.dispose();
       }
     } else {
       await sec.clearPin();
@@ -141,6 +148,7 @@ class _ReportsAndSettingsScreenState
 
   Future<void> _exportPdf() async {
     setState(() => _busy = true);
+    File? tempFile;
     try {
       final db = ref.read(databaseProvider);
       final profile = await db.getProfile();
@@ -160,24 +168,37 @@ class _ReportsAndSettingsScreenState
         exerciseLogs: exercises,
         cognitiveTests: cogTests,
       );
-      final file = await ReportService.writeTempFile(
+      tempFile = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+      await SharePlus.instance
+          .share(ShareParams(files: [XFile(tempFile.path)]));
     } finally {
+      try {
+        if (tempFile != null && await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _exportCsv() async {
     setState(() => _busy = true);
+    File? tempFile;
     try {
       final db = ref.read(databaseProvider);
       final checkIns = await db.watchRecentCheckIns(limit: 365).first;
       final csvText = ReportService.buildCheckInsCsv(checkIns);
-      final file = await ReportService.writeTempFile(
+      tempFile = await ReportService.writeTempFile(
           'ms_symptom_history.csv', utf8.encode(csvText));
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+      await SharePlus.instance
+          .share(ShareParams(files: [XFile(tempFile.path)]));
     } finally {
+      try {
+        if (tempFile != null && await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
       if (mounted) setState(() => _busy = false);
     }
   }

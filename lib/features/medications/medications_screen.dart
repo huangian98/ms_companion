@@ -55,6 +55,11 @@ class MedicationsScreen extends ConsumerWidget {
                       recentLogs: logs
                           .where((l) => l.medicationId == med.id)
                           .toList(),
+                      onEdit: () => _showMedicationFormDialog(
+                        context,
+                        ref,
+                        existing: med,
+                      ),
                     )),
               const SizedBox(height: 24),
               Text(
@@ -138,11 +143,12 @@ class MedicationsScreen extends ConsumerWidget {
             const TimeOfDay(hour: 20, minute: 0),
           ];
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(isEdit ? 'Edit Medication' : 'Add Medication'),
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: Text(isEdit ? 'Edit Medication' : 'Add Medication'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -385,7 +391,14 @@ class MedicationsScreen extends ConsumerWidget {
           ],
         ),
       ),
-    );
+      );
+    } finally {
+      nameCtrl.dispose();
+      dosageCtrl.dispose();
+      intervalCtrl.dispose();
+      remainingCtrl.dispose();
+      thresholdCtrl.dispose();
+    }
   }
 }
 
@@ -393,10 +406,12 @@ class _MedicationCard extends ConsumerWidget {
   const _MedicationCard({
     required this.medication,
     required this.recentLogs,
+    required this.onEdit,
   });
 
   final Medication medication;
   final List<MedicationLog> recentLogs;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -478,13 +493,7 @@ class _MedicationCard extends ConsumerWidget {
                 const Spacer(),
                 IconButton(
                   tooltip: 'Edit medication',
-                  onPressed: () => context
-                      .findAncestorWidgetOfExactType<MedicationsScreen>()
-                      ?._showMedicationFormDialog(
-                        context,
-                        ref,
-                        existing: medication,
-                      ),
+                  onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 IconButton(
@@ -494,9 +503,14 @@ class _MedicationCard extends ConsumerWidget {
                 ),
                 IconButton(
                   tooltip: 'Delete medication',
-                  onPressed: () => ref
-                      .read(databaseProvider)
-                      .deleteMedication(medication.id),
+                  onPressed: () async {
+                    await ref
+                        .read(notificationServiceProvider)
+                        .cancelReminder(medication.id);
+                    await ref
+                        .read(databaseProvider)
+                        .deleteMedication(medication.id);
+                  },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ],
@@ -605,53 +619,58 @@ class _MedicationCard extends ConsumerWidget {
       text: (medication.refillThreshold ?? 5).toString(),
     );
 
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Supply & Refill Alert: ${medication.name}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: amountCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Amount Left (leave blank to disable)',
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Supply & Refill Alert: ${medication.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: amountCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Amount Left (leave blank to disable)',
+                ),
               ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: threshCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Notify When Left <=',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: threshCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Notify When Left <=',
-              ),
+            FilledButton(
+              onPressed: () async {
+                final amount = int.tryParse(amountCtrl.text.trim());
+                final thresh =
+                    amount != null ? int.tryParse(threshCtrl.text.trim()) : null;
+                await ref.read(databaseProvider).updateMedication(
+                      medication.id,
+                      MedicationsCompanion(
+                        remainingAmount: Value(amount),
+                        refillThreshold: Value(thresh),
+                      ),
+                    );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final amount = int.tryParse(amountCtrl.text.trim());
-              final thresh =
-                  amount != null ? int.tryParse(threshCtrl.text.trim()) : null;
-              await ref.read(databaseProvider).updateMedication(
-                    medication.id,
-                    MedicationsCompanion(
-                      remainingAmount: Value(amount),
-                      refillThreshold: Value(thresh),
-                    ),
-                  );
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      amountCtrl.dispose();
+      threshCtrl.dispose();
+    }
   }
 }

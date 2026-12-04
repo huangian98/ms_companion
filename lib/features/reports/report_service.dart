@@ -107,6 +107,16 @@ class ReportService {
     return doc.save();
   }
 
+  /// Neutralizes spreadsheet formula injection for free-text CSV cells.
+  static String sanitizeCsvCell(String value) {
+    if (value.isEmpty) return value;
+    const dangerousPrefixes = ['=', '+', '-', '@', '\t', '\r'];
+    if (dangerousPrefixes.any(value.startsWith)) {
+      return "'$value";
+    }
+    return value;
+  }
+
   /// Generates a CSV string of symptom check-ins.
   static String buildCheckInsCsv(List<SymptomCheckIn> checkIns) {
     final rows = <List<dynamic>>[
@@ -118,8 +128,8 @@ class ReportService {
             c.spasticityPain,
             c.mobility,
             c.mood,
-            c.triggersJson,
-            c.notes,
+            sanitizeCsvCell(c.triggersJson),
+            sanitizeCsvCell(c.notes),
           ]),
     ];
     return const ListToCsvConverter().convert(rows);

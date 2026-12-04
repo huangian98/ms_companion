@@ -24,28 +24,42 @@ Future<void> main() async {
         databaseProvider.overrideWithValue(db),
         securityServiceProvider.overrideWithValue(security),
         notificationServiceProvider.overrideWithValue(notifications),
+        initialLockEnabledProvider.overrideWithValue(lockEnabled),
       ],
-      child: _AppBootstrap(lockOnStart: lockEnabled),
+      child: const _AppBootstrap(),
     ),
   );
 }
 
 class _AppBootstrap extends ConsumerStatefulWidget {
-  const _AppBootstrap({required this.lockOnStart});
-
-  final bool lockOnStart;
+  const _AppBootstrap();
 
   @override
   ConsumerState<_AppBootstrap> createState() => _AppBootstrapState();
 }
 
-class _AppBootstrapState extends ConsumerState<_AppBootstrap> {
+class _AppBootstrapState extends ConsumerState<_AppBootstrap>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    if (widget.lockOnStart) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(isUnlockedProvider.notifier).lock();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      ref.read(securityServiceProvider).isLockEnabled().then((enabled) {
+        if (enabled && mounted) {
+          ref.read(isUnlockedProvider.notifier).lock();
+        }
       });
     }
   }

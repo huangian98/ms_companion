@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ms_companion/core/database/app_database.dart';
+import 'package:ms_companion/core/security/security_service.dart';
 import 'package:ms_companion/features/reports/report_service.dart';
 
 void main() {
@@ -117,5 +118,19 @@ void main() {
     );
     await db.deleteMedicationLog(logId);
     expect(await db.getLogsForMedication(meds.first.id), isEmpty);
+  });
+
+  test('neutralizes CSV formula prefixes and verifies PBKDF2 PIN hashing', () {
+    expect(ReportService.sanitizeCsvCell('=SUM(A1)'), "'=SUM(A1)");
+    expect(ReportService.sanitizeCsvCell('+cmd'), "'+cmd");
+    expect(ReportService.sanitizeCsvCell('Normal note'), 'Normal note');
+
+    final hashed = SecurityService.hashPinWithPbkdf2(
+      '1234',
+      saltBytes: List<int>.filled(16, 7),
+    );
+    expect(hashed, startsWith('pbkdf2:'));
+    expect(SecurityService.verifyPinHash('1234', hashed), isTrue);
+    expect(SecurityService.verifyPinHash('9999', hashed), isFalse);
   });
 }

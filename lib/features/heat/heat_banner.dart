@@ -6,7 +6,11 @@ import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
 import 'heat_service.dart';
 
-final heatServiceProvider = Provider<HeatService>((ref) => HeatService());
+final heatServiceProvider = Provider<HeatService>((ref) {
+  final service = HeatService();
+  ref.onDispose(service.dispose);
+  return service;
+});
 
 final currentHeatProvider = FutureProvider<HeatWeatherSnapshot>((ref) async {
   final settings = await ref.watch(databaseProvider).getHeatSettings();
@@ -145,75 +149,97 @@ class HeatBanner extends ConsumerWidget {
     final cityCtrl = TextEditingController(text: settings.savedCityName);
 
     if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: const Text('Heat Warning Settings'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Temp threshold: ${tempThresh.toStringAsFixed(0)}°C'),
-                Slider(
-                  value: tempThresh,
-                  min: 18,
-                  max: 38,
-                  divisions: 20,
-                  onChanged: (v) => setState(() => tempThresh = v),
-                ),
-                Text(
-                    'Feels-like threshold: ${apparentThresh.toStringAsFixed(0)}°C'),
-                Slider(
-                  value: apparentThresh,
-                  min: 18,
-                  max: 42,
-                  divisions: 24,
-                  onChanged: (v) => setState(() => apparentThresh = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Use GPS location'),
-                  value: useGps,
-                  onChanged: (v) => setState(() => useGps = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Send Heat Notifications'),
-                  value: alerts,
-                  onChanged: (v) => setState(() => alerts = v),
-                ),
-                TextField(
-                  controller: cityCtrl,
-                  decoration: const InputDecoration(labelText: 'Fallback City'),
-                ),
-              ],
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AlertDialog(
+            title: const Text('Heat Warning Settings'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Temp threshold: ${tempThresh.toStringAsFixed(0)}°C'),
+                  Slider(
+                    value: tempThresh,
+                    min: 18,
+                    max: 38,
+                    divisions: 20,
+                    onChanged: (v) => setState(() => tempThresh = v),
+                  ),
+                  Text(
+                      'Feels-like threshold: ${apparentThresh.toStringAsFixed(0)}°C'),
+                  Slider(
+                    value: apparentThresh,
+                    min: 18,
+                    max: 42,
+                    divisions: 24,
+                    onChanged: (v) => setState(() => apparentThresh = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Use GPS location'),
+                    value: useGps,
+                    onChanged: (v) => setState(() => useGps = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Send Heat Notifications'),
+                    value: alerts,
+                    onChanged: (v) => setState(() => alerts = v),
+                  ),
+                  TextField(
+                    controller: cityCtrl,
+                    decoration: const InputDecoration(labelText: 'Fallback City'),
+                  ),
+                ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () async {
+                  final nextCity = cityCtrl.text.trim();
+                  double lat = settings.savedLat;
+                  double lon = settings.savedLon;
+                  String resolvedName = nextCity;
+                  if (nextCity.isNotEmpty &&
+                      nextCity.toLowerCase() !=
+                          settings.savedCityName.toLowerCase()) {
+                    final geo = await ref
+                        .read(heatServiceProvider)
+                        .geocodeCity(nextCity);
+                    if (geo != null) {
+                      lat = geo.lat;
+                      lon = geo.lon;
+                      resolvedName = geo.name;
+                    }
+                  }
+                  await ref.read(databaseProvider).updateHeatSettings(
+                        HeatSettingsCompanion(
+                          tempThresholdC: Value(tempThresh),
+                          apparentTempThresholdC: Value(apparentThresh),
+                          useGps: Value(useGps),
+                          alertsEnabled: Value(alerts),
+                          savedCityName: Value(resolvedName),
+                          savedLat: Value(lat),
+                          savedLon: Value(lon),
+                        ),
+                      );
+                  ref.invalidate(currentHeatProvider);
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                await ref.read(databaseProvider).updateHeatSettings(
-                      HeatSettingsCompanion(
-                        tempThresholdC: Value(tempThresh),
-                        apparentTempThresholdC: Value(apparentThresh),
-                        useGps: Value(useGps),
-                        alertsEnabled: Value(alerts),
-                        savedCityName: Value(cityCtrl.text.trim()),
-                      ),
-                    );
-                ref.invalidate(currentHeatProvider);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              child: const Text('Save'),
-            ),
-          ],
         ),
-      ),
-    );
+      );
+    } finally {
+      cityCtrl.dispose();
+    }
   }
 }
