@@ -99,6 +99,23 @@ class PacingCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
+                IconButton.outlined(
+                  tooltip: 'Undo 250 mL',
+                  onPressed: hydrationMl <= 0
+                      ? null
+                      : () async {
+                          final db = ref.read(databaseProvider);
+                          final log =
+                              await db.getOrCreateTodayPacing(DateTime.now());
+                          final next = (log.hydrationMl - 250).clamp(0, 20000);
+                          await db.updatePacing(
+                            log.id,
+                            hydrationMl: next,
+                          );
+                        },
+                  icon: const Icon(Icons.remove),
+                ),
+                const SizedBox(width: 4),
                 FilledButton.tonal(
                   onPressed: () async {
                     final db = ref.read(databaseProvider);
