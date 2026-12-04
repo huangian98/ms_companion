@@ -9,9 +9,14 @@ import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
+import 'cognitive_test_logic.dart';
 
 final recentCheckInsProvider = StreamProvider<List<SymptomCheckIn>>((ref) {
-  return ref.watch(databaseProvider).watchRecentCheckIns(limit: 30);
+  return ref.watch(databaseProvider).watchRecentCheckIns(limit: 200);
+});
+
+final symptomCognitiveTestsProvider = StreamProvider<List<CognitiveTest>>((ref) {
+  return ref.watch(databaseProvider).watchCognitiveTests(limit: 200);
 });
 
 final flareLogsProvider = StreamProvider<List<FlareLog>>((ref) {
@@ -33,6 +38,7 @@ class SymptomsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final checkInsAsync = ref.watch(recentCheckInsProvider);
+    final cogTestsAsync = ref.watch(symptomCognitiveTestsProvider);
     final flaresAsync = ref.watch(flareLogsProvider);
 
     return Scaffold(
@@ -49,9 +55,15 @@ class SymptomsScreen extends ConsumerWidget {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Text('Error: $e'),
             data: (checkIns) {
+              final cogTests = cogTestsAsync.value ?? [];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _InteractiveTrendCard(
+                    checkIns: checkIns,
+                    cognitiveTests: cogTests,
+                  ),
+                  const SizedBox(height: 16),
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.psychology_outlined),
@@ -61,22 +73,6 @@ class SymptomsScreen extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/cognitive'),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '14-Day Fatigue & Brain Fog Trend',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 180,
-                    child: checkIns.isEmpty
-                        ? const Card(
-                            child: Center(
-                              child: Text('Log a check-in to see your trends.'),
-                            ),
-                          )
-                        : _SymptomTrendChart(checkIns: checkIns),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -409,49 +405,249 @@ class _ScaleRow extends StatelessWidget {
   }
 }
 
-class _SymptomTrendChart extends StatelessWidget {
-  const _SymptomTrendChart({required this.checkIns});
+enum _TrendMetric {
+  fatigue('Fatigue', Colors.teal),
+  brainFog('Brain Fog', Colors.amber),
+  pain('Pain', Colors.deepOrange),
+  mobility('Mobility', Colors.indigo),
+  mood('Mood', Colors.green),
+  cognitive('Cognitive', Colors.purple);
+
+  const _TrendMetric(this.label, this.color);
+  final String label;
+  final Color color;
+}
+
+class _InteractiveTrendCard extends StatefulWidget {
+  const _InteractiveTrendCard({
+    required this.checkIns,
+    required this.cognitiveTests,
+  });
 
   final List<SymptomCheckIn> checkIns;
+  final List<CognitiveTest> cognitiveTests;
+
+  @override
+  State<_InteractiveTrendCard> createState() => _InteractiveTrendCardState();
+}
+
+class _InteractiveTrendCardState extends State<_InteractiveTrendCard> {
+  int _selectedDays = 14;
+  final Set<_TrendMetric> _selectedMetrics = {
+    _TrendMetric.fatigue,
+    _TrendMetric.brainFog,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final ordered = checkIns.take(14).toList().reversed.toList();
-    final fatigueSpots = <FlSpot>[];
-    final fogSpots = <FlSpot>[];
+    final now = DateTime.now();
+    final windowStart = now.subtract(Duration(days: _selectedDays));
 
-    for (var i = 0; i < ordered.length; i++) {
-      fatigueSpots.add(FlSpot(i.toDouble(), ordered[i].fatigue.toDouble()));
-      fogSpots.add(FlSpot(i.toDouble(), ordered[i].brainFog.toDouble()));
+    final filteredCheckIns = widget.checkIns
+        .where((c) => !c.date.isBefore(windowStart))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+
+    final filteredCog = widget.cognitiveTests
+        .where((t) => !t.completedAt.isBefore(windowStart))
+        .toList()
+      ..sort((a, b) => a.completedAt.compareTo(b.completedAt));
+
+    final onlyCognitive = _selectedMetrics.length == 1 &&
+        _selectedMetrics.contains(_TrendMetric.cognitive);
+    final includesCognitive = _selectedMetrics.contains(_TrendMetric.cognitive);
+    final baseline = CognitiveTestLogic.computeBaseline(widget.cognitiveTests);
+
+    final orderedSeries = <_TrendMetric>[];
+    final bars = <LineChartBarData>[];
+
+    double xFor(DateTime dt) =>
+        dt.difference(windowStart).inMinutes / (24.0 * 60.0);
+
+    for (final metric in _TrendMetric.values) {
+      if (!_selectedMetrics.contains(metric)) continue;
+
+      final spots = <FlSpot>[];
+      if (metric == _TrendMetric.cognitive) {
+        for (final t in filteredCog) {
+          final rawScore = CognitiveTestLogic.scoreForTest(t).toDouble();
+          final y = onlyCognitive ? rawScore : 1.0 + (rawScore / 25.0);
+          spots.add(FlSpot(xFor(t.completedAt), y));
+        }
+      } else {
+        for (final c in filteredCheckIns) {
+          final val = switch (metric) {
+            _TrendMetric.fatigue => c.fatigue,
+            _TrendMetric.brainFog => c.brainFog,
+            _TrendMetric.pain => c.spasticityPain,
+            _TrendMetric.mobility => c.mobility,
+            _TrendMetric.mood => c.mood,
+            _TrendMetric.cognitive => 0,
+          };
+          spots.add(FlSpot(xFor(c.date), val.toDouble()));
+        }
+      }
+
+      if (spots.isNotEmpty) {
+        orderedSeries.add(metric);
+        bars.add(
+          LineChartBarData(
+            spots: spots,
+            isCurved: spots.length > 2,
+            color: metric.color,
+            barWidth: 3,
+            dotData: FlDotData(show: spots.length <= 20),
+          ),
+        );
+      }
     }
 
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: LineChart(
-          LineChartData(
-            minY: 1,
-            maxY: 5,
-            titlesData: const FlTitlesData(
-              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Interactive Health & Cognitive Trends',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
-            lineBarsData: [
-              LineChartBarData(
-                spots: fatigueSpots,
-                isCurved: true,
-                color: Colors.teal,
-                barWidth: 3,
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 7, label: Text('7D')),
+                  ButtonSegment(value: 14, label: Text('14D')),
+                  ButtonSegment(value: 30, label: Text('30D')),
+                  ButtonSegment(value: 90, label: Text('90D')),
+                ],
+                selected: {_selectedDays},
+                onSelectionChanged: (s) =>
+                    setState(() => _selectedDays = s.first),
               ),
-              LineChartBarData(
-                spots: fogSpots,
-                isCurved: true,
-                color: Colors.amber,
-                barWidth: 3,
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: _TrendMetric.values.map((m) {
+                final selected = _selectedMetrics.contains(m);
+                return FilterChip(
+                  label: Text(m.label),
+                  selected: selected,
+                  selectedColor: m.color.withValues(alpha: 0.2),
+                  checkmarkColor: m.color,
+                  onSelected: (on) {
+                    setState(() {
+                      if (on) {
+                        _selectedMetrics.add(m);
+                      } else if (_selectedMetrics.length > 1) {
+                        _selectedMetrics.remove(m);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+            if (includesCognitive && !onlyCognitive) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Cognitive (0–100) is scaled to 1–5 here; tap any point for exact values.',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-          ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 190,
+              child: bars.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No entries in the last $_selectedDays days for the selected metrics.',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : LineChart(
+                      LineChartData(
+                        minX: 0,
+                        maxX: _selectedDays.toDouble(),
+                        minY: onlyCognitive ? 0 : 1,
+                        maxY: onlyCognitive ? 100 : 5,
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 24,
+                              interval: (_selectedDays / 3).clamp(1, 30),
+                              getTitlesWidget: (val, meta) {
+                                final dt = windowStart.add(
+                                  Duration(hours: (val * 24).round()),
+                                );
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    DateFormat.Md().format(dt),
+                                    style:
+                                        Theme.of(context).textTheme.labelSmall,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        extraLinesData: ExtraLinesData(
+                          horizontalLines: [
+                            if (onlyCognitive && baseline != null)
+                              HorizontalLine(
+                                y: baseline.avgCognitiveScore,
+                                color: Theme.of(context).colorScheme.secondary,
+                                strokeWidth: 1.5,
+                                dashArray: [6, 4],
+                              ),
+                          ],
+                        ),
+                        lineTouchData: LineTouchData(
+                          touchTooltipData: LineTouchTooltipData(
+                            getTooltipItems: (touchedSpots) {
+                              return touchedSpots.map((spot) {
+                                final metric = orderedSeries[spot.barIndex];
+                                final dt = windowStart.add(
+                                  Duration(hours: (spot.x * 24).round()),
+                                );
+                                final valueText =
+                                    metric == _TrendMetric.cognitive
+                                        ? (onlyCognitive
+                                            ? '${spot.y.round()}/100'
+                                            : '${((spot.y - 1.0) * 25.0).round()}/100')
+                                        : '${spot.y.toStringAsFixed(0)}/5';
+                                return LineTooltipItem(
+                                  '${metric.label} (${DateFormat.MMMd().format(dt)}): $valueText',
+                                  TextStyle(
+                                    color: metric.color,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                );
+                              }).toList();
+                            },
+                          ),
+                        ),
+                        lineBarsData: bars,
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
