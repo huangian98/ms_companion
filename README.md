@@ -124,3 +124,9 @@ flutter run
 ## Medical Disclaimer
 
 MS Companion is a personal organization, wellness tracking, and appointment-preparation tool. It does **not** provide medical advice, diagnosis, or treatment. Always consult your neurologist or qualified healthcare provider regarding symptoms, relapses, medications, or exercise changes.
+
+---
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
