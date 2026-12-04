@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'pet_dialogue_bank.dart';
 
 enum CompanionSpecies {
@@ -178,9 +180,72 @@ class AchievementStatus {
   final int target;
 }
 
+class CozySleepStatus {
+  const CozySleepStatus({
+    required this.usedToday,
+    required this.remainingToday,
+    required this.cooldownRemaining,
+    required this.canSleep,
+    required this.canFeed,
+  });
+
+  final int usedToday;
+  final int remainingToday;
+  final Duration cooldownRemaining;
+  final bool canSleep;
+  final bool canFeed;
+
+  bool get isInCooldown => cooldownRemaining > Duration.zero;
+
+  int get cooldownMinutesCeil => cooldownRemaining <= Duration.zero
+      ? 0
+      : (cooldownRemaining.inSeconds + 59) ~/ 60;
+}
+
 class CompanionLogic {
   static const int dailyPetXpCap = 25;
   static const int petXpPerAction = 5;
+  static const double petMessageChangeChance = 0.35;
+  static const int dailyCozySleepCap = 2;
+  static const int cozySleepXp = 15;
+  static const Duration cozySleepCooldown = Duration(minutes: 15);
+
+  /// Returns true with a 35% probability so petting does not rotate dialogue every tap.
+  static bool shouldChangeMessageOnPet(math.Random rng) =>
+      rng.nextDouble() < petMessageChangeChance;
+
+  /// Evaluates daily Cozy Sleep quota (max 2/day) and 15-minute repeat/feed cooldown.
+  static CozySleepStatus evaluateCozySleep({
+    required int usedTodayCount,
+    required String lastSleepDate,
+    required DateTime? lastSleepAt,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final today = dayKey(current);
+    final usedToday = lastSleepDate == today
+        ? usedTodayCount.clamp(0, dailyCozySleepCap)
+        : 0;
+    final remainingToday =
+        (dailyCozySleepCap - usedToday).clamp(0, dailyCozySleepCap);
+
+    var cooldownRemaining = Duration.zero;
+    if (lastSleepAt != null) {
+      final elapsed = current.difference(lastSleepAt);
+      if (!elapsed.isNegative && elapsed < cozySleepCooldown) {
+        cooldownRemaining = cozySleepCooldown - elapsed;
+      }
+    }
+
+    final inCooldown = cooldownRemaining > Duration.zero;
+    return CozySleepStatus(
+      usedToday: usedToday,
+      remainingToday: remainingToday,
+      cooldownRemaining: cooldownRemaining,
+      canSleep: !inCooldown && remainingToday > 0,
+      canFeed: !inCooldown,
+    );
+  }
 
   /// Canonical YYYY-MM-DD local day key used for daily petting XP resets.
   static String dayKey(DateTime dt) {

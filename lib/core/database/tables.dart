@@ -197,6 +197,11 @@ class CompanionProfiles extends Table {
       integer().withDefault(const Constant(0))();
   TextColumn get lastPetXpDate =>
       text().withDefault(const Constant(''))();
+  IntColumn get dailyCozySleepCount =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get lastCozySleepDate =>
+      text().withDefault(const Constant(''))();
+  DateTimeColumn get lastCozySleepAt => dateTime().nullable()();
   IntColumn get weeklyMissionRerollsUsed =>
       integer().withDefault(const Constant(0))();
   TextColumn get lastMissionRerollWeek =>

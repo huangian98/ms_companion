@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -80,38 +82,17 @@ class CompanionScreen extends ConsumerWidget {
           );
           final unlockedCount = achievements.where((a) => a.unlocked).length;
 
-          return FoldableTwoPane(
-            enableTabletop: true,
-            startFlex: 5,
-            endFlex: 6,
-            startChildren: [
-              _PetSanctuaryCard(
-                pet: pet,
-                species: species,
-                level: level,
-                xpIntoLevel: xpIntoLevel,
-                mood: mood,
-                flareMode: flareMode,
-              ),
-            ],
-            endChildren: [
-              _DailyMissionsCard(
-                pet: pet,
-                missions: missions,
-              ),
-              const SizedBox(height: 16),
-              _FlareSystemCard(
-                pet: pet,
-                hasActiveFlare: hasActiveFlare,
-                flareMode: flareMode,
-              ),
-              const SizedBox(height: 16),
-              _AchievementsCard(
-                achievements: achievements,
-                unlockedCount: unlockedCount,
-              ),
-              const SizedBox(height: 24),
-            ],
+          return _CompanionBody(
+            pet: pet,
+            species: species,
+            level: level,
+            xpIntoLevel: xpIntoLevel,
+            mood: mood,
+            flareMode: flareMode,
+            hasActiveFlare: hasActiveFlare,
+            missions: missions,
+            achievements: achievements,
+            unlockedCount: unlockedCount,
           );
         },
       ),
@@ -119,14 +100,18 @@ class CompanionScreen extends ConsumerWidget {
   }
 }
 
-class _PetSanctuaryCard extends ConsumerStatefulWidget {
-  const _PetSanctuaryCard({
+class _CompanionBody extends ConsumerStatefulWidget {
+  const _CompanionBody({
     required this.pet,
     required this.species,
     required this.level,
     required this.xpIntoLevel,
     required this.mood,
     required this.flareMode,
+    required this.hasActiveFlare,
+    required this.missions,
+    required this.achievements,
+    required this.unlockedCount,
   });
 
   final CompanionProfile pet;
@@ -135,46 +120,165 @@ class _PetSanctuaryCard extends ConsumerStatefulWidget {
   final int xpIntoLevel;
   final String mood;
   final bool flareMode;
+  final bool hasActiveFlare;
+  final List<DailyMission> missions;
+  final List<AchievementStatus> achievements;
+  final int unlockedCount;
 
   @override
-  ConsumerState<_PetSanctuaryCard> createState() => _PetSanctuaryCardState();
+  ConsumerState<_CompanionBody> createState() => _CompanionBodyState();
 }
 
-class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
+class _CompanionBodyState extends ConsumerState<_CompanionBody> {
   final _stageKey = GlobalKey<InteractivePetStageState>();
+  Timer? _cooldownTimer;
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncCooldownTimer(bool inCooldown) {
+    if (inCooldown && _cooldownTimer == null) {
+      _cooldownTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    } else if (!inCooldown && _cooldownTimer != null) {
+      _cooldownTimer?.cancel();
+      _cooldownTimer = null;
+    }
+  }
 
   void _awardPet() {
     ref.read(databaseProvider).awardPettingCare();
   }
 
-  void _awardFeed() {
-    if (widget.pet.treats <= 0) return;
-    ref.read(databaseProvider).awardCompanionCare(
-          xpDelta: 10,
-          treatsDelta: -1,
-          happinessDelta: 15,
-        );
+  Future<void> _awardFeed() async {
+    final fed = await ref.read(databaseProvider).feedCompanionTreat();
+    if (!fed && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Resting right now — feeding unlocks after cozy sleep!'),
+        ),
+      );
+    }
   }
 
-  void _awardRest() {
-    ref.read(databaseProvider).awardCompanionCare(
-          xpDelta: 5,
-          treatsDelta: 0,
-          happinessDelta: 0,
-          calmDelta: 15,
-        );
+  Future<void> _awardRest() async {
+    final rested = await ref.read(databaseProvider).awardCozySleep();
+    if (rested) {
+      _stageKey.currentState?.playRestAnimation();
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cozy sleep is unavailable right now.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final pet = widget.pet;
-    final species = widget.species;
+    final sleepStatus = CompanionLogic.evaluateCozySleep(
+      usedTodayCount: pet.dailyCozySleepCount,
+      lastSleepDate: pet.lastCozySleepDate,
+      lastSleepAt: pet.lastCozySleepAt,
+    );
+    _syncCooldownTimer(sleepStatus.isInCooldown);
+
+    final layout = FoldableLayoutInfo.of(context);
+    final stageHeight = layout.isDualPane ? 240.0 : 176.0;
+
+    return FoldableTwoPane(
+      enableTabletop: true,
+      startFlex: 5,
+      endFlex: 6,
+      compactStickyHeader: _StickyPetStageCard(
+        key: const ValueKey('companion-sticky-pet-header'),
+        stageKey: _stageKey,
+        pet: pet,
+        species: widget.species,
+        level: widget.level,
+        mood: widget.mood,
+        flareMode: widget.flareMode,
+        sleepStatus: sleepStatus,
+        stageHeight: stageHeight,
+        onPet: _awardPet,
+        onFeed: _awardFeed,
+        onRest: _awardRest,
+      ),
+      startChildren: [
+        _PetStatusAndActionsCard(
+          stageKey: _stageKey,
+          pet: pet,
+          species: widget.species,
+          xpIntoLevel: widget.xpIntoLevel,
+          flareMode: widget.flareMode,
+          sleepStatus: sleepStatus,
+          onPet: _awardPet,
+          onFeed: _awardFeed,
+          onRest: _awardRest,
+        ),
+      ],
+      endChildren: [
+        _DailyMissionsCard(
+          pet: pet,
+          missions: widget.missions,
+        ),
+        const SizedBox(height: 16),
+        _FlareSystemCard(
+          pet: pet,
+          hasActiveFlare: widget.hasActiveFlare,
+          flareMode: widget.flareMode,
+        ),
+        const SizedBox(height: 16),
+        _AchievementsCard(
+          achievements: widget.achievements,
+          unlockedCount: widget.unlockedCount,
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+class _StickyPetStageCard extends ConsumerWidget {
+  const _StickyPetStageCard({
+    super.key,
+    required this.stageKey,
+    required this.pet,
+    required this.species,
+    required this.level,
+    required this.mood,
+    required this.flareMode,
+    required this.sleepStatus,
+    required this.stageHeight,
+    required this.onPet,
+    required this.onFeed,
+    required this.onRest,
+  });
+
+  final GlobalKey<InteractivePetStageState> stageKey;
+  final CompanionProfile pet;
+  final CompanionSpecies species;
+  final int level;
+  final String mood;
+  final bool flareMode;
+  final CozySleepStatus sleepStatus;
+  final double stageHeight;
+  final VoidCallback onPet;
+  final VoidCallback onFeed;
+  final VoidCallback onRest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final petXpRemaining = CompanionLogic.remainingDailyPetXp(
       earnedToday: pet.dailyPetXpEarned,
       lastPetXpDate: pet.lastPetXpDate,
     );
-    final petXpUsed = CompanionLogic.dailyPetXpCap - petXpRemaining;
     final todayMorning = ref.watch(todayMorningCheckInProvider).value;
     final lowSleepOrMorning = todayMorning != null &&
         MorningCheckInLogic.prefersGentleMissions(
@@ -182,14 +286,17 @@ class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
           energyLevel: todayMorning.energyLevel,
           readinessLevel: todayMorning.readinessLevel,
         );
+    final isCompact = stageHeight < 210;
 
     return Card(
-      color: widget.flareMode
+      margin: EdgeInsets.zero,
+      color: flareMode
           ? scheme.tertiaryContainer.withValues(alpha: 0.45)
           : scheme.primaryContainer.withValues(alpha: 0.35),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(isCompact ? 10 : 14),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -199,23 +306,29 @@ class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${pet.petName} • Lv.${widget.level}',
-                        style: Theme.of(context).textTheme.titleLarge,
+                        '${pet.petName} • Lv.$level',
+                        style: isCompact
+                            ? Theme.of(context).textTheme.titleMedium
+                            : Theme.of(context).textTheme.titleLarge,
                       ),
-                      Text('${species.displayName} • ${widget.mood}'),
+                      Text(
+                        '${species.displayName} • $mood',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Customize Companion',
+                  visualDensity: VisualDensity.compact,
                   onPressed: () => showPetCustomizeSheet(context, ref, pet),
                   icon: const Icon(Icons.palette_outlined),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: isCompact ? 6 : 10),
             InteractivePetStage(
-              key: _stageKey,
+              key: stageKey,
               species: species,
               colorTheme: PetColorTheme.fromId(pet.petColor),
               hat: PetHat.fromId(pet.petHat),
@@ -225,21 +338,81 @@ class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
               petName: pet.petName,
               happiness: pet.happiness,
               treats: pet.treats,
-              flareMode: widget.flareMode,
+              flareMode: flareMode,
               heatWarning:
                   ref.watch(currentHeatProvider).value?.isWarning ?? false,
               lowSpoon: ref.watch(lowSpoonModeProvider),
               lowSleepOrMorning: lowSleepOrMorning,
               dailyPetXpRemaining: petXpRemaining,
-              onPet: _awardPet,
-              onFeed: _awardFeed,
-              onRest: _awardRest,
+              stageHeight: stageHeight,
+              showTreatBar: false,
+              canFeed: sleepStatus.canFeed,
+              feedCooldownMinutes: sleepStatus.cooldownMinutesCeil,
+              onPet: onPet,
+              onFeed: onFeed,
+              onRest: onRest,
             ),
-            const SizedBox(height: 14),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PetStatusAndActionsCard extends ConsumerWidget {
+  const _PetStatusAndActionsCard({
+    required this.stageKey,
+    required this.pet,
+    required this.species,
+    required this.xpIntoLevel,
+    required this.flareMode,
+    required this.sleepStatus,
+    required this.onPet,
+    required this.onFeed,
+    required this.onRest,
+  });
+
+  final GlobalKey<InteractivePetStageState> stageKey;
+  final CompanionProfile pet;
+  final CompanionSpecies species;
+  final int xpIntoLevel;
+  final bool flareMode;
+  final CozySleepStatus sleepStatus;
+  final VoidCallback onPet;
+  final VoidCallback onFeed;
+  final VoidCallback onRest;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final petXpRemaining = CompanionLogic.remainingDailyPetXp(
+      earnedToday: pet.dailyPetXpEarned,
+      lastPetXpDate: pet.lastPetXpDate,
+    );
+    final petXpUsed = CompanionLogic.dailyPetXpCap - petXpRemaining;
+
+    final feedLabel = !sleepStatus.canFeed
+        ? 'Sleeping (${sleepStatus.cooldownMinutesCeil}m)'
+        : 'Feed Treat (${pet.treats})';
+    final sleepLabel = sleepStatus.isInCooldown
+        ? 'Cozy Sleep (${sleepStatus.cooldownMinutesCeil}m)'
+        : sleepStatus.remainingToday <= 0
+            ? 'Cozy Sleep (0/${CompanionLogic.dailyCozySleepCap} left)'
+            : 'Cozy Sleep (${sleepStatus.remainingToday}/${CompanionLogic.dailyCozySleepCap})';
+
+    return Card(
+      color: flareMode
+          ? scheme.tertiaryContainer.withValues(alpha: 0.3)
+          : scheme.primaryContainer.withValues(alpha: 0.22),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('XP: ${widget.xpIntoLevel} / 100'),
+                Text('XP: $xpIntoLevel / 100'),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
@@ -251,7 +424,7 @@ class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
               ],
             ),
             const SizedBox(height: 6),
-            LinearProgressIndicator(value: widget.xpIntoLevel / 100.0),
+            LinearProgressIndicator(value: xpIntoLevel / 100.0),
             const SizedBox(height: 6),
             Text(
               species.flavor,
@@ -271,36 +444,33 @@ class _PetSanctuaryCardState extends ConsumerState<_PetSanctuaryCard> {
               runSpacing: 8,
               children: [
                 FilledButton.icon(
-                  onPressed: pet.treats > 0
+                  onPressed: pet.treats > 0 && sleepStatus.canFeed
                       ? () {
-                          _stageKey.currentState?.playFeedAnimation();
-                          _awardFeed();
+                          stageKey.currentState?.playFeedAnimation();
+                          onFeed();
                         }
                       : null,
                   icon: const Icon(Icons.cookie_outlined),
-                  label: const Text('Feed Treat'),
+                  label: Text(feedLabel),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () {
-                    _stageKey.currentState?.playPetAnimation();
-                    _awardPet();
+                    stageKey.currentState?.playPetAnimation();
+                    onPet();
                   },
                   icon: const Icon(Icons.favorite_outline),
                   label: const Text('Gentle Pat'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () {
-                    _stageKey.currentState?.playRestAnimation();
-                    _awardRest();
-                  },
+                  onPressed: sleepStatus.canSleep ? onRest : null,
                   icon: const Icon(Icons.bedtime_outlined),
-                  label: const Text('Cozy Rest'),
+                  label: Text(sleepLabel),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.auto_awesome, size: 18),
                   label: const Text('Pep Talk'),
                   onPressed: () =>
-                      _stageKey.currentState?.playEncourageAnimation(),
+                      stageKey.currentState?.playEncourageAnimation(),
                 ),
                 ActionChip(
                   avatar: const Icon(Icons.checkroom_outlined, size: 18),

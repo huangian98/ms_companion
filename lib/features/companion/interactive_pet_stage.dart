@@ -24,6 +24,11 @@ class InteractivePetStage extends StatefulWidget {
     this.lowSpoon = false,
     this.lowSleepOrMorning = false,
     this.dailyPetXpRemaining = CompanionLogic.dailyPetXpCap,
+    this.stageHeight = 240.0,
+    this.showTreatBar = true,
+    this.canFeed = true,
+    this.feedCooldownMinutes = 0,
+    this.random,
     required this.onPet,
     required this.onFeed,
     required this.onRest,
@@ -43,6 +48,11 @@ class InteractivePetStage extends StatefulWidget {
   final bool lowSpoon;
   final bool lowSleepOrMorning;
   final int dailyPetXpRemaining;
+  final double stageHeight;
+  final bool showTreatBar;
+  final bool canFeed;
+  final int feedCooldownMinutes;
+  final math.Random? random;
   final VoidCallback onPet;
   final VoidCallback onFeed;
   final VoidCallback onRest;
@@ -55,7 +65,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
     with TickerProviderStateMixin {
   late final AnimationController _idleController;
   late final AnimationController _actionController;
-  final _rng = math.Random();
+  late final math.Random _rng;
   final List<PetParticle> _particles = [];
 
   PetReaction _reaction = PetReaction.idle;
@@ -81,6 +91,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
   @override
   void initState() {
     super.initState();
+    _rng = widget.random ?? math.Random();
     _activeLine = _nextEncouragement('general');
     _idleController = AnimationController(
       vsync: this,
@@ -163,21 +174,24 @@ class InteractivePetStageState extends State<InteractivePetStage>
   /// Plays the happy petting animation (also callable from parent buttons).
   void playPetAnimation({Offset? origin}) {
     final earnedXp = widget.dailyPetXpRemaining > 0;
+    final defaultOrigin = Offset(150, widget.stageHeight * 0.44);
     setState(() {
       _reaction = PetReaction.petting;
       _speechBubble = earnedXp
           ? 'So cozy! +${CompanionLogic.petXpPerAction} XP'
           : 'So cozy! (Daily pet XP full)';
-      _activeLine = _nextEncouragement('pet');
+      if (CompanionLogic.shouldChangeMessageOnPet(_rng)) {
+        _activeLine = _nextEncouragement('pet');
+      }
     });
     _spawnParticles(
       ParticleKind.heart,
-      origin ?? const Offset(150, 105),
+      origin ?? defaultOrigin,
       5,
     );
     _spawnParticles(
       ParticleKind.sparkle,
-      origin ?? const Offset(150, 95),
+      origin ?? Offset(150, widget.stageHeight * 0.4),
       3,
     );
     _actionController.forward(from: 0);
@@ -191,8 +205,16 @@ class InteractivePetStageState extends State<InteractivePetStage>
       _speechBubble = 'Yum! +10 XP';
       _activeLine = _nextEncouragement('feed');
     });
-    _spawnParticles(ParticleKind.crumb, const Offset(150, 130), 6);
-    _spawnParticles(ParticleKind.heart, const Offset(150, 95), 4);
+    _spawnParticles(
+      ParticleKind.crumb,
+      Offset(150, widget.stageHeight * 0.54),
+      6,
+    );
+    _spawnParticles(
+      ParticleKind.heart,
+      Offset(150, widget.stageHeight * 0.4),
+      4,
+    );
     _actionController.forward(from: 0);
   }
 
@@ -200,10 +222,14 @@ class InteractivePetStageState extends State<InteractivePetStage>
   void playRestAnimation() {
     setState(() {
       _reaction = PetReaction.resting;
-      _speechBubble = 'Resting gently... +5 XP';
+      _speechBubble = 'Cozy sleep... +${CompanionLogic.cozySleepXp} XP';
       _activeLine = _nextEncouragement('rest');
     });
-    _spawnParticles(ParticleKind.zzz, const Offset(175, 85), 3);
+    _spawnParticles(
+      ParticleKind.zzz,
+      Offset(175, widget.stageHeight * 0.35),
+      3,
+    );
     _actionController.forward(from: 0);
   }
 
@@ -261,12 +287,15 @@ class InteractivePetStageState extends State<InteractivePetStage>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final hasTreats = widget.treats > 0;
+    final canDragFeed = hasTreats && widget.canFeed;
+    final isCompact = widget.stageHeight < 210;
+    final gap = isCompact ? 6.0 : 10.0;
 
     return Column(
       children: [
         DragTarget<String>(
           onWillAcceptWithDetails: (details) {
-            if (details.data == 'treat') {
+            if (widget.canFeed && details.data == 'treat') {
               setState(() => _isTreatHovering = true);
               return true;
             }
@@ -274,6 +303,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
           },
           onLeave: (_) => setState(() => _isTreatHovering = false),
           onAcceptWithDetails: (_) {
+            if (!widget.canFeed) return;
             playFeedAnimation();
             widget.onFeed();
           },
@@ -281,7 +311,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
             return LayoutBuilder(
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
-                const height = 240.0;
+                final height = widget.stageHeight;
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapUp: (details) => _handlePetTrigger(details.localPosition),
@@ -372,7 +402,9 @@ class InteractivePetStageState extends State<InteractivePetStage>
                               child: Text(
                                 _isTreatHovering
                                     ? 'Drop treat to feed ${widget.petName}!'
-                                    : 'Tap or stroke ${widget.petName} to pet',
+                                    : !widget.canFeed
+                                        ? '${widget.petName} is napping (${widget.feedCooldownMinutes}m) • tap to pat'
+                                        : 'Tap or stroke ${widget.petName} to pet',
                                 style: Theme.of(context).textTheme.labelSmall,
                               ),
                             ),
@@ -411,13 +443,16 @@ class InteractivePetStageState extends State<InteractivePetStage>
             );
           },
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: gap),
         InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: playEncourageAnimation,
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompact ? 12 : 14,
+              vertical: isCompact ? 8 : 10,
+            ),
             decoration: BoxDecoration(
               color: scheme.surface.withValues(alpha: 0.9),
               borderRadius: BorderRadius.circular(14),
@@ -462,52 +497,59 @@ class InteractivePetStageState extends State<InteractivePetStage>
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
-            children: [
-              if (hasTreats)
-                Draggable<String>(
-                  data: 'treat',
-                  feedback: Material(
-                    color: Colors.transparent,
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer,
-                        shape: BoxShape.circle,
-                        boxShadow: const [
-                          BoxShadow(blurRadius: 8, color: Colors.black26),
-                        ],
+        if (widget.showTreatBar) ...[
+          SizedBox(height: gap),
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: isCompact ? 6 : 8,
+            ),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                if (canDragFeed)
+                  Draggable<String>(
+                    data: 'treat',
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          shape: BoxShape.circle,
+                          boxShadow: const [
+                            BoxShadow(blurRadius: 8, color: Colors.black26),
+                          ],
+                        ),
+                        child: const Text('🍪', style: TextStyle(fontSize: 28)),
                       ),
-                      child: const Text('🍪', style: TextStyle(fontSize: 28)),
                     ),
-                  ),
-                  childWhenDragging: Opacity(
-                    opacity: 0.35,
+                    childWhenDragging: Opacity(
+                      opacity: 0.35,
+                      child: _TreatChip(treats: widget.treats),
+                    ),
                     child: _TreatChip(treats: widget.treats),
+                  )
+                else
+                  _TreatChip(treats: widget.treats),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    !widget.canFeed
+                        ? '${widget.petName} is napping — feeding unlocks in ${widget.feedCooldownMinutes}m.'
+                        : hasTreats
+                            ? 'Drag a cookie onto ${widget.petName} to feed!'
+                            : 'Log self-care or complete a Flare Quest to earn treats.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  child: _TreatChip(treats: widget.treats),
-                )
-              else
-                _TreatChip(treats: widget.treats),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  hasTreats
-                      ? 'Drag a cookie onto ${widget.petName} to feed!'
-                      : 'Log self-care or complete a Flare Quest to earn treats.',
-                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

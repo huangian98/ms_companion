@@ -69,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +121,14 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(pacingTasks, pacingTasks.priority);
             await m.addColumn(symptomCheckIns, symptomCheckIns.helpersJson);
             await m.addColumn(symptomCheckIns, symptomCheckIns.barriersJson);
+          }
+          if (from < 12) {
+            await m.addColumn(
+                companionProfiles, companionProfiles.dailyCozySleepCount);
+            await m.addColumn(
+                companionProfiles, companionProfiles.lastCozySleepDate);
+            await m.addColumn(
+                companionProfiles, companionProfiles.lastCozySleepAt);
           }
         },
       );
@@ -395,6 +403,59 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
     return grant.grantedXp;
+  }
+
+  /// Grants Cozy Sleep rest care (+15 XP, up to 2x/day, 15m repeat/feed lock).
+  Future<bool> awardCozySleep({
+    DateTime? now,
+    int calmDelta = 15,
+  }) async {
+    final timestamp = now ?? DateTime.now();
+    final existing = await getCompanionProfile();
+    final status = CompanionLogic.evaluateCozySleep(
+      usedTodayCount: existing.dailyCozySleepCount,
+      lastSleepDate: existing.lastCozySleepDate,
+      lastSleepAt: existing.lastCozySleepAt,
+      now: timestamp,
+    );
+    if (!status.canSleep) return false;
+
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(
+      CompanionProfilesCompanion(
+        xp: Value((existing.xp + CompanionLogic.cozySleepXp).clamp(0, 1000000)),
+        calmEnergy: Value((existing.calmEnergy + calmDelta).clamp(0, 100)),
+        dailyCozySleepCount: Value(status.usedToday + 1),
+        lastCozySleepDate: Value(CompanionLogic.dayKey(timestamp)),
+        lastCozySleepAt: Value(timestamp),
+        lastInteractedAt: Value(timestamp),
+      ),
+    );
+    return true;
+  }
+
+  /// Feeds one treat if treats > 0 and companion is not in Cozy Sleep cooldown.
+  Future<bool> feedCompanionTreat({DateTime? now}) async {
+    final timestamp = now ?? DateTime.now();
+    final existing = await getCompanionProfile();
+    final status = CompanionLogic.evaluateCozySleep(
+      usedTodayCount: existing.dailyCozySleepCount,
+      lastSleepDate: existing.lastCozySleepDate,
+      lastSleepAt: existing.lastCozySleepAt,
+      now: timestamp,
+    );
+    if (!status.canFeed || existing.treats <= 0) return false;
+
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(
+      CompanionProfilesCompanion(
+        xp: Value((existing.xp + 10).clamp(0, 1000000)),
+        treats: Value((existing.treats - 1).clamp(0, 999)),
+        happiness: Value((existing.happiness + 15).clamp(0, 100)),
+        lastInteractedAt: Value(timestamp),
+      ),
+    );
+    return true;
   }
 
   // --- Pacing Tasks (Stamina Credits Planner) ---

@@ -6747,6 +6747,42 @@ class $CompanionProfilesTable extends CompanionProfiles
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _dailyCozySleepCountMeta =
+      const VerificationMeta('dailyCozySleepCount');
+  @override
+  late final GeneratedColumn<int> dailyCozySleepCount = GeneratedColumn<int>(
+    'daily_cozy_sleep_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastCozySleepDateMeta = const VerificationMeta(
+    'lastCozySleepDate',
+  );
+  @override
+  late final GeneratedColumn<String> lastCozySleepDate =
+      GeneratedColumn<String>(
+        'last_cozy_sleep_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _lastCozySleepAtMeta = const VerificationMeta(
+    'lastCozySleepAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastCozySleepAt =
+      GeneratedColumn<DateTime>(
+        'last_cozy_sleep_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _weeklyMissionRerollsUsedMeta =
       const VerificationMeta('weeklyMissionRerollsUsed');
   @override
@@ -6801,6 +6837,9 @@ class $CompanionProfilesTable extends CompanionProfiles
     flareCareActive,
     dailyPetXpEarned,
     lastPetXpDate,
+    dailyCozySleepCount,
+    lastCozySleepDate,
+    lastCozySleepAt,
     weeklyMissionRerollsUsed,
     lastMissionRerollWeek,
     lastInteractedAt,
@@ -6925,6 +6964,33 @@ class $CompanionProfilesTable extends CompanionProfiles
         ),
       );
     }
+    if (data.containsKey('daily_cozy_sleep_count')) {
+      context.handle(
+        _dailyCozySleepCountMeta,
+        dailyCozySleepCount.isAcceptableOrUnknown(
+          data['daily_cozy_sleep_count']!,
+          _dailyCozySleepCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_cozy_sleep_date')) {
+      context.handle(
+        _lastCozySleepDateMeta,
+        lastCozySleepDate.isAcceptableOrUnknown(
+          data['last_cozy_sleep_date']!,
+          _lastCozySleepDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_cozy_sleep_at')) {
+      context.handle(
+        _lastCozySleepAtMeta,
+        lastCozySleepAt.isAcceptableOrUnknown(
+          data['last_cozy_sleep_at']!,
+          _lastCozySleepAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('weekly_mission_rerolls_used')) {
       context.handle(
         _weeklyMissionRerollsUsedMeta,
@@ -7025,6 +7091,18 @@ class $CompanionProfilesTable extends CompanionProfiles
         DriftSqlType.string,
         data['${effectivePrefix}last_pet_xp_date'],
       )!,
+      dailyCozySleepCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_cozy_sleep_count'],
+      )!,
+      lastCozySleepDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_cozy_sleep_date'],
+      )!,
+      lastCozySleepAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_cozy_sleep_at'],
+      ),
       weeklyMissionRerollsUsed: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}weekly_mission_rerolls_used'],
@@ -7064,6 +7142,9 @@ class CompanionProfile extends DataClass
   final bool flareCareActive;
   final int dailyPetXpEarned;
   final String lastPetXpDate;
+  final int dailyCozySleepCount;
+  final String lastCozySleepDate;
+  final DateTime? lastCozySleepAt;
   final int weeklyMissionRerollsUsed;
   final String lastMissionRerollWeek;
   final DateTime? lastInteractedAt;
@@ -7084,6 +7165,9 @@ class CompanionProfile extends DataClass
     required this.flareCareActive,
     required this.dailyPetXpEarned,
     required this.lastPetXpDate,
+    required this.dailyCozySleepCount,
+    required this.lastCozySleepDate,
+    this.lastCozySleepAt,
     required this.weeklyMissionRerollsUsed,
     required this.lastMissionRerollWeek,
     this.lastInteractedAt,
@@ -7107,6 +7191,11 @@ class CompanionProfile extends DataClass
     map['flare_care_active'] = Variable<bool>(flareCareActive);
     map['daily_pet_xp_earned'] = Variable<int>(dailyPetXpEarned);
     map['last_pet_xp_date'] = Variable<String>(lastPetXpDate);
+    map['daily_cozy_sleep_count'] = Variable<int>(dailyCozySleepCount);
+    map['last_cozy_sleep_date'] = Variable<String>(lastCozySleepDate);
+    if (!nullToAbsent || lastCozySleepAt != null) {
+      map['last_cozy_sleep_at'] = Variable<DateTime>(lastCozySleepAt);
+    }
     map['weekly_mission_rerolls_used'] = Variable<int>(
       weeklyMissionRerollsUsed,
     );
@@ -7135,6 +7224,11 @@ class CompanionProfile extends DataClass
       flareCareActive: Value(flareCareActive),
       dailyPetXpEarned: Value(dailyPetXpEarned),
       lastPetXpDate: Value(lastPetXpDate),
+      dailyCozySleepCount: Value(dailyCozySleepCount),
+      lastCozySleepDate: Value(lastCozySleepDate),
+      lastCozySleepAt: lastCozySleepAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastCozySleepAt),
       weeklyMissionRerollsUsed: Value(weeklyMissionRerollsUsed),
       lastMissionRerollWeek: Value(lastMissionRerollWeek),
       lastInteractedAt: lastInteractedAt == null && nullToAbsent
@@ -7165,6 +7259,11 @@ class CompanionProfile extends DataClass
       flareCareActive: serializer.fromJson<bool>(json['flareCareActive']),
       dailyPetXpEarned: serializer.fromJson<int>(json['dailyPetXpEarned']),
       lastPetXpDate: serializer.fromJson<String>(json['lastPetXpDate']),
+      dailyCozySleepCount: serializer.fromJson<int>(
+        json['dailyCozySleepCount'],
+      ),
+      lastCozySleepDate: serializer.fromJson<String>(json['lastCozySleepDate']),
+      lastCozySleepAt: serializer.fromJson<DateTime?>(json['lastCozySleepAt']),
       weeklyMissionRerollsUsed: serializer.fromJson<int>(
         json['weeklyMissionRerollsUsed'],
       ),
@@ -7196,6 +7295,9 @@ class CompanionProfile extends DataClass
       'flareCareActive': serializer.toJson<bool>(flareCareActive),
       'dailyPetXpEarned': serializer.toJson<int>(dailyPetXpEarned),
       'lastPetXpDate': serializer.toJson<String>(lastPetXpDate),
+      'dailyCozySleepCount': serializer.toJson<int>(dailyCozySleepCount),
+      'lastCozySleepDate': serializer.toJson<String>(lastCozySleepDate),
+      'lastCozySleepAt': serializer.toJson<DateTime?>(lastCozySleepAt),
       'weeklyMissionRerollsUsed': serializer.toJson<int>(
         weeklyMissionRerollsUsed,
       ),
@@ -7221,6 +7323,9 @@ class CompanionProfile extends DataClass
     bool? flareCareActive,
     int? dailyPetXpEarned,
     String? lastPetXpDate,
+    int? dailyCozySleepCount,
+    String? lastCozySleepDate,
+    Value<DateTime?> lastCozySleepAt = const Value.absent(),
     int? weeklyMissionRerollsUsed,
     String? lastMissionRerollWeek,
     Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -7241,6 +7346,11 @@ class CompanionProfile extends DataClass
     flareCareActive: flareCareActive ?? this.flareCareActive,
     dailyPetXpEarned: dailyPetXpEarned ?? this.dailyPetXpEarned,
     lastPetXpDate: lastPetXpDate ?? this.lastPetXpDate,
+    dailyCozySleepCount: dailyCozySleepCount ?? this.dailyCozySleepCount,
+    lastCozySleepDate: lastCozySleepDate ?? this.lastCozySleepDate,
+    lastCozySleepAt: lastCozySleepAt.present
+        ? lastCozySleepAt.value
+        : this.lastCozySleepAt,
     weeklyMissionRerollsUsed:
         weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
     lastMissionRerollWeek: lastMissionRerollWeek ?? this.lastMissionRerollWeek,
@@ -7284,6 +7394,15 @@ class CompanionProfile extends DataClass
       lastPetXpDate: data.lastPetXpDate.present
           ? data.lastPetXpDate.value
           : this.lastPetXpDate,
+      dailyCozySleepCount: data.dailyCozySleepCount.present
+          ? data.dailyCozySleepCount.value
+          : this.dailyCozySleepCount,
+      lastCozySleepDate: data.lastCozySleepDate.present
+          ? data.lastCozySleepDate.value
+          : this.lastCozySleepDate,
+      lastCozySleepAt: data.lastCozySleepAt.present
+          ? data.lastCozySleepAt.value
+          : this.lastCozySleepAt,
       weeklyMissionRerollsUsed: data.weeklyMissionRerollsUsed.present
           ? data.weeklyMissionRerollsUsed.value
           : this.weeklyMissionRerollsUsed,
@@ -7315,6 +7434,9 @@ class CompanionProfile extends DataClass
           ..write('flareCareActive: $flareCareActive, ')
           ..write('dailyPetXpEarned: $dailyPetXpEarned, ')
           ..write('lastPetXpDate: $lastPetXpDate, ')
+          ..write('dailyCozySleepCount: $dailyCozySleepCount, ')
+          ..write('lastCozySleepDate: $lastCozySleepDate, ')
+          ..write('lastCozySleepAt: $lastCozySleepAt, ')
           ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
           ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
           ..write('lastInteractedAt: $lastInteractedAt')
@@ -7323,7 +7445,7 @@ class CompanionProfile extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     petName,
     petSpecies,
@@ -7340,10 +7462,13 @@ class CompanionProfile extends DataClass
     flareCareActive,
     dailyPetXpEarned,
     lastPetXpDate,
+    dailyCozySleepCount,
+    lastCozySleepDate,
+    lastCozySleepAt,
     weeklyMissionRerollsUsed,
     lastMissionRerollWeek,
     lastInteractedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7364,6 +7489,9 @@ class CompanionProfile extends DataClass
           other.flareCareActive == this.flareCareActive &&
           other.dailyPetXpEarned == this.dailyPetXpEarned &&
           other.lastPetXpDate == this.lastPetXpDate &&
+          other.dailyCozySleepCount == this.dailyCozySleepCount &&
+          other.lastCozySleepDate == this.lastCozySleepDate &&
+          other.lastCozySleepAt == this.lastCozySleepAt &&
           other.weeklyMissionRerollsUsed == this.weeklyMissionRerollsUsed &&
           other.lastMissionRerollWeek == this.lastMissionRerollWeek &&
           other.lastInteractedAt == this.lastInteractedAt);
@@ -7386,6 +7514,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
   final Value<bool> flareCareActive;
   final Value<int> dailyPetXpEarned;
   final Value<String> lastPetXpDate;
+  final Value<int> dailyCozySleepCount;
+  final Value<String> lastCozySleepDate;
+  final Value<DateTime?> lastCozySleepAt;
   final Value<int> weeklyMissionRerollsUsed;
   final Value<String> lastMissionRerollWeek;
   final Value<DateTime?> lastInteractedAt;
@@ -7406,6 +7537,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     this.flareCareActive = const Value.absent(),
     this.dailyPetXpEarned = const Value.absent(),
     this.lastPetXpDate = const Value.absent(),
+    this.dailyCozySleepCount = const Value.absent(),
+    this.lastCozySleepDate = const Value.absent(),
+    this.lastCozySleepAt = const Value.absent(),
     this.weeklyMissionRerollsUsed = const Value.absent(),
     this.lastMissionRerollWeek = const Value.absent(),
     this.lastInteractedAt = const Value.absent(),
@@ -7427,6 +7561,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     this.flareCareActive = const Value.absent(),
     this.dailyPetXpEarned = const Value.absent(),
     this.lastPetXpDate = const Value.absent(),
+    this.dailyCozySleepCount = const Value.absent(),
+    this.lastCozySleepDate = const Value.absent(),
+    this.lastCozySleepAt = const Value.absent(),
     this.weeklyMissionRerollsUsed = const Value.absent(),
     this.lastMissionRerollWeek = const Value.absent(),
     this.lastInteractedAt = const Value.absent(),
@@ -7448,6 +7585,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     Expression<bool>? flareCareActive,
     Expression<int>? dailyPetXpEarned,
     Expression<String>? lastPetXpDate,
+    Expression<int>? dailyCozySleepCount,
+    Expression<String>? lastCozySleepDate,
+    Expression<DateTime>? lastCozySleepAt,
     Expression<int>? weeklyMissionRerollsUsed,
     Expression<String>? lastMissionRerollWeek,
     Expression<DateTime>? lastInteractedAt,
@@ -7469,6 +7609,10 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
       if (flareCareActive != null) 'flare_care_active': flareCareActive,
       if (dailyPetXpEarned != null) 'daily_pet_xp_earned': dailyPetXpEarned,
       if (lastPetXpDate != null) 'last_pet_xp_date': lastPetXpDate,
+      if (dailyCozySleepCount != null)
+        'daily_cozy_sleep_count': dailyCozySleepCount,
+      if (lastCozySleepDate != null) 'last_cozy_sleep_date': lastCozySleepDate,
+      if (lastCozySleepAt != null) 'last_cozy_sleep_at': lastCozySleepAt,
       if (weeklyMissionRerollsUsed != null)
         'weekly_mission_rerolls_used': weeklyMissionRerollsUsed,
       if (lastMissionRerollWeek != null)
@@ -7494,6 +7638,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     Value<bool>? flareCareActive,
     Value<int>? dailyPetXpEarned,
     Value<String>? lastPetXpDate,
+    Value<int>? dailyCozySleepCount,
+    Value<String>? lastCozySleepDate,
+    Value<DateTime?>? lastCozySleepAt,
     Value<int>? weeklyMissionRerollsUsed,
     Value<String>? lastMissionRerollWeek,
     Value<DateTime?>? lastInteractedAt,
@@ -7515,6 +7662,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
       flareCareActive: flareCareActive ?? this.flareCareActive,
       dailyPetXpEarned: dailyPetXpEarned ?? this.dailyPetXpEarned,
       lastPetXpDate: lastPetXpDate ?? this.lastPetXpDate,
+      dailyCozySleepCount: dailyCozySleepCount ?? this.dailyCozySleepCount,
+      lastCozySleepDate: lastCozySleepDate ?? this.lastCozySleepDate,
+      lastCozySleepAt: lastCozySleepAt ?? this.lastCozySleepAt,
       weeklyMissionRerollsUsed:
           weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
       lastMissionRerollWeek:
@@ -7574,6 +7724,15 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     if (lastPetXpDate.present) {
       map['last_pet_xp_date'] = Variable<String>(lastPetXpDate.value);
     }
+    if (dailyCozySleepCount.present) {
+      map['daily_cozy_sleep_count'] = Variable<int>(dailyCozySleepCount.value);
+    }
+    if (lastCozySleepDate.present) {
+      map['last_cozy_sleep_date'] = Variable<String>(lastCozySleepDate.value);
+    }
+    if (lastCozySleepAt.present) {
+      map['last_cozy_sleep_at'] = Variable<DateTime>(lastCozySleepAt.value);
+    }
     if (weeklyMissionRerollsUsed.present) {
       map['weekly_mission_rerolls_used'] = Variable<int>(
         weeklyMissionRerollsUsed.value,
@@ -7609,6 +7768,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
           ..write('flareCareActive: $flareCareActive, ')
           ..write('dailyPetXpEarned: $dailyPetXpEarned, ')
           ..write('lastPetXpDate: $lastPetXpDate, ')
+          ..write('dailyCozySleepCount: $dailyCozySleepCount, ')
+          ..write('lastCozySleepDate: $lastCozySleepDate, ')
+          ..write('lastCozySleepAt: $lastCozySleepAt, ')
           ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
           ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
           ..write('lastInteractedAt: $lastInteractedAt')
@@ -13686,6 +13848,9 @@ typedef $$CompanionProfilesTableCreateCompanionBuilder =
       Value<bool> flareCareActive,
       Value<int> dailyPetXpEarned,
       Value<String> lastPetXpDate,
+      Value<int> dailyCozySleepCount,
+      Value<String> lastCozySleepDate,
+      Value<DateTime?> lastCozySleepAt,
       Value<int> weeklyMissionRerollsUsed,
       Value<String> lastMissionRerollWeek,
       Value<DateTime?> lastInteractedAt,
@@ -13708,6 +13873,9 @@ typedef $$CompanionProfilesTableUpdateCompanionBuilder =
       Value<bool> flareCareActive,
       Value<int> dailyPetXpEarned,
       Value<String> lastPetXpDate,
+      Value<int> dailyCozySleepCount,
+      Value<String> lastCozySleepDate,
+      Value<DateTime?> lastCozySleepAt,
       Value<int> weeklyMissionRerollsUsed,
       Value<String> lastMissionRerollWeek,
       Value<DateTime?> lastInteractedAt,
@@ -13799,6 +13967,21 @@ class $$CompanionProfilesTableFilterComposer
 
   ColumnFilters<String> get lastPetXpDate => $composableBuilder(
     column: $table.lastPetXpDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailyCozySleepCount => $composableBuilder(
+    column: $table.dailyCozySleepCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastCozySleepDate => $composableBuilder(
+    column: $table.lastCozySleepDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastCozySleepAt => $composableBuilder(
+    column: $table.lastCozySleepAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13907,6 +14090,21 @@ class $$CompanionProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dailyCozySleepCount => $composableBuilder(
+    column: $table.dailyCozySleepCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastCozySleepDate => $composableBuilder(
+    column: $table.lastCozySleepDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastCozySleepAt => $composableBuilder(
+    column: $table.lastCozySleepAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get weeklyMissionRerollsUsed => $composableBuilder(
     column: $table.weeklyMissionRerollsUsed,
     builder: (column) => ColumnOrderings(column),
@@ -13998,6 +14196,21 @@ class $$CompanionProfilesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get dailyCozySleepCount => $composableBuilder(
+    column: $table.dailyCozySleepCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastCozySleepDate => $composableBuilder(
+    column: $table.lastCozySleepDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastCozySleepAt => $composableBuilder(
+    column: $table.lastCozySleepAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get weeklyMissionRerollsUsed => $composableBuilder(
     column: $table.weeklyMissionRerollsUsed,
     builder: (column) => column,
@@ -14070,6 +14283,9 @@ class $$CompanionProfilesTableTableManager
                 Value<bool> flareCareActive = const Value.absent(),
                 Value<int> dailyPetXpEarned = const Value.absent(),
                 Value<String> lastPetXpDate = const Value.absent(),
+                Value<int> dailyCozySleepCount = const Value.absent(),
+                Value<String> lastCozySleepDate = const Value.absent(),
+                Value<DateTime?> lastCozySleepAt = const Value.absent(),
                 Value<int> weeklyMissionRerollsUsed = const Value.absent(),
                 Value<String> lastMissionRerollWeek = const Value.absent(),
                 Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -14090,6 +14306,9 @@ class $$CompanionProfilesTableTableManager
                 flareCareActive: flareCareActive,
                 dailyPetXpEarned: dailyPetXpEarned,
                 lastPetXpDate: lastPetXpDate,
+                dailyCozySleepCount: dailyCozySleepCount,
+                lastCozySleepDate: lastCozySleepDate,
+                lastCozySleepAt: lastCozySleepAt,
                 weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
                 lastMissionRerollWeek: lastMissionRerollWeek,
                 lastInteractedAt: lastInteractedAt,
@@ -14112,6 +14331,9 @@ class $$CompanionProfilesTableTableManager
                 Value<bool> flareCareActive = const Value.absent(),
                 Value<int> dailyPetXpEarned = const Value.absent(),
                 Value<String> lastPetXpDate = const Value.absent(),
+                Value<int> dailyCozySleepCount = const Value.absent(),
+                Value<String> lastCozySleepDate = const Value.absent(),
+                Value<DateTime?> lastCozySleepAt = const Value.absent(),
                 Value<int> weeklyMissionRerollsUsed = const Value.absent(),
                 Value<String> lastMissionRerollWeek = const Value.absent(),
                 Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -14132,6 +14354,9 @@ class $$CompanionProfilesTableTableManager
                 flareCareActive: flareCareActive,
                 dailyPetXpEarned: dailyPetXpEarned,
                 lastPetXpDate: lastPetXpDate,
+                dailyCozySleepCount: dailyCozySleepCount,
+                lastCozySleepDate: lastCozySleepDate,
+                lastCozySleepAt: lastCozySleepAt,
                 weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
                 lastMissionRerollWeek: lastMissionRerollWeek,
                 lastInteractedAt: lastInteractedAt,

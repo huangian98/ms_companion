@@ -209,6 +209,15 @@ class PetCartoonPainter extends CustomPainter {
     // 1. Illustrated Sanctuary Scene.
     _drawBackdrop(canvas, size);
 
+    final petScale =
+        size.height < 220 ? (size.height / 240.0).clamp(0.75, 1.0) : 1.0;
+    if (petScale != 1.0) {
+      canvas.save();
+      canvas.translate(cx, cy);
+      canvas.scale(petScale);
+      canvas.translate(-cx, -cy);
+    }
+
     final breath = math.sin(idleT * math.pi * 2);
     final waveBounce =
         reaction == PetReaction.petting || reaction == PetReaction.eating
@@ -260,6 +269,10 @@ class PetCartoonPainter extends CustomPainter {
 
     // 9. Paws in front (rest cleanly over torso/blanket edge).
     _drawPaws(canvas, bodyCenter, colors, waveBounce);
+
+    if (petScale != 1.0) {
+      canvas.restore();
+    }
 
     // 10. Crisp Vector Cartoon Particles.
     _drawParticles(canvas);

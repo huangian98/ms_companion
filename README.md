@@ -27,7 +27,7 @@
   - **MFIS-5 Clinical Fatigue Scale:** 5-item Modified Fatigue Impact Scale tracking physical, cognitive, and psychosocial fatigue impact.
 
 - **Companion (Virtual Pet, Daily Missions & Flare Care)**
-  - **Interactive Cartoon Pet Stage:** Care for a customizable virtual pet (`Mochi` — Fox, Otter, Owl, or Cat) with XP, Treats, Happiness, and Calm/Energy earned from everyday self-care, paired with 110+ research-grounded MS self-management and psychological encouragement lines showing their evidence topic and citation.
+  - **Interactive Cartoon Pet Stage:** Sticky header while browsing the Companion tab for a customizable virtual pet (`Mochi` — Fox, Otter, Owl, Cat, Bunny, or Bear) with XP, Treats, Happiness, and Calm/Energy earned from everyday self-care, Cozy Sleep pacing (`+15 XP`, up to 2x/day with a 15-minute repeat and feeding rest window), and 110+ research-grounded MS self-management and psychological encouragement lines showing their evidence topic and citation.
   - **Daily Missions & Treats:** Complete 3 evidence-informed everyday micro-missions each day across *Hydration & Relief*, *Kindness & Connection*, *Playful Joy*, and *Mindful Calm* (plus optional Morning Check-In to-dos) to earn Treats and XP, with up to 5 weekly mission rerolls.
   - **Gamified Flare Care System:** Flare Shields protect your progress during active flares, with zero-guilt self-care quests and 8 MS-friendly achievements.
 
@@ -92,7 +92,7 @@ lib/
 ├── main.dart
 ├── app.dart
 ├── core/
-│   ├── database/       # Drift tables, migrations (schema v11), and DAOs
+│   ├── database/       # Drift tables, migrations (schema v12), and DAOs
 │   ├── layout/         # Foldable & large-screen hinge-aware adaptive layouts
 │   ├── notifications/  # Medication & refill local notifications
 │   ├── router/         # GoRouter bottom tabs & secondary routes

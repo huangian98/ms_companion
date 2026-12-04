@@ -99,6 +99,7 @@ class FoldableTwoPane extends StatelessWidget {
     super.key,
     required this.startChildren,
     required this.endChildren,
+    this.compactStickyHeader,
     this.startFlex = 1,
     this.endFlex = 1,
     this.padding = const EdgeInsets.all(16),
@@ -108,6 +109,7 @@ class FoldableTwoPane extends StatelessWidget {
 
   final List<Widget> startChildren;
   final List<Widget> endChildren;
+  final Widget? compactStickyHeader;
   final int startFlex;
   final int endFlex;
   final EdgeInsetsGeometry padding;
@@ -117,6 +119,13 @@ class FoldableTwoPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final layout = FoldableLayoutInfo.of(context);
+    final leadingChildren = compactStickyHeader == null
+        ? startChildren
+        : <Widget>[
+            compactStickyHeader!,
+            const SizedBox(height: 12),
+            ...startChildren,
+          ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -136,7 +145,7 @@ class FoldableTwoPane extends StatelessWidget {
                   height: topHeight,
                   child: ListView(
                     padding: padding,
-                    children: startChildren,
+                    children: leadingChildren,
                   ),
                 ),
                 SizedBox(
@@ -172,7 +181,7 @@ class FoldableTwoPane extends StatelessWidget {
                   width: hingeStart,
                   child: ListView(
                     padding: padding,
-                    children: startChildren,
+                    children: leadingChildren,
                   ),
                 ),
                 SizedBox(
@@ -202,7 +211,7 @@ class FoldableTwoPane extends StatelessWidget {
                     flex: startFlex,
                     child: ListView(
                       padding: padding,
-                      children: startChildren,
+                      children: leadingChildren,
                     ),
                   ),
                   SizedBox(width: paneGap),
@@ -220,10 +229,32 @@ class FoldableTwoPane extends StatelessWidget {
         }
 
         // 4. Compact cover screen / phone single column.
+        if (compactStickyHeader != null && constraints.maxHeight >= 520) {
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                child: compactStickyHeader!,
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  padding: padding,
+                  children: [
+                    ...startChildren,
+                    SizedBox(height: paneGap),
+                    ...endChildren,
+                  ],
+                ),
+              ),
+            ],
+          );
+        }
+
         return ListView(
           padding: padding,
           children: [
-            ...startChildren,
+            ...leadingChildren,
             SizedBox(height: paneGap),
             ...endChildren,
           ],

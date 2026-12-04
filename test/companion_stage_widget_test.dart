@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,21 @@ import 'package:ms_companion/features/companion/interactive_pet_stage.dart';
 import 'package:ms_companion/features/dashboard/dashboard_screen.dart';
 import 'package:ms_companion/features/heat/heat_banner.dart';
 import 'package:ms_companion/features/heat/heat_service.dart';
+
+class _StubRandom implements math.Random {
+  _StubRandom(this.fixedDouble);
+
+  double fixedDouble;
+
+  @override
+  bool nextBool() => fixedDouble < 0.5;
+
+  @override
+  double nextDouble() => fixedDouble;
+
+  @override
+  int nextInt(int max) => 0;
+}
 
 void main() {
   testWidgets('InteractivePetStage renders all species, responds to tap, and disposes cleanly',
@@ -131,7 +148,7 @@ void main() {
       expect(find.text('Flare / Relapse Log'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // 2. Companion tab + Customize sheet
+      // 2. Companion tab: sticky stage while scrolling, Cozy Sleep limits, & Customize
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides,
@@ -144,11 +161,25 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Pet XP today: 0 / 25'), findsOneWidget);
+      expect(find.text('Cozy Sleep (2/2)'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      final stickyHeader = find.byKey(const ValueKey('companion-sticky-pet-header'));
+      expect(stickyHeader, findsOneWidget);
+      expect(
+        find.descendant(
+          of: stickyHeader,
+          matching: find.textContaining('Treat(s)'),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Feed Treat (3)'), findsOneWidget);
+      final initialHeaderTop = tester.getTopLeft(stickyHeader).dy;
 
       await tester.scrollUntilVisible(find.text('Daily Treat Missions'), 150);
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Daily Treat Missions'), findsOneWidget);
+      expect(tester.getTopLeft(stickyHeader).dy, initialHeaderTop);
       expect(find.text('Weekly rerolls left: 5 / 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -167,6 +198,17 @@ void main() {
       expect(find.text('1 / 3'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.scrollUntilVisible(find.text('Cozy Sleep (2/2)'), -150);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Cozy Sleep (2/2)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      final updatedPet = await db.getCompanionProfile();
+      expect(updatedPet.xp, greaterThanOrEqualTo(15));
+      expect(find.textContaining('Sleeping ('), findsOneWidget);
+      expect(find.text('Cozy Sleep (15m)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
       await tester.scrollUntilVisible(find.text('Customize'), -150);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Customize'));
@@ -179,5 +221,52 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await db.close();
     }
+  });
+
+  testWidgets('InteractivePetStage updates dialogue on 35% threshold roll only',
+      (tester) async {
+    final rng = _StubRandom(0.8);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: InteractivePetStage(
+            species: CompanionSpecies.fox,
+            petName: 'Mochi',
+            happiness: 80,
+            treats: 3,
+            flareMode: false,
+            random: rng,
+            onPet: () {},
+            onFeed: () {},
+            onRest: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final initialText = tester
+        .widget<Text>(find.textContaining('Mochi: "'))
+        .data!;
+
+    // Roll >= 0.35 keeps existing message.
+    await tester.tap(find.byType(GestureDetector).first);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      tester.widget<Text>(find.textContaining('Mochi: "')).data,
+      initialText,
+    );
+
+    // Roll < 0.35 switches to next message.
+    rng.fixedDouble = 0.2;
+    await tester.tap(find.byType(GestureDetector).first);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      tester.widget<Text>(find.textContaining('Mochi: "')).data,
+      isNot(initialText),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
   });
 }

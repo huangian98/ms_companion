@@ -1,6 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ms_companion/core/database/app_database.dart';
 import 'package:ms_companion/features/companion/companion_logic.dart';
 import 'package:ms_companion/features/companion/pet_dialogue_bank.dart';
+
+class _StubRandom implements math.Random {
+  _StubRandom(this.fixedDouble);
+
+  double fixedDouble;
+
+  @override
+  bool nextBool() => fixedDouble < 0.5;
+
+  @override
+  double nextDouble() => fixedDouble;
+
+  @override
+  int nextInt(int max) => 0;
+}
 
 void main() {
   group('CompanionLogic', () {
@@ -198,6 +216,105 @@ void main() {
       expect(customized.glasses, PetGlasses.round);
       expect(customized.neckAccessory, PetNeckAccessory.bowtie);
       expect(customized.backdrop, PetBackdrop.starry);
+    });
+
+    test('rotates pat message only at 35% threshold and enforces Cozy Sleep limits',
+        () async {
+      final rng = _StubRandom(0.34);
+      expect(CompanionLogic.shouldChangeMessageOnPet(rng), isTrue);
+      rng.fixedDouble = 0.35;
+      expect(CompanionLogic.shouldChangeMessageOnPet(rng), isFalse);
+      rng.fixedDouble = 0.0;
+      expect(CompanionLogic.shouldChangeMessageOnPet(rng), isTrue);
+
+      final t0 = DateTime(2026, 12, 4, 10, 0);
+      final fresh = CompanionLogic.evaluateCozySleep(
+        usedTodayCount: 0,
+        lastSleepDate: '',
+        lastSleepAt: null,
+        now: t0,
+      );
+      expect(fresh.remainingToday, 2);
+      expect(fresh.canSleep, isTrue);
+      expect(fresh.canFeed, isTrue);
+      expect(fresh.isInCooldown, isFalse);
+
+      // Inside 15m cooldown after 1st sleep: both sleep and feed are locked.
+      final at10Min = t0.add(const Duration(minutes: 10));
+      final cooledDown = CompanionLogic.evaluateCozySleep(
+        usedTodayCount: 1,
+        lastSleepDate: '2026-12-04',
+        lastSleepAt: t0,
+        now: at10Min,
+      );
+      expect(cooledDown.remainingToday, 1);
+      expect(cooledDown.isInCooldown, isTrue);
+      expect(cooledDown.cooldownMinutesCeil, 5);
+      expect(cooledDown.canSleep, isFalse);
+      expect(cooledDown.canFeed, isFalse);
+
+      // After 15m cooldown: 2nd sleep and feed unlock.
+      final at15Min = t0.add(const Duration(minutes: 15));
+      final unlocked = CompanionLogic.evaluateCozySleep(
+        usedTodayCount: 1,
+        lastSleepDate: '2026-12-04',
+        lastSleepAt: t0,
+        now: at15Min,
+      );
+      expect(unlocked.remainingToday, 1);
+      expect(unlocked.isInCooldown, isFalse);
+      expect(unlocked.canSleep, isTrue);
+      expect(unlocked.canFeed, isTrue);
+
+      // After 2nd sleep and after cooldown: feed unlocks, sleep still locked for the day.
+      final at35Min = t0.add(const Duration(minutes: 35));
+      final capped = CompanionLogic.evaluateCozySleep(
+        usedTodayCount: 2,
+        lastSleepDate: '2026-12-04',
+        lastSleepAt: at15Min,
+        now: at35Min,
+      );
+      expect(capped.remainingToday, 0);
+      expect(capped.isInCooldown, isFalse);
+      expect(capped.canSleep, isFalse);
+      expect(capped.canFeed, isTrue);
+
+      // Cross-midnight cooldown still respected before resetting daily cap.
+      final lateNight = DateTime(2026, 12, 4, 23, 55);
+      final earlyMorning = DateTime(2026, 12, 5, 0, 5);
+      final crossMidnight = CompanionLogic.evaluateCozySleep(
+        usedTodayCount: 2,
+        lastSleepDate: '2026-12-04',
+        lastSleepAt: lateNight,
+        now: earlyMorning,
+      );
+      expect(crossMidnight.remainingToday, 2);
+      expect(crossMidnight.isInCooldown, isTrue);
+      expect(crossMidnight.canSleep, isFalse);
+      expect(crossMidnight.canFeed, isFalse);
+
+      // Database enforcement for awardCozySleep (+15 XP, 2/day) and feedCompanionTreat.
+      final db = AppDatabase.inMemory();
+      await db.ensureDefaults();
+      try {
+        expect(await db.awardCozySleep(now: t0), isTrue);
+        var pet = await db.getCompanionProfile();
+        expect(pet.xp, 15);
+        expect(pet.dailyCozySleepCount, 1);
+        expect(await db.awardCozySleep(now: at10Min), isFalse);
+        expect(await db.feedCompanionTreat(now: at10Min), isFalse);
+
+        expect(await db.feedCompanionTreat(now: at15Min), isTrue);
+        expect(await db.awardCozySleep(now: at15Min), isTrue);
+        pet = await db.getCompanionProfile();
+        expect(pet.xp, 40); // 15 (sleep1) + 10 (feed) + 15 (sleep2)
+        expect(pet.dailyCozySleepCount, 2);
+
+        expect(await db.awardCozySleep(now: t0.add(const Duration(hours: 2))),
+            isFalse);
+      } finally {
+        await db.close();
+      }
     });
   });
 }
