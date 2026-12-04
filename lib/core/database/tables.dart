@@ -75,6 +75,8 @@ class SymptomCheckIns extends Table {
   IntColumn get mobility => integer().withDefault(const Constant(1))(); // 1-5
   IntColumn get mood => integer().withDefault(const Constant(3))(); // 1-5
   TextColumn get triggersJson => text().withDefault(const Constant('[]'))();
+  TextColumn get helpersJson => text().withDefault(const Constant('[]'))();
+  TextColumn get barriersJson => text().withDefault(const Constant('[]'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }
 
@@ -169,5 +171,92 @@ class CognitiveTests extends Table {
   IntColumn get avgReactionMs => integer().withDefault(const Constant(0))();
   IntColumn get pdqScore => integer().nullable()();
   BoolColumn get isBaseline => boolean().withDefault(const Constant(false))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Virtual pet, flare shield, and gamified care progress (single-row table).
+class CompanionProfiles extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get petName => text().withDefault(const Constant('Mochi'))();
+  TextColumn get petSpecies =>
+      text().withDefault(const Constant('fox'))(); // fox, otter, owl, cat, bunny, bear
+  TextColumn get petColor =>
+      text().withDefault(const Constant('classic'))();
+  TextColumn get petHat => text().withDefault(const Constant('none'))();
+  TextColumn get petGlasses => text().withDefault(const Constant('none'))();
+  TextColumn get petAccessory => text().withDefault(const Constant('none'))();
+  TextColumn get petBackdrop => text().withDefault(const Constant('meadow'))();
+  IntColumn get xp => integer().withDefault(const Constant(0))();
+  IntColumn get treats => integer().withDefault(const Constant(3))();
+  IntColumn get happiness => integer().withDefault(const Constant(75))();
+  IntColumn get calmEnergy => integer().withDefault(const Constant(80))();
+  IntColumn get flareShields => integer().withDefault(const Constant(2))();
+  BoolColumn get flareCareActive =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get dailyPetXpEarned =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get lastPetXpDate =>
+      text().withDefault(const Constant(''))();
+  IntColumn get weeklyMissionRerollsUsed =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get lastMissionRerollWeek =>
+      text().withDefault(const Constant(''))();
+  DateTimeColumn get lastInteractedAt => dateTime().nullable()();
+}
+
+/// Daily everyday-wellbeing missions to earn treats for the companion pet.
+class DailyMissions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get dateKey => text()(); // YYYY-MM-DD
+  IntColumn get slotIndex => integer()();
+  TextColumn get missionId => text()();
+  TextColumn get customTitle => text().nullable()();
+  TextColumn get customBenefit => text().nullable()();
+  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get completedAt => dateTime().nullable()();
+}
+
+/// Consensus Sleep Diary + Morning Energy/Readiness + optional To-Do check-in.
+class MorningCheckIns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get dateKey => text()(); // YYYY-MM-DD
+  DateTimeColumn get createdAt => dateTime()();
+  IntColumn get bedtimeMinutes => integer()();
+  IntColumn get wakeTimeMinutes => integer()();
+  IntColumn get sleepOnsetMinutes => integer().withDefault(const Constant(15))();
+  IntColumn get awakeningsCount => integer().withDefault(const Constant(0))();
+  IntColumn get wasoMinutes => integer().withDefault(const Constant(0))();
+  IntColumn get sleepQuality => integer()(); // 1-5
+  IntColumn get refreshedScore => integer()(); // 1-5
+  IntColumn get energyLevel => integer()(); // 1-5
+  IntColumn get readinessLevel => integer()(); // 1-5
+  TextColumn get disruptorsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get todosJson => text().withDefault(const Constant('[]'))();
+}
+
+/// Planned daily activities with Stamina/Spoon credits & effort calibration.
+class PacingTasks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get date => dateTime()();
+  TextColumn get title => text()();
+  TextColumn get loadType =>
+      text().withDefault(const Constant('both'))(); // physical, cognitive, both
+  TextColumn get priority =>
+      text().withDefault(const Constant('must'))(); // must, nice, defer
+  IntColumn get estimatedSpoons => integer().withDefault(const Constant(1))();
+  IntColumn get actualSpoons => integer().nullable()();
+  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get heatWarningActive =>
+      boolean().withDefault(const Constant(false))();
+}
+
+/// Modified Fatigue Impact Scale 5-item (MFIS-5) clinical fatigue check-ins.
+class MfisCheckIns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get completedAt => dateTime()();
+  IntColumn get totalScore => integer()();
+  IntColumn get physicalScore => integer()();
+  IntColumn get cognitiveScore => integer()();
+  IntColumn get psychosocialScore => integer()();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }

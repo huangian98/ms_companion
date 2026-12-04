@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import '../heat/heat_banner.dart';
 import '../medications/medications_screen.dart';
 import '../pacing/pacing_widget.dart';
+import '../symptoms/fatigue_factors_logic.dart';
+import '../symptoms/morning_checkin_logic.dart';
+import '../symptoms/morning_checkin_screen.dart';
 import '../symptoms/symptoms_screen.dart';
 import '../vault/vault_screen.dart';
 
@@ -17,6 +23,10 @@ class DashboardScreen extends ConsumerWidget {
     final lowSpoon = ref.watch(lowSpoonModeProvider);
     final profile = ref.watch(profileStreamProvider).value;
     final meds = ref.watch(activeMedicationsProvider).value ?? [];
+    final checkIns = ref.watch(recentCheckInsProvider).value ?? [];
+    final cogTests = ref.watch(symptomCognitiveTestsProvider).value ?? [];
+    final flares = ref.watch(flareLogsProvider).value ?? [];
+    final todayMorning = ref.watch(todayMorningCheckInProvider).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -41,38 +51,320 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: FoldableTwoPane(
+        startFlex: 5,
+        endFlex: 6,
+        startChildren: [
           const HeatBanner(),
+          const SizedBox(height: 12),
+          _MorningCheckInTodayCard(todayMorning: todayMorning),
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            child: FilledButton(
               onPressed: () => showQuickCheckInSheet(context, ref),
-              icon: const Icon(Icons.bolt),
-              label: const Text('1-Tap Symptom & Wellbeing Check-In'),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.bolt),
+                  SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      '1-Tap Symptom & Wellbeing Check-In',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
           const PacingCard(),
-          if (!lowSpoon) ...[
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.medication_outlined),
-                title: const Text('Active Medications'),
-                subtitle: Text(
-                  meds.isEmpty
-                      ? 'Tap to add your DMT or daily medications'
-                      : '${meds.length} active medication(s)',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/meds'),
+        ],
+        endChildren: [
+          InteractiveTrendCard(
+            checkIns: checkIns,
+            cognitiveTests: cogTests,
+          ),
+          const SizedBox(height: 12),
+          _FatigueHelpersBarriersCard(checkIns: checkIns),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.psychology_outlined),
+              title: const Text('Cognitive Function Check'),
+              subtitle: const Text(
+                  '30s Symbol-Digit processing speed test & history'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/cognitive'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.battery_charging_full),
+              title: const Text('Fatigue Impact Check (MFIS-5)'),
+              subtitle: const Text(
+                  'Validated 5-item physical, cognitive & social fatigue scale'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/mfis'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.medication_outlined),
+              title: const Text('Active Medications'),
+              subtitle: Text(
+                meds.isEmpty
+                    ? 'Tap to add your DMT or daily medications'
+                    : '${meds.length} active medication(s)',
               ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/meds'),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Flare / Relapse Log',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: () => showAddFlareDialog(context, ref),
+                icon: const Icon(Icons.warning_amber_rounded),
+                label: const Text('Log Flare'),
+              ),
+            ],
+          ),
+          if (flares.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('No flares logged.'),
+              ),
+            )
+          else
+            ...flares.map((f) {
+              final active = f.endDate == null;
+              return Card(
+                child: ListTile(
+                  leading: Icon(
+                    Icons.local_fire_department,
+                    color: active ? Colors.red : Colors.grey,
+                  ),
+                  title: Text(f.symptoms),
+                  subtitle: Text(
+                    'Started ${DateFormat.MMMd().format(f.startDate)}'
+                    '${f.endDate != null ? ' • Ended ${DateFormat.MMMd().format(f.endDate!)}' : ' • Ongoing'}'
+                    ' • Severity ${f.severity}/5',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (active)
+                        TextButton(
+                          onPressed: () => ref
+                              .read(databaseProvider)
+                              .resolveFlare(f.id, DateTime.now()),
+                          child: const Text('Resolve'),
+                        ),
+                      IconButton(
+                        tooltip: 'Delete flare entry',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => ref
+                            .read(databaseProvider)
+                            .deleteFlareLog(f.id),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          const SizedBox(height: 20),
+          Text(
+            'Recent Check-Ins',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          if (checkIns.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('No symptom check-ins logged yet.'),
+              ),
+            )
+          else
+            ...checkIns.take(10).map((c) {
+              return Card(
+                child: ListTile(
+                  title: Text(DateFormat.MMMd().add_jm().format(c.date)),
+                  subtitle: Text(
+                    'Fatigue: ${c.fatigue}/5 • Fog: ${c.brainFog}/5 • Pain: ${c.spasticityPain}/5 • Mood: ${c.mood}/5',
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Delete check-in',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => ref
+                        .read(databaseProvider)
+                        .deleteSymptomCheckIn(c.id),
+                  ),
+                ),
+              );
+            }),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+class _FatigueHelpersBarriersCard extends StatelessWidget {
+  const _FatigueHelpersBarriersCard({required this.checkIns});
+
+  final List<SymptomCheckIn> checkIns;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = FatigueFactorsLogic.summarizeCheckIns(checkIns);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.insights_outlined),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your Fatigue Helpers & Barriers',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (summary.topHelpers.isEmpty && summary.topBarriers.isEmpty)
+              const Text(
+                'Tag what helped your energy or got in the way during a 1-Tap Check-In to spot patterns for clinic visits.',
+              )
+            else ...[
+              if (summary.topHelpers.isNotEmpty) ...[
+                Text(
+                  'Top Helpers',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: summary.topHelpers.take(4).map((e) {
+                    return Chip(
+                      avatar: const Icon(Icons.thumb_up_outlined, size: 16),
+                      label: Text('${e.key} (${e.value})'),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (summary.topBarriers.isNotEmpty) ...[
+                Text(
+                  'Top Barriers',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: summary.topBarriers.take(4).map((e) {
+                    return Chip(
+                      avatar:
+                          const Icon(Icons.warning_amber_outlined, size: 16),
+                      label: Text('${e.key} (${e.value})'),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MorningCheckInTodayCard extends StatelessWidget {
+  const _MorningCheckInTodayCard({required this.todayMorning});
+
+  final MorningCheckIn? todayMorning;
+
+  @override
+  Widget build(BuildContext context) {
+    final entry = todayMorning;
+    if (entry == null) {
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.wb_twilight),
+          title: const Text('Morning Check-In'),
+          subtitle: const Text(
+            'Log sleep time & quality, morning energy, readiness & optional to-dos',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/morning'),
+        ),
+      );
+    }
+
+    final sleep = MorningCheckInLogic.calculateSleepMetrics(
+      bedtimeMinutes: entry.bedtimeMinutes,
+      wakeTimeMinutes: entry.wakeTimeMinutes,
+      sleepOnsetMinutes: entry.sleepOnsetMinutes,
+      wasoMinutes: entry.wasoMinutes,
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.wb_twilight),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Today’s Morning Check-In',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => context.push('/morning'),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Edit'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Sleep ${MorningCheckInLogic.formatDuration(sleep.totalSleepMinutes)} '
+              '(${sleep.sleepEfficiencyPercent}%) • '
+              'Quality ${entry.sleepQuality}/5 • '
+              'Energy ${entry.energyLevel}/5 • '
+              'Readiness ${entry.readinessLevel}/5',
             ),
           ],
-        ],
+        ),
       ),
     );
   }

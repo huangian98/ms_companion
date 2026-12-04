@@ -59,6 +59,7 @@ class AppTheme {
         titleMedium: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: Colors.white),
         bodyLarge: TextStyle(fontSize: 18, height: 1.5, color: Colors.white),
         bodyMedium: TextStyle(fontSize: 16, height: 1.4, color: Color(0xFFE2E8F0)),
+        labelLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -71,7 +72,6 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 60),
-          textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),

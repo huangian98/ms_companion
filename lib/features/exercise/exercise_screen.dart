@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import '../heat/heat_banner.dart';
 import 'exercise_catalog.dart';
@@ -40,9 +41,10 @@ class ExerciseScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Error loading exercise logs: $e')),
         data: (logs) {
           final weeklyMinutes = ExerciseLogic.weeklyActiveMinutes(logs);
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+          return FoldableTwoPane(
+            startFlex: 6,
+            endFlex: 5,
+            startChildren: [
               if (heatWarning || lowSpoon) ...[
                 Card(
                   color: Theme.of(context).colorScheme.tertiaryContainer,
@@ -83,7 +85,8 @@ class ExerciseScreen extends ConsumerWidget {
                   onStart: () => _startGuidedRoutine(context, ref, routine),
                 ),
               ),
-              const SizedBox(height: 20),
+            ],
+            endChildren: [
               Text(
                 'Recent Exercise History',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -392,6 +395,11 @@ class ExerciseScreen extends ConsumerWidget {
         spoonsUsed: pacing.spoonsUsed + spoonsUsed,
       );
     }
+    await db.awardCompanionCare(
+      xpDelta: 20,
+      treatsDelta: 1,
+      happinessDelta: 8,
+    );
   }
 }
 

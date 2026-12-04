@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import 'report_service.dart';
 
@@ -39,68 +40,70 @@ class _ReportsAndSettingsScreenState
 
     return Scaffold(
       appBar: AppBar(title: const Text('Reports & Security')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_outlined),
-                  title: const Text('Export Neurologist Visit Prep (PDF)'),
-                  subtitle: const Text(
-                      'Summarizes meds, adherence, symptom averages & flares'),
-                  trailing: _busy
-                      ? const CircularProgressIndicator()
-                      : const Icon(Icons.share),
-                  onTap: _busy ? null : _exportPdf,
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.table_chart_outlined),
-                  title: const Text('Export Symptom History (CSV)'),
-                  subtitle: const Text('Spreadsheet-ready check-in logs'),
-                  trailing: const Icon(Icons.share),
-                  onTap: _busy ? null : _exportCsv,
-                ),
-              ],
+      body: AdaptiveContentContainer(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.picture_as_pdf_outlined),
+                    title: const Text('Export Neurologist Visit Prep (PDF)'),
+                    subtitle: const Text(
+                        'Summarizes meds, adherence, symptom averages & flares'),
+                    trailing: _busy
+                        ? const CircularProgressIndicator()
+                        : const Icon(Icons.share),
+                    onTap: _busy ? null : _exportPdf,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.table_chart_outlined),
+                    title: const Text('Export Symptom History (CSV)'),
+                    subtitle: const Text('Spreadsheet-ready check-in logs'),
+                    trailing: const Icon(Icons.share),
+                    onTap: _busy ? null : _exportCsv,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Low-Spoon / Flare Mode'),
-                  subtitle: const Text(
-                      'High-contrast dark theme & oversized tap targets'),
-                  value: lowSpoon,
-                  onChanged: (v) =>
-                      ref.read(lowSpoonModeProvider.notifier).set(v),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('PIN / Biometric App Lock'),
-                  subtitle: const Text(
-                      'Require authentication when opening the app'),
-                  value: _lockEnabled,
-                  onChanged: _toggleLock,
-                ),
-              ],
+            const SizedBox(height: 16),
+            Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    title: const Text('Low-Spoon / Flare Mode'),
+                    subtitle: const Text(
+                        'High-contrast dark theme & oversized tap targets'),
+                    value: lowSpoon,
+                    onChanged: (v) =>
+                        ref.read(lowSpoonModeProvider.notifier).set(v),
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    title: const Text('PIN / Biometric App Lock'),
+                    subtitle: const Text(
+                        'Require authentication when opening the app'),
+                    value: _lockEnabled,
+                    onChanged: _toggleLock,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.support_outlined),
-              title: const Text('Assistance & Resources'),
-              subtitle: const Text(
-                  'MS organizations, helplines, financial aid & saved links'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/resources'),
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.support_outlined),
+                title: const Text('Assistance & Resources'),
+                subtitle: const Text(
+                    'MS organizations, helplines, financial aid & saved links'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/resources'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -158,6 +161,7 @@ class _ReportsAndSettingsScreenState
       final flares = await db.watchFlareLogs().first;
       final exercises = await db.watchExerciseLogs(limit: 90).first;
       final cogTests = await db.watchCognitiveTests(limit: 30).first;
+      final mfis = await db.watchMfisCheckIns(limit: 30).first;
 
       final bytes = await ReportService.buildNeurologistVisitPdf(
         profile: profile,
@@ -167,6 +171,7 @@ class _ReportsAndSettingsScreenState
         flares: flares,
         exerciseLogs: exercises,
         cognitiveTests: cogTests,
+        mfisCheckIns: mfis,
       );
       tempFile = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);

@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -7,6 +9,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
 
+import '../../features/companion/companion_logic.dart';
+import '../../features/companion/daily_missions_logic.dart';
+import '../../features/pacing/pacing_logic.dart';
+import '../../features/symptoms/morning_checkin_logic.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -26,6 +32,11 @@ part 'app_database.g.dart';
     PersonalResources,
     ExerciseLogs,
     CognitiveTests,
+    CompanionProfiles,
+    PacingTasks,
+    MfisCheckIns,
+    DailyMissions,
+    MorningCheckIns,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -58,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -73,10 +84,48 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.createTable(cognitiveTests);
           }
+          if (from < 5) {
+            await m.createTable(companionProfiles);
+          }
+          if (from < 6) {
+            await m.createTable(pacingTasks);
+            await m.createTable(mfisCheckIns);
+          }
+          if (from < 7) {
+            await m.addColumn(
+                companionProfiles, companionProfiles.dailyPetXpEarned);
+            await m.addColumn(
+                companionProfiles, companionProfiles.lastPetXpDate);
+          }
+          if (from < 8) {
+            await m.addColumn(companionProfiles, companionProfiles.petColor);
+            await m.addColumn(companionProfiles, companionProfiles.petHat);
+            await m.addColumn(companionProfiles, companionProfiles.petGlasses);
+            await m.addColumn(
+                companionProfiles, companionProfiles.petAccessory);
+            await m.addColumn(companionProfiles, companionProfiles.petBackdrop);
+          }
+          if (from < 9) {
+            await m.createTable(dailyMissions);
+            await m.addColumn(companionProfiles,
+                companionProfiles.weeklyMissionRerollsUsed);
+            await m.addColumn(
+                companionProfiles, companionProfiles.lastMissionRerollWeek);
+          }
+          if (from < 10) {
+            await m.createTable(morningCheckIns);
+            await m.addColumn(dailyMissions, dailyMissions.customTitle);
+            await m.addColumn(dailyMissions, dailyMissions.customBenefit);
+          }
+          if (from < 11) {
+            await m.addColumn(pacingTasks, pacingTasks.priority);
+            await m.addColumn(symptomCheckIns, symptomCheckIns.helpersJson);
+            await m.addColumn(symptomCheckIns, symptomCheckIns.barriersJson);
+          }
         },
       );
 
-  /// Ensures singleton rows exist for HealthProfile and HeatSettings.
+  /// Ensures singleton rows exist for HealthProfile, HeatSettings, and CompanionProfile.
   Future<void> ensureDefaults() async {
     final profiles = await select(healthProfiles).get();
     if (profiles.isEmpty) {
@@ -85,6 +134,10 @@ class AppDatabase extends _$AppDatabase {
     final heat = await select(heatSettings).get();
     if (heat.isEmpty) {
       await into(heatSettings).insert(const HeatSettingsCompanion());
+    }
+    final companion = await select(companionProfiles).get();
+    if (companion.isEmpty) {
+      await into(companionProfiles).insert(const CompanionProfilesCompanion());
     }
   }
 
@@ -280,4 +333,457 @@ class AppDatabase extends _$AppDatabase {
   Future<void> setCognitiveBaseline(int id, bool isBaseline) =>
       (update(cognitiveTests)..where((t) => t.id.equals(id)))
           .write(CognitiveTestsCompanion(isBaseline: Value(isBaseline)));
+
+  // --- Companion Pet & Flare Care ---
+  Stream<CompanionProfile> watchCompanionProfile() =>
+      select(companionProfiles).watchSingle();
+
+  Future<CompanionProfile> getCompanionProfile() =>
+      select(companionProfiles).getSingle();
+
+  Future<void> updateCompanionProfile(CompanionProfilesCompanion entry) async {
+    final existing = await getCompanionProfile();
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(entry);
+  }
+
+  /// Grants XP, treats, and happiness when the user logs self-care or interacts.
+  Future<void> awardCompanionCare({
+    int xpDelta = 15,
+    int treatsDelta = 1,
+    int happinessDelta = 5,
+    int calmDelta = 0,
+  }) async {
+    final existing = await getCompanionProfile();
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(
+      CompanionProfilesCompanion(
+        xp: Value((existing.xp + xpDelta).clamp(0, 1000000)),
+        treats: Value((existing.treats + treatsDelta).clamp(0, 999)),
+        happiness: Value((existing.happiness + happinessDelta).clamp(0, 100)),
+        calmEnergy: Value((existing.calmEnergy + calmDelta).clamp(0, 100)),
+        lastInteractedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// Awards petting care while capping XP earned from petting per calendar day.
+  /// Happiness and comfort interactions remain unlimited. Returns the XP granted.
+  Future<int> awardPettingCare({
+    int xpPerPet = CompanionLogic.petXpPerAction,
+    int dailyCap = CompanionLogic.dailyPetXpCap,
+    int happinessDelta = 5,
+    DateTime? now,
+  }) async {
+    final timestamp = now ?? DateTime.now();
+    final existing = await getCompanionProfile();
+    final grant = CompanionLogic.computePetXpGrant(
+      earnedToday: existing.dailyPetXpEarned,
+      lastPetXpDate: existing.lastPetXpDate,
+      now: timestamp,
+      xpPerPet: xpPerPet,
+      dailyCap: dailyCap,
+    );
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(
+      CompanionProfilesCompanion(
+        xp: Value((existing.xp + grant.grantedXp).clamp(0, 1000000)),
+        happiness: Value((existing.happiness + happinessDelta).clamp(0, 100)),
+        dailyPetXpEarned: Value(grant.newDailyEarned),
+        lastPetXpDate: Value(grant.todayKey),
+        lastInteractedAt: Value(timestamp),
+      ),
+    );
+    return grant.grantedXp;
+  }
+
+  // --- Pacing Tasks (Stamina Credits Planner) ---
+  Stream<List<PacingTask>> watchTodayPacingTasks(DateTime now) {
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    return (select(pacingTasks)
+          ..where((t) =>
+              t.date.isBiggerOrEqualValue(startOfDay) &
+              t.date.isSmallerThanValue(endOfDay))
+          ..orderBy([
+            (t) => OrderingTerm.asc(t.isCompleted),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+        .watch();
+  }
+
+  Future<int> addPacingTask(PacingTasksCompanion entry) =>
+      into(pacingTasks).insert(entry);
+
+  Future<void> completePacingTask(
+    int id, {
+    required int actualSpoons,
+    required bool heatWarningActive,
+  }) =>
+      (update(pacingTasks)..where((t) => t.id.equals(id))).write(
+        PacingTasksCompanion(
+          isCompleted: const Value(true),
+          actualSpoons: Value(actualSpoons),
+          heatWarningActive: Value(heatWarningActive),
+        ),
+      );
+
+  Future<int> deletePacingTask(int id) =>
+      (delete(pacingTasks)..where((t) => t.id.equals(id))).go();
+
+  /// Defers incomplete non-Must-Do tasks for [now]'s day to tomorrow at 9:00 AM.
+  Future<int> deferOptionalTasksToTomorrow(DateTime now) async {
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final tomorrow = startOfDay.add(const Duration(days: 1, hours: 9));
+    return (update(pacingTasks)
+          ..where((t) =>
+              t.date.isBiggerOrEqualValue(startOfDay) &
+              t.date.isSmallerThanValue(endOfDay) &
+              t.isCompleted.equals(false) &
+              t.priority.isNotValue('must')))
+        .write(PacingTasksCompanion(date: Value(tomorrow)));
+  }
+
+  // --- MFIS-5 Fatigue Check-Ins ---
+  Stream<List<MfisCheckIn>> watchMfisCheckIns({int limit = 30}) =>
+      (select(mfisCheckIns)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> addMfisCheckIn(MfisCheckInsCompanion entry) =>
+      into(mfisCheckIns).insert(entry);
+
+  Future<int> deleteMfisCheckIn(int id) =>
+      (delete(mfisCheckIns)..where((t) => t.id.equals(id))).go();
+
+  // --- Daily Treat Missions ---
+  Future<void> ensureTodayMissions({DateTime? now}) async {
+    final day = now ?? DateTime.now();
+    final key = CompanionLogic.dayKey(day);
+    await transaction(() async {
+      final existing = await (select(dailyMissions)
+            ..where((t) => t.dateKey.equals(key)))
+          .get();
+      if (existing.length >= DailyMissionsLogic.dailyMissionCount) return;
+
+      final existingSlots = existing.map((e) => e.slotIndex).toSet();
+      final existingIds = existing.map((e) => e.missionId).toSet();
+      final candidates = DailyMissionsLogic.pickDailyMissions(
+        date: day,
+        count: DailyMissionsLogic.dailyMissionCount + existingIds.length,
+      ).where((m) => !existingIds.contains(m.id)).toList();
+
+      var candidateIdx = 0;
+      for (var slot = 0; slot < DailyMissionsLogic.dailyMissionCount; slot++) {
+        if (existingSlots.contains(slot)) continue;
+        final chosen = candidateIdx < candidates.length
+            ? candidates[candidateIdx++]
+            : DailyMissionsLogic.pickReplacementMission(
+                excludedIds: existingIds,
+              );
+        existingIds.add(chosen.id);
+        await into(dailyMissions).insert(
+          DailyMissionsCompanion.insert(
+            dateKey: key,
+            slotIndex: slot,
+            missionId: chosen.id,
+          ),
+        );
+      }
+    });
+  }
+
+  Stream<List<DailyMission>> watchTodayMissions(DateTime now) {
+    final key = CompanionLogic.dayKey(now);
+    return (select(dailyMissions)
+          ..where((t) => t.dateKey.equals(key))
+          ..orderBy([(t) => OrderingTerm.asc(t.slotIndex)]))
+        .watch();
+  }
+
+  /// Marks [id] completed and grants treats, XP, happiness, and calm energy.
+  /// Returns the completed mission template, or null if already done / missing.
+  Future<DailyMissionTemplate?> completeDailyMission(
+    int id, {
+    DateTime? now,
+  }) async {
+    final row = await (select(dailyMissions)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null || row.isCompleted) return null;
+
+    final template = DailyMissionsLogic.resolveMission(
+      missionId: row.missionId,
+      customTitle: row.customTitle,
+      customBenefit: row.customBenefit,
+    );
+    final timestamp = now ?? DateTime.now();
+    await (update(dailyMissions)..where((t) => t.id.equals(id))).write(
+      DailyMissionsCompanion(
+        isCompleted: const Value(true),
+        completedAt: Value(timestamp),
+      ),
+    );
+    await awardCompanionCare(
+      xpDelta: template.xpReward,
+      treatsDelta: template.treatReward,
+      happinessDelta: 8,
+      calmDelta: 5,
+    );
+    return template;
+  }
+
+  /// Swaps an incomplete mission slot if the user has weekly rerolls remaining.
+  Future<bool> rerollDailyMission(
+    int id, {
+    DateTime? now,
+    math.Random? rng,
+  }) async {
+    final timestamp = now ?? DateTime.now();
+    final row = await (select(dailyMissions)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
+    if (row == null || row.isCompleted) return false;
+
+    final pet = await getCompanionProfile();
+    final reroll = DailyMissionsLogic.consumeWeeklyReroll(
+      usedThisWeek: pet.weeklyMissionRerollsUsed,
+      lastRerollWeek: pet.lastMissionRerollWeek,
+      now: timestamp,
+    );
+    if (!reroll.allowed) return false;
+
+    final sameDayRows = await (select(dailyMissions)
+          ..where((t) => t.dateKey.equals(row.dateKey)))
+        .get();
+    final excludedIds = sameDayRows.map((m) => m.missionId).toSet();
+    final replacement = DailyMissionsLogic.pickReplacementMission(
+      excludedIds: excludedIds,
+      rng: rng,
+    );
+
+    await transaction(() async {
+      await (update(dailyMissions)..where((t) => t.id.equals(id))).write(
+        DailyMissionsCompanion(
+          missionId: Value(replacement.id),
+          customTitle: const Value(null),
+          customBenefit: const Value(null),
+        ),
+      );
+      await (update(companionProfiles)..where((t) => t.id.equals(pet.id)))
+          .write(
+        CompanionProfilesCompanion(
+          weeklyMissionRerollsUsed: Value(reroll.newUsed),
+          lastMissionRerollWeek: Value(reroll.currentWeekKey),
+        ),
+      );
+    });
+    return true;
+  }
+
+  // --- Morning Check-Ins (CSD-M / SQS + Energy/Readiness + To-Do -> Mission Sync) ---
+  Stream<MorningCheckIn?> watchTodayMorningCheckIn(DateTime now) {
+    final key = CompanionLogic.dayKey(now);
+    return (select(morningCheckIns)..where((t) => t.dateKey.equals(key)))
+        .watchSingleOrNull();
+  }
+
+  Stream<List<MorningCheckIn>> watchRecentMorningCheckIns({int limit = 14}) =>
+      (select(morningCheckIns)
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> deleteMorningCheckIn(int id) =>
+      (delete(morningCheckIns)..where((t) => t.id.equals(id))).go();
+
+  /// Saves (or updates) today's Morning Check-In and optionally weaves any
+  /// prioritized to-do items & gentle energy adaptation into Pacing & Daily Missions.
+  /// Returns true if this was the first check-in logged today (awarding +15 XP & +1 treat).
+  Future<bool> saveMorningCheckIn({
+    required DateTime now,
+    required int bedtimeMinutes,
+    required int wakeTimeMinutes,
+    required int sleepOnsetMinutes,
+    required int awakeningsCount,
+    required int wasoMinutes,
+    required int sleepQuality,
+    required int refreshedScore,
+    required int energyLevel,
+    required int readinessLevel,
+    required List<String> disruptors,
+    required List<String> todos,
+    List<({String title, String priority})>? prioritizedTodos,
+    bool syncTodosToMissions = true,
+    bool syncTodosToPacing = true,
+  }) async {
+    final key = CompanionLogic.dayKey(now);
+    final rawItems = prioritizedTodos ??
+        todos.map((t) => (title: t, priority: TaskPriority.must.id)).toList();
+    final cleanItems = rawItems
+        .map((e) => (
+              title: e.title.trim(),
+              priority: TaskPriority.fromId(e.priority).id,
+            ))
+        .where((e) => e.title.isNotEmpty)
+        .take(3)
+        .toList();
+    cleanItems.sort(
+      (a, b) => TaskPriority.fromId(a.priority)
+          .sortOrder
+          .compareTo(TaskPriority.fromId(b.priority).sortOrder),
+    );
+    final encodedTodos = jsonEncode(
+      cleanItems
+          .map((e) => {'title': e.title, 'priority': e.priority})
+          .toList(),
+    );
+
+    final existing = await (select(morningCheckIns)
+          ..where((t) => t.dateKey.equals(key)))
+        .getSingleOrNull();
+
+    final isFirstToday = existing == null;
+    if (existing == null) {
+      await into(morningCheckIns).insert(
+        MorningCheckInsCompanion.insert(
+          dateKey: key,
+          createdAt: now,
+          bedtimeMinutes: bedtimeMinutes,
+          wakeTimeMinutes: wakeTimeMinutes,
+          sleepOnsetMinutes: Value(sleepOnsetMinutes),
+          awakeningsCount: Value(awakeningsCount),
+          wasoMinutes: Value(wasoMinutes),
+          sleepQuality: sleepQuality,
+          refreshedScore: refreshedScore,
+          energyLevel: energyLevel,
+          readinessLevel: readinessLevel,
+          disruptorsJson: Value(jsonEncode(disruptors)),
+          todosJson: Value(encodedTodos),
+        ),
+      );
+      await awardCompanionCare(
+        xpDelta: 15,
+        treatsDelta: 1,
+        happinessDelta: 5,
+      );
+    } else {
+      await (update(morningCheckIns)..where((t) => t.id.equals(existing.id)))
+          .write(
+        MorningCheckInsCompanion(
+          bedtimeMinutes: Value(bedtimeMinutes),
+          wakeTimeMinutes: Value(wakeTimeMinutes),
+          sleepOnsetMinutes: Value(sleepOnsetMinutes),
+          awakeningsCount: Value(awakeningsCount),
+          wasoMinutes: Value(wasoMinutes),
+          sleepQuality: Value(sleepQuality),
+          refreshedScore: Value(refreshedScore),
+          energyLevel: Value(energyLevel),
+          readinessLevel: Value(readinessLevel),
+          disruptorsJson: Value(jsonEncode(disruptors)),
+          todosJson: Value(encodedTodos),
+        ),
+      );
+    }
+
+    if (syncTodosToPacing && cleanItems.isNotEmpty) {
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+      final existingTasks = await (select(pacingTasks)
+            ..where((t) =>
+                t.date.isBiggerOrEqualValue(startOfDay) &
+                t.date.isSmallerThanValue(endOfDay)))
+          .get();
+      final existingTitles =
+          existingTasks.map((t) => t.title.trim().toLowerCase()).toSet();
+      for (final item in cleanItems) {
+        if (existingTitles.contains(item.title.toLowerCase())) continue;
+        existingTitles.add(item.title.toLowerCase());
+        await addPacingTask(
+          PacingTasksCompanion.insert(
+            date: now,
+            title: item.title,
+            priority: Value(item.priority),
+            loadType: const Value('both'),
+            estimatedSpoons: const Value(1),
+          ),
+        );
+      }
+    }
+
+    await applyMorningCheckInToMissions(
+      now: now,
+      sleepQuality: sleepQuality,
+      energyLevel: energyLevel,
+      readinessLevel: readinessLevel,
+      todos: syncTodosToMissions
+          ? cleanItems.map((e) => e.title).toList()
+          : const [],
+    );
+
+    return isFirstToday;
+  }
+
+  /// Updates incomplete today mission slots with user to-dos and/or gentle
+  /// energy-matched missions without touching already completed missions.
+  Future<void> applyMorningCheckInToMissions({
+    required DateTime now,
+    required int sleepQuality,
+    required int energyLevel,
+    required int readinessLevel,
+    required List<String> todos,
+  }) async {
+    await ensureTodayMissions(now: now);
+    final key = CompanionLogic.dayKey(now);
+    final rows = await (select(dailyMissions)
+          ..where((t) => t.dateKey.equals(key))
+          ..orderBy([(t) => OrderingTerm.asc(t.slotIndex)]))
+        .get();
+
+    final openSlots = rows.where((r) => !r.isCompleted).toList();
+    if (openSlots.isEmpty) return;
+
+    final cleanTodos =
+        todos.map((t) => t.trim()).where((t) => t.isNotEmpty).toList();
+    final preferGentle = MorningCheckInLogic.prefersGentleMissions(
+      sleepQuality: sleepQuality,
+      energyLevel: energyLevel,
+      readinessLevel: readinessLevel,
+    );
+
+    final assignedCount = math.min(cleanTodos.length, openSlots.length);
+    for (var i = 0; i < assignedCount; i++) {
+      final slot = openSlots[i];
+      await (update(dailyMissions)..where((t) => t.id.equals(slot.id))).write(
+        DailyMissionsCompanion(
+          missionId: const Value(DailyMissionsLogic.customTodoMissionId),
+          customTitle: Value(cleanTodos[i]),
+          customBenefit: const Value('Added from your Morning Check-In to-do list.'),
+        ),
+      );
+    }
+
+    final remainingSlots = openSlots.skip(assignedCount).toList();
+    if (preferGentle && remainingSlots.isNotEmpty) {
+      final excluded = rows
+          .where((r) => !remainingSlots.any((rem) => rem.id == r.id))
+          .map((r) => r.missionId)
+          .toSet();
+      final gentlePicks = DailyMissionsLogic.pickGentleMissions(
+        excludedIds: excluded,
+        count: remainingSlots.length,
+      );
+      for (var i = 0; i < remainingSlots.length && i < gentlePicks.length; i++) {
+        await (update(dailyMissions)
+              ..where((t) => t.id.equals(remainingSlots[i].id)))
+            .write(
+          DailyMissionsCompanion(
+            missionId: Value(gentlePicks[i].id),
+            customTitle: const Value(null),
+            customBenefit: const Value(null),
+          ),
+        );
+      }
+    }
+  }
 }

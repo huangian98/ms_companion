@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/database/app_database.dart';
 import '../medications/medication_logic.dart';
 import '../symptoms/cognitive_test_logic.dart';
+import '../symptoms/fatigue_factors_logic.dart';
 
 class ReportService {
   /// Builds a Neurologist Visit Prep PDF in memory.
@@ -21,6 +22,7 @@ class ReportService {
     required List<FlareLog> flares,
     List<ExerciseLog> exerciseLogs = const [],
     List<CognitiveTest> cognitiveTests = const [],
+    List<MfisCheckIn> mfisCheckIns = const [],
   }) async {
     final doc = pw.Document();
     final adherence = MedicationLogic.calculateAdherencePercent(medLogs);
@@ -33,6 +35,7 @@ class ReportService {
     final avgFatigue = avg(checkIns.map((c) => c.fatigue));
     final avgFog = avg(checkIns.map((c) => c.brainFog));
     final avgPain = avg(checkIns.map((c) => c.spasticityPain));
+    final factorSummary = FatigueFactorsLogic.summarizeCheckIns(checkIns);
 
     doc.addPage(
       pw.MultiPage(
@@ -100,6 +103,35 @@ class ReportService {
                   ),
                 ),
           ],
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('MFIS-5 Fatigue Impact')),
+          if (mfisCheckIns.isEmpty)
+            pw.Text('No MFIS-5 fatigue check-ins recorded.')
+          else
+            ...mfisCheckIns.take(5).map(
+                  (m) => pw.Bullet(
+                    text:
+                        '${DateFormat.yMMMd().format(m.completedAt)}: ${m.totalScore}/20 (Physical ${m.physicalScore}/8, Cognitive ${m.cognitiveScore}/8, Psychosocial ${m.psychosocialScore}/4)',
+                  ),
+                ),
+          pw.SizedBox(height: 16),
+          pw.Header(
+            level: 1,
+            child: pw.Text('Fatigue Helpers & Barriers (COM-B)'),
+          ),
+          if (factorSummary.topHelpers.isEmpty &&
+              factorSummary.topBarriers.isEmpty)
+            pw.Text('No fatigue helpers or barriers tagged yet.')
+          else ...[
+            if (factorSummary.topHelpers.isNotEmpty)
+              pw.Text(
+                'Top Helpers: ${factorSummary.topHelpers.take(4).map((e) => '${e.key} (${e.value}x)').join(', ')}',
+              ),
+            if (factorSummary.topBarriers.isNotEmpty)
+              pw.Text(
+                'Top Barriers: ${factorSummary.topBarriers.take(4).map((e) => '${e.key} (${e.value}x)').join(', ')}',
+              ),
+          ],
         ],
       ),
     );
@@ -120,7 +152,18 @@ class ReportService {
   /// Generates a CSV string of symptom check-ins.
   static String buildCheckInsCsv(List<SymptomCheckIn> checkIns) {
     final rows = <List<dynamic>>[
-      ['Date', 'Fatigue', 'BrainFog', 'SpasticityPain', 'Mobility', 'Mood', 'Triggers', 'Notes'],
+      [
+        'Date',
+        'Fatigue',
+        'BrainFog',
+        'SpasticityPain',
+        'Mobility',
+        'Mood',
+        'Triggers',
+        'Helpers',
+        'Barriers',
+        'Notes',
+      ],
       ...checkIns.map((c) => [
             c.date.toIso8601String(),
             c.fatigue,
@@ -129,6 +172,8 @@ class ReportService {
             c.mobility,
             c.mood,
             sanitizeCsvCell(c.triggersJson),
+            sanitizeCsvCell(c.helpersJson),
+            sanitizeCsvCell(c.barriersJson),
             sanitizeCsvCell(c.notes),
           ]),
     ];

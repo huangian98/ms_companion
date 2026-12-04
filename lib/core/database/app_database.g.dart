@@ -2426,6 +2426,30 @@ class $SymptomCheckInsTable extends SymptomCheckIns
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _helpersJsonMeta = const VerificationMeta(
+    'helpersJson',
+  );
+  @override
+  late final GeneratedColumn<String> helpersJson = GeneratedColumn<String>(
+    'helpers_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _barriersJsonMeta = const VerificationMeta(
+    'barriersJson',
+  );
+  @override
+  late final GeneratedColumn<String> barriersJson = GeneratedColumn<String>(
+    'barriers_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -2446,6 +2470,8 @@ class $SymptomCheckInsTable extends SymptomCheckIns
     mobility,
     mood,
     triggersJson,
+    helpersJson,
+    barriersJson,
     notes,
   ];
   @override
@@ -2513,6 +2539,24 @@ class $SymptomCheckInsTable extends SymptomCheckIns
         ),
       );
     }
+    if (data.containsKey('helpers_json')) {
+      context.handle(
+        _helpersJsonMeta,
+        helpersJson.isAcceptableOrUnknown(
+          data['helpers_json']!,
+          _helpersJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('barriers_json')) {
+      context.handle(
+        _barriersJsonMeta,
+        barriersJson.isAcceptableOrUnknown(
+          data['barriers_json']!,
+          _barriersJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
@@ -2560,6 +2604,14 @@ class $SymptomCheckInsTable extends SymptomCheckIns
         DriftSqlType.string,
         data['${effectivePrefix}triggers_json'],
       )!,
+      helpersJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}helpers_json'],
+      )!,
+      barriersJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barriers_json'],
+      )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -2582,6 +2634,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
   final int mobility;
   final int mood;
   final String triggersJson;
+  final String helpersJson;
+  final String barriersJson;
   final String notes;
   const SymptomCheckIn({
     required this.id,
@@ -2592,6 +2646,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
     required this.mobility,
     required this.mood,
     required this.triggersJson,
+    required this.helpersJson,
+    required this.barriersJson,
     required this.notes,
   });
   @override
@@ -2605,6 +2661,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
     map['mobility'] = Variable<int>(mobility);
     map['mood'] = Variable<int>(mood);
     map['triggers_json'] = Variable<String>(triggersJson);
+    map['helpers_json'] = Variable<String>(helpersJson);
+    map['barriers_json'] = Variable<String>(barriersJson);
     map['notes'] = Variable<String>(notes);
     return map;
   }
@@ -2619,6 +2677,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
       mobility: Value(mobility),
       mood: Value(mood),
       triggersJson: Value(triggersJson),
+      helpersJson: Value(helpersJson),
+      barriersJson: Value(barriersJson),
       notes: Value(notes),
     );
   }
@@ -2637,6 +2697,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
       mobility: serializer.fromJson<int>(json['mobility']),
       mood: serializer.fromJson<int>(json['mood']),
       triggersJson: serializer.fromJson<String>(json['triggersJson']),
+      helpersJson: serializer.fromJson<String>(json['helpersJson']),
+      barriersJson: serializer.fromJson<String>(json['barriersJson']),
       notes: serializer.fromJson<String>(json['notes']),
     );
   }
@@ -2652,6 +2714,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
       'mobility': serializer.toJson<int>(mobility),
       'mood': serializer.toJson<int>(mood),
       'triggersJson': serializer.toJson<String>(triggersJson),
+      'helpersJson': serializer.toJson<String>(helpersJson),
+      'barriersJson': serializer.toJson<String>(barriersJson),
       'notes': serializer.toJson<String>(notes),
     };
   }
@@ -2665,6 +2729,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
     int? mobility,
     int? mood,
     String? triggersJson,
+    String? helpersJson,
+    String? barriersJson,
     String? notes,
   }) => SymptomCheckIn(
     id: id ?? this.id,
@@ -2675,6 +2741,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
     mobility: mobility ?? this.mobility,
     mood: mood ?? this.mood,
     triggersJson: triggersJson ?? this.triggersJson,
+    helpersJson: helpersJson ?? this.helpersJson,
+    barriersJson: barriersJson ?? this.barriersJson,
     notes: notes ?? this.notes,
   );
   SymptomCheckIn copyWithCompanion(SymptomCheckInsCompanion data) {
@@ -2691,6 +2759,12 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
       triggersJson: data.triggersJson.present
           ? data.triggersJson.value
           : this.triggersJson,
+      helpersJson: data.helpersJson.present
+          ? data.helpersJson.value
+          : this.helpersJson,
+      barriersJson: data.barriersJson.present
+          ? data.barriersJson.value
+          : this.barriersJson,
       notes: data.notes.present ? data.notes.value : this.notes,
     );
   }
@@ -2706,6 +2780,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
           ..write('mobility: $mobility, ')
           ..write('mood: $mood, ')
           ..write('triggersJson: $triggersJson, ')
+          ..write('helpersJson: $helpersJson, ')
+          ..write('barriersJson: $barriersJson, ')
           ..write('notes: $notes')
           ..write(')'))
         .toString();
@@ -2721,6 +2797,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
     mobility,
     mood,
     triggersJson,
+    helpersJson,
+    barriersJson,
     notes,
   );
   @override
@@ -2735,6 +2813,8 @@ class SymptomCheckIn extends DataClass implements Insertable<SymptomCheckIn> {
           other.mobility == this.mobility &&
           other.mood == this.mood &&
           other.triggersJson == this.triggersJson &&
+          other.helpersJson == this.helpersJson &&
+          other.barriersJson == this.barriersJson &&
           other.notes == this.notes);
 }
 
@@ -2747,6 +2827,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
   final Value<int> mobility;
   final Value<int> mood;
   final Value<String> triggersJson;
+  final Value<String> helpersJson;
+  final Value<String> barriersJson;
   final Value<String> notes;
   const SymptomCheckInsCompanion({
     this.id = const Value.absent(),
@@ -2757,6 +2839,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
     this.mobility = const Value.absent(),
     this.mood = const Value.absent(),
     this.triggersJson = const Value.absent(),
+    this.helpersJson = const Value.absent(),
+    this.barriersJson = const Value.absent(),
     this.notes = const Value.absent(),
   });
   SymptomCheckInsCompanion.insert({
@@ -2768,6 +2852,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
     this.mobility = const Value.absent(),
     this.mood = const Value.absent(),
     this.triggersJson = const Value.absent(),
+    this.helpersJson = const Value.absent(),
+    this.barriersJson = const Value.absent(),
     this.notes = const Value.absent(),
   }) : date = Value(date);
   static Insertable<SymptomCheckIn> custom({
@@ -2779,6 +2865,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
     Expression<int>? mobility,
     Expression<int>? mood,
     Expression<String>? triggersJson,
+    Expression<String>? helpersJson,
+    Expression<String>? barriersJson,
     Expression<String>? notes,
   }) {
     return RawValuesInsertable({
@@ -2790,6 +2878,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
       if (mobility != null) 'mobility': mobility,
       if (mood != null) 'mood': mood,
       if (triggersJson != null) 'triggers_json': triggersJson,
+      if (helpersJson != null) 'helpers_json': helpersJson,
+      if (barriersJson != null) 'barriers_json': barriersJson,
       if (notes != null) 'notes': notes,
     });
   }
@@ -2803,6 +2893,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
     Value<int>? mobility,
     Value<int>? mood,
     Value<String>? triggersJson,
+    Value<String>? helpersJson,
+    Value<String>? barriersJson,
     Value<String>? notes,
   }) {
     return SymptomCheckInsCompanion(
@@ -2814,6 +2906,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
       mobility: mobility ?? this.mobility,
       mood: mood ?? this.mood,
       triggersJson: triggersJson ?? this.triggersJson,
+      helpersJson: helpersJson ?? this.helpersJson,
+      barriersJson: barriersJson ?? this.barriersJson,
       notes: notes ?? this.notes,
     );
   }
@@ -2845,6 +2939,12 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
     if (triggersJson.present) {
       map['triggers_json'] = Variable<String>(triggersJson.value);
     }
+    if (helpersJson.present) {
+      map['helpers_json'] = Variable<String>(helpersJson.value);
+    }
+    if (barriersJson.present) {
+      map['barriers_json'] = Variable<String>(barriersJson.value);
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -2862,6 +2962,8 @@ class SymptomCheckInsCompanion extends UpdateCompanion<SymptomCheckIn> {
           ..write('mobility: $mobility, ')
           ..write('mood: $mood, ')
           ..write('triggersJson: $triggersJson, ')
+          ..write('helpersJson: $helpersJson, ')
+          ..write('barriersJson: $barriersJson, ')
           ..write('notes: $notes')
           ..write(')'))
         .toString();
@@ -6449,6 +6551,3465 @@ class CognitiveTestsCompanion extends UpdateCompanion<CognitiveTest> {
   }
 }
 
+class $CompanionProfilesTable extends CompanionProfiles
+    with TableInfo<$CompanionProfilesTable, CompanionProfile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CompanionProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _petNameMeta = const VerificationMeta(
+    'petName',
+  );
+  @override
+  late final GeneratedColumn<String> petName = GeneratedColumn<String>(
+    'pet_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Mochi'),
+  );
+  static const VerificationMeta _petSpeciesMeta = const VerificationMeta(
+    'petSpecies',
+  );
+  @override
+  late final GeneratedColumn<String> petSpecies = GeneratedColumn<String>(
+    'pet_species',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('fox'),
+  );
+  static const VerificationMeta _petColorMeta = const VerificationMeta(
+    'petColor',
+  );
+  @override
+  late final GeneratedColumn<String> petColor = GeneratedColumn<String>(
+    'pet_color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('classic'),
+  );
+  static const VerificationMeta _petHatMeta = const VerificationMeta('petHat');
+  @override
+  late final GeneratedColumn<String> petHat = GeneratedColumn<String>(
+    'pet_hat',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _petGlassesMeta = const VerificationMeta(
+    'petGlasses',
+  );
+  @override
+  late final GeneratedColumn<String> petGlasses = GeneratedColumn<String>(
+    'pet_glasses',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _petAccessoryMeta = const VerificationMeta(
+    'petAccessory',
+  );
+  @override
+  late final GeneratedColumn<String> petAccessory = GeneratedColumn<String>(
+    'pet_accessory',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _petBackdropMeta = const VerificationMeta(
+    'petBackdrop',
+  );
+  @override
+  late final GeneratedColumn<String> petBackdrop = GeneratedColumn<String>(
+    'pet_backdrop',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('meadow'),
+  );
+  static const VerificationMeta _xpMeta = const VerificationMeta('xp');
+  @override
+  late final GeneratedColumn<int> xp = GeneratedColumn<int>(
+    'xp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _treatsMeta = const VerificationMeta('treats');
+  @override
+  late final GeneratedColumn<int> treats = GeneratedColumn<int>(
+    'treats',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
+  static const VerificationMeta _happinessMeta = const VerificationMeta(
+    'happiness',
+  );
+  @override
+  late final GeneratedColumn<int> happiness = GeneratedColumn<int>(
+    'happiness',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(75),
+  );
+  static const VerificationMeta _calmEnergyMeta = const VerificationMeta(
+    'calmEnergy',
+  );
+  @override
+  late final GeneratedColumn<int> calmEnergy = GeneratedColumn<int>(
+    'calm_energy',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(80),
+  );
+  static const VerificationMeta _flareShieldsMeta = const VerificationMeta(
+    'flareShields',
+  );
+  @override
+  late final GeneratedColumn<int> flareShields = GeneratedColumn<int>(
+    'flare_shields',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _flareCareActiveMeta = const VerificationMeta(
+    'flareCareActive',
+  );
+  @override
+  late final GeneratedColumn<bool> flareCareActive = GeneratedColumn<bool>(
+    'flare_care_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("flare_care_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dailyPetXpEarnedMeta = const VerificationMeta(
+    'dailyPetXpEarned',
+  );
+  @override
+  late final GeneratedColumn<int> dailyPetXpEarned = GeneratedColumn<int>(
+    'daily_pet_xp_earned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastPetXpDateMeta = const VerificationMeta(
+    'lastPetXpDate',
+  );
+  @override
+  late final GeneratedColumn<String> lastPetXpDate = GeneratedColumn<String>(
+    'last_pet_xp_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _weeklyMissionRerollsUsedMeta =
+      const VerificationMeta('weeklyMissionRerollsUsed');
+  @override
+  late final GeneratedColumn<int> weeklyMissionRerollsUsed =
+      GeneratedColumn<int>(
+        'weekly_mission_rerolls_used',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _lastMissionRerollWeekMeta =
+      const VerificationMeta('lastMissionRerollWeek');
+  @override
+  late final GeneratedColumn<String> lastMissionRerollWeek =
+      GeneratedColumn<String>(
+        'last_mission_reroll_week',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _lastInteractedAtMeta = const VerificationMeta(
+    'lastInteractedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastInteractedAt =
+      GeneratedColumn<DateTime>(
+        'last_interacted_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    petName,
+    petSpecies,
+    petColor,
+    petHat,
+    petGlasses,
+    petAccessory,
+    petBackdrop,
+    xp,
+    treats,
+    happiness,
+    calmEnergy,
+    flareShields,
+    flareCareActive,
+    dailyPetXpEarned,
+    lastPetXpDate,
+    weeklyMissionRerollsUsed,
+    lastMissionRerollWeek,
+    lastInteractedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'companion_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CompanionProfile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('pet_name')) {
+      context.handle(
+        _petNameMeta,
+        petName.isAcceptableOrUnknown(data['pet_name']!, _petNameMeta),
+      );
+    }
+    if (data.containsKey('pet_species')) {
+      context.handle(
+        _petSpeciesMeta,
+        petSpecies.isAcceptableOrUnknown(data['pet_species']!, _petSpeciesMeta),
+      );
+    }
+    if (data.containsKey('pet_color')) {
+      context.handle(
+        _petColorMeta,
+        petColor.isAcceptableOrUnknown(data['pet_color']!, _petColorMeta),
+      );
+    }
+    if (data.containsKey('pet_hat')) {
+      context.handle(
+        _petHatMeta,
+        petHat.isAcceptableOrUnknown(data['pet_hat']!, _petHatMeta),
+      );
+    }
+    if (data.containsKey('pet_glasses')) {
+      context.handle(
+        _petGlassesMeta,
+        petGlasses.isAcceptableOrUnknown(data['pet_glasses']!, _petGlassesMeta),
+      );
+    }
+    if (data.containsKey('pet_accessory')) {
+      context.handle(
+        _petAccessoryMeta,
+        petAccessory.isAcceptableOrUnknown(
+          data['pet_accessory']!,
+          _petAccessoryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pet_backdrop')) {
+      context.handle(
+        _petBackdropMeta,
+        petBackdrop.isAcceptableOrUnknown(
+          data['pet_backdrop']!,
+          _petBackdropMeta,
+        ),
+      );
+    }
+    if (data.containsKey('xp')) {
+      context.handle(_xpMeta, xp.isAcceptableOrUnknown(data['xp']!, _xpMeta));
+    }
+    if (data.containsKey('treats')) {
+      context.handle(
+        _treatsMeta,
+        treats.isAcceptableOrUnknown(data['treats']!, _treatsMeta),
+      );
+    }
+    if (data.containsKey('happiness')) {
+      context.handle(
+        _happinessMeta,
+        happiness.isAcceptableOrUnknown(data['happiness']!, _happinessMeta),
+      );
+    }
+    if (data.containsKey('calm_energy')) {
+      context.handle(
+        _calmEnergyMeta,
+        calmEnergy.isAcceptableOrUnknown(data['calm_energy']!, _calmEnergyMeta),
+      );
+    }
+    if (data.containsKey('flare_shields')) {
+      context.handle(
+        _flareShieldsMeta,
+        flareShields.isAcceptableOrUnknown(
+          data['flare_shields']!,
+          _flareShieldsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('flare_care_active')) {
+      context.handle(
+        _flareCareActiveMeta,
+        flareCareActive.isAcceptableOrUnknown(
+          data['flare_care_active']!,
+          _flareCareActiveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('daily_pet_xp_earned')) {
+      context.handle(
+        _dailyPetXpEarnedMeta,
+        dailyPetXpEarned.isAcceptableOrUnknown(
+          data['daily_pet_xp_earned']!,
+          _dailyPetXpEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_pet_xp_date')) {
+      context.handle(
+        _lastPetXpDateMeta,
+        lastPetXpDate.isAcceptableOrUnknown(
+          data['last_pet_xp_date']!,
+          _lastPetXpDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('weekly_mission_rerolls_used')) {
+      context.handle(
+        _weeklyMissionRerollsUsedMeta,
+        weeklyMissionRerollsUsed.isAcceptableOrUnknown(
+          data['weekly_mission_rerolls_used']!,
+          _weeklyMissionRerollsUsedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_mission_reroll_week')) {
+      context.handle(
+        _lastMissionRerollWeekMeta,
+        lastMissionRerollWeek.isAcceptableOrUnknown(
+          data['last_mission_reroll_week']!,
+          _lastMissionRerollWeekMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_interacted_at')) {
+      context.handle(
+        _lastInteractedAtMeta,
+        lastInteractedAt.isAcceptableOrUnknown(
+          data['last_interacted_at']!,
+          _lastInteractedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CompanionProfile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CompanionProfile(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      petName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_name'],
+      )!,
+      petSpecies: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_species'],
+      )!,
+      petColor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_color'],
+      )!,
+      petHat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_hat'],
+      )!,
+      petGlasses: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_glasses'],
+      )!,
+      petAccessory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_accessory'],
+      )!,
+      petBackdrop: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pet_backdrop'],
+      )!,
+      xp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}xp'],
+      )!,
+      treats: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}treats'],
+      )!,
+      happiness: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}happiness'],
+      )!,
+      calmEnergy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}calm_energy'],
+      )!,
+      flareShields: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}flare_shields'],
+      )!,
+      flareCareActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}flare_care_active'],
+      )!,
+      dailyPetXpEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_pet_xp_earned'],
+      )!,
+      lastPetXpDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_pet_xp_date'],
+      )!,
+      weeklyMissionRerollsUsed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}weekly_mission_rerolls_used'],
+      )!,
+      lastMissionRerollWeek: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_mission_reroll_week'],
+      )!,
+      lastInteractedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_interacted_at'],
+      ),
+    );
+  }
+
+  @override
+  $CompanionProfilesTable createAlias(String alias) {
+    return $CompanionProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class CompanionProfile extends DataClass
+    implements Insertable<CompanionProfile> {
+  final int id;
+  final String petName;
+  final String petSpecies;
+  final String petColor;
+  final String petHat;
+  final String petGlasses;
+  final String petAccessory;
+  final String petBackdrop;
+  final int xp;
+  final int treats;
+  final int happiness;
+  final int calmEnergy;
+  final int flareShields;
+  final bool flareCareActive;
+  final int dailyPetXpEarned;
+  final String lastPetXpDate;
+  final int weeklyMissionRerollsUsed;
+  final String lastMissionRerollWeek;
+  final DateTime? lastInteractedAt;
+  const CompanionProfile({
+    required this.id,
+    required this.petName,
+    required this.petSpecies,
+    required this.petColor,
+    required this.petHat,
+    required this.petGlasses,
+    required this.petAccessory,
+    required this.petBackdrop,
+    required this.xp,
+    required this.treats,
+    required this.happiness,
+    required this.calmEnergy,
+    required this.flareShields,
+    required this.flareCareActive,
+    required this.dailyPetXpEarned,
+    required this.lastPetXpDate,
+    required this.weeklyMissionRerollsUsed,
+    required this.lastMissionRerollWeek,
+    this.lastInteractedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['pet_name'] = Variable<String>(petName);
+    map['pet_species'] = Variable<String>(petSpecies);
+    map['pet_color'] = Variable<String>(petColor);
+    map['pet_hat'] = Variable<String>(petHat);
+    map['pet_glasses'] = Variable<String>(petGlasses);
+    map['pet_accessory'] = Variable<String>(petAccessory);
+    map['pet_backdrop'] = Variable<String>(petBackdrop);
+    map['xp'] = Variable<int>(xp);
+    map['treats'] = Variable<int>(treats);
+    map['happiness'] = Variable<int>(happiness);
+    map['calm_energy'] = Variable<int>(calmEnergy);
+    map['flare_shields'] = Variable<int>(flareShields);
+    map['flare_care_active'] = Variable<bool>(flareCareActive);
+    map['daily_pet_xp_earned'] = Variable<int>(dailyPetXpEarned);
+    map['last_pet_xp_date'] = Variable<String>(lastPetXpDate);
+    map['weekly_mission_rerolls_used'] = Variable<int>(
+      weeklyMissionRerollsUsed,
+    );
+    map['last_mission_reroll_week'] = Variable<String>(lastMissionRerollWeek);
+    if (!nullToAbsent || lastInteractedAt != null) {
+      map['last_interacted_at'] = Variable<DateTime>(lastInteractedAt);
+    }
+    return map;
+  }
+
+  CompanionProfilesCompanion toCompanion(bool nullToAbsent) {
+    return CompanionProfilesCompanion(
+      id: Value(id),
+      petName: Value(petName),
+      petSpecies: Value(petSpecies),
+      petColor: Value(petColor),
+      petHat: Value(petHat),
+      petGlasses: Value(petGlasses),
+      petAccessory: Value(petAccessory),
+      petBackdrop: Value(petBackdrop),
+      xp: Value(xp),
+      treats: Value(treats),
+      happiness: Value(happiness),
+      calmEnergy: Value(calmEnergy),
+      flareShields: Value(flareShields),
+      flareCareActive: Value(flareCareActive),
+      dailyPetXpEarned: Value(dailyPetXpEarned),
+      lastPetXpDate: Value(lastPetXpDate),
+      weeklyMissionRerollsUsed: Value(weeklyMissionRerollsUsed),
+      lastMissionRerollWeek: Value(lastMissionRerollWeek),
+      lastInteractedAt: lastInteractedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastInteractedAt),
+    );
+  }
+
+  factory CompanionProfile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CompanionProfile(
+      id: serializer.fromJson<int>(json['id']),
+      petName: serializer.fromJson<String>(json['petName']),
+      petSpecies: serializer.fromJson<String>(json['petSpecies']),
+      petColor: serializer.fromJson<String>(json['petColor']),
+      petHat: serializer.fromJson<String>(json['petHat']),
+      petGlasses: serializer.fromJson<String>(json['petGlasses']),
+      petAccessory: serializer.fromJson<String>(json['petAccessory']),
+      petBackdrop: serializer.fromJson<String>(json['petBackdrop']),
+      xp: serializer.fromJson<int>(json['xp']),
+      treats: serializer.fromJson<int>(json['treats']),
+      happiness: serializer.fromJson<int>(json['happiness']),
+      calmEnergy: serializer.fromJson<int>(json['calmEnergy']),
+      flareShields: serializer.fromJson<int>(json['flareShields']),
+      flareCareActive: serializer.fromJson<bool>(json['flareCareActive']),
+      dailyPetXpEarned: serializer.fromJson<int>(json['dailyPetXpEarned']),
+      lastPetXpDate: serializer.fromJson<String>(json['lastPetXpDate']),
+      weeklyMissionRerollsUsed: serializer.fromJson<int>(
+        json['weeklyMissionRerollsUsed'],
+      ),
+      lastMissionRerollWeek: serializer.fromJson<String>(
+        json['lastMissionRerollWeek'],
+      ),
+      lastInteractedAt: serializer.fromJson<DateTime?>(
+        json['lastInteractedAt'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'petName': serializer.toJson<String>(petName),
+      'petSpecies': serializer.toJson<String>(petSpecies),
+      'petColor': serializer.toJson<String>(petColor),
+      'petHat': serializer.toJson<String>(petHat),
+      'petGlasses': serializer.toJson<String>(petGlasses),
+      'petAccessory': serializer.toJson<String>(petAccessory),
+      'petBackdrop': serializer.toJson<String>(petBackdrop),
+      'xp': serializer.toJson<int>(xp),
+      'treats': serializer.toJson<int>(treats),
+      'happiness': serializer.toJson<int>(happiness),
+      'calmEnergy': serializer.toJson<int>(calmEnergy),
+      'flareShields': serializer.toJson<int>(flareShields),
+      'flareCareActive': serializer.toJson<bool>(flareCareActive),
+      'dailyPetXpEarned': serializer.toJson<int>(dailyPetXpEarned),
+      'lastPetXpDate': serializer.toJson<String>(lastPetXpDate),
+      'weeklyMissionRerollsUsed': serializer.toJson<int>(
+        weeklyMissionRerollsUsed,
+      ),
+      'lastMissionRerollWeek': serializer.toJson<String>(lastMissionRerollWeek),
+      'lastInteractedAt': serializer.toJson<DateTime?>(lastInteractedAt),
+    };
+  }
+
+  CompanionProfile copyWith({
+    int? id,
+    String? petName,
+    String? petSpecies,
+    String? petColor,
+    String? petHat,
+    String? petGlasses,
+    String? petAccessory,
+    String? petBackdrop,
+    int? xp,
+    int? treats,
+    int? happiness,
+    int? calmEnergy,
+    int? flareShields,
+    bool? flareCareActive,
+    int? dailyPetXpEarned,
+    String? lastPetXpDate,
+    int? weeklyMissionRerollsUsed,
+    String? lastMissionRerollWeek,
+    Value<DateTime?> lastInteractedAt = const Value.absent(),
+  }) => CompanionProfile(
+    id: id ?? this.id,
+    petName: petName ?? this.petName,
+    petSpecies: petSpecies ?? this.petSpecies,
+    petColor: petColor ?? this.petColor,
+    petHat: petHat ?? this.petHat,
+    petGlasses: petGlasses ?? this.petGlasses,
+    petAccessory: petAccessory ?? this.petAccessory,
+    petBackdrop: petBackdrop ?? this.petBackdrop,
+    xp: xp ?? this.xp,
+    treats: treats ?? this.treats,
+    happiness: happiness ?? this.happiness,
+    calmEnergy: calmEnergy ?? this.calmEnergy,
+    flareShields: flareShields ?? this.flareShields,
+    flareCareActive: flareCareActive ?? this.flareCareActive,
+    dailyPetXpEarned: dailyPetXpEarned ?? this.dailyPetXpEarned,
+    lastPetXpDate: lastPetXpDate ?? this.lastPetXpDate,
+    weeklyMissionRerollsUsed:
+        weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
+    lastMissionRerollWeek: lastMissionRerollWeek ?? this.lastMissionRerollWeek,
+    lastInteractedAt: lastInteractedAt.present
+        ? lastInteractedAt.value
+        : this.lastInteractedAt,
+  );
+  CompanionProfile copyWithCompanion(CompanionProfilesCompanion data) {
+    return CompanionProfile(
+      id: data.id.present ? data.id.value : this.id,
+      petName: data.petName.present ? data.petName.value : this.petName,
+      petSpecies: data.petSpecies.present
+          ? data.petSpecies.value
+          : this.petSpecies,
+      petColor: data.petColor.present ? data.petColor.value : this.petColor,
+      petHat: data.petHat.present ? data.petHat.value : this.petHat,
+      petGlasses: data.petGlasses.present
+          ? data.petGlasses.value
+          : this.petGlasses,
+      petAccessory: data.petAccessory.present
+          ? data.petAccessory.value
+          : this.petAccessory,
+      petBackdrop: data.petBackdrop.present
+          ? data.petBackdrop.value
+          : this.petBackdrop,
+      xp: data.xp.present ? data.xp.value : this.xp,
+      treats: data.treats.present ? data.treats.value : this.treats,
+      happiness: data.happiness.present ? data.happiness.value : this.happiness,
+      calmEnergy: data.calmEnergy.present
+          ? data.calmEnergy.value
+          : this.calmEnergy,
+      flareShields: data.flareShields.present
+          ? data.flareShields.value
+          : this.flareShields,
+      flareCareActive: data.flareCareActive.present
+          ? data.flareCareActive.value
+          : this.flareCareActive,
+      dailyPetXpEarned: data.dailyPetXpEarned.present
+          ? data.dailyPetXpEarned.value
+          : this.dailyPetXpEarned,
+      lastPetXpDate: data.lastPetXpDate.present
+          ? data.lastPetXpDate.value
+          : this.lastPetXpDate,
+      weeklyMissionRerollsUsed: data.weeklyMissionRerollsUsed.present
+          ? data.weeklyMissionRerollsUsed.value
+          : this.weeklyMissionRerollsUsed,
+      lastMissionRerollWeek: data.lastMissionRerollWeek.present
+          ? data.lastMissionRerollWeek.value
+          : this.lastMissionRerollWeek,
+      lastInteractedAt: data.lastInteractedAt.present
+          ? data.lastInteractedAt.value
+          : this.lastInteractedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionProfile(')
+          ..write('id: $id, ')
+          ..write('petName: $petName, ')
+          ..write('petSpecies: $petSpecies, ')
+          ..write('petColor: $petColor, ')
+          ..write('petHat: $petHat, ')
+          ..write('petGlasses: $petGlasses, ')
+          ..write('petAccessory: $petAccessory, ')
+          ..write('petBackdrop: $petBackdrop, ')
+          ..write('xp: $xp, ')
+          ..write('treats: $treats, ')
+          ..write('happiness: $happiness, ')
+          ..write('calmEnergy: $calmEnergy, ')
+          ..write('flareShields: $flareShields, ')
+          ..write('flareCareActive: $flareCareActive, ')
+          ..write('dailyPetXpEarned: $dailyPetXpEarned, ')
+          ..write('lastPetXpDate: $lastPetXpDate, ')
+          ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
+          ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
+          ..write('lastInteractedAt: $lastInteractedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    petName,
+    petSpecies,
+    petColor,
+    petHat,
+    petGlasses,
+    petAccessory,
+    petBackdrop,
+    xp,
+    treats,
+    happiness,
+    calmEnergy,
+    flareShields,
+    flareCareActive,
+    dailyPetXpEarned,
+    lastPetXpDate,
+    weeklyMissionRerollsUsed,
+    lastMissionRerollWeek,
+    lastInteractedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CompanionProfile &&
+          other.id == this.id &&
+          other.petName == this.petName &&
+          other.petSpecies == this.petSpecies &&
+          other.petColor == this.petColor &&
+          other.petHat == this.petHat &&
+          other.petGlasses == this.petGlasses &&
+          other.petAccessory == this.petAccessory &&
+          other.petBackdrop == this.petBackdrop &&
+          other.xp == this.xp &&
+          other.treats == this.treats &&
+          other.happiness == this.happiness &&
+          other.calmEnergy == this.calmEnergy &&
+          other.flareShields == this.flareShields &&
+          other.flareCareActive == this.flareCareActive &&
+          other.dailyPetXpEarned == this.dailyPetXpEarned &&
+          other.lastPetXpDate == this.lastPetXpDate &&
+          other.weeklyMissionRerollsUsed == this.weeklyMissionRerollsUsed &&
+          other.lastMissionRerollWeek == this.lastMissionRerollWeek &&
+          other.lastInteractedAt == this.lastInteractedAt);
+}
+
+class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
+  final Value<int> id;
+  final Value<String> petName;
+  final Value<String> petSpecies;
+  final Value<String> petColor;
+  final Value<String> petHat;
+  final Value<String> petGlasses;
+  final Value<String> petAccessory;
+  final Value<String> petBackdrop;
+  final Value<int> xp;
+  final Value<int> treats;
+  final Value<int> happiness;
+  final Value<int> calmEnergy;
+  final Value<int> flareShields;
+  final Value<bool> flareCareActive;
+  final Value<int> dailyPetXpEarned;
+  final Value<String> lastPetXpDate;
+  final Value<int> weeklyMissionRerollsUsed;
+  final Value<String> lastMissionRerollWeek;
+  final Value<DateTime?> lastInteractedAt;
+  const CompanionProfilesCompanion({
+    this.id = const Value.absent(),
+    this.petName = const Value.absent(),
+    this.petSpecies = const Value.absent(),
+    this.petColor = const Value.absent(),
+    this.petHat = const Value.absent(),
+    this.petGlasses = const Value.absent(),
+    this.petAccessory = const Value.absent(),
+    this.petBackdrop = const Value.absent(),
+    this.xp = const Value.absent(),
+    this.treats = const Value.absent(),
+    this.happiness = const Value.absent(),
+    this.calmEnergy = const Value.absent(),
+    this.flareShields = const Value.absent(),
+    this.flareCareActive = const Value.absent(),
+    this.dailyPetXpEarned = const Value.absent(),
+    this.lastPetXpDate = const Value.absent(),
+    this.weeklyMissionRerollsUsed = const Value.absent(),
+    this.lastMissionRerollWeek = const Value.absent(),
+    this.lastInteractedAt = const Value.absent(),
+  });
+  CompanionProfilesCompanion.insert({
+    this.id = const Value.absent(),
+    this.petName = const Value.absent(),
+    this.petSpecies = const Value.absent(),
+    this.petColor = const Value.absent(),
+    this.petHat = const Value.absent(),
+    this.petGlasses = const Value.absent(),
+    this.petAccessory = const Value.absent(),
+    this.petBackdrop = const Value.absent(),
+    this.xp = const Value.absent(),
+    this.treats = const Value.absent(),
+    this.happiness = const Value.absent(),
+    this.calmEnergy = const Value.absent(),
+    this.flareShields = const Value.absent(),
+    this.flareCareActive = const Value.absent(),
+    this.dailyPetXpEarned = const Value.absent(),
+    this.lastPetXpDate = const Value.absent(),
+    this.weeklyMissionRerollsUsed = const Value.absent(),
+    this.lastMissionRerollWeek = const Value.absent(),
+    this.lastInteractedAt = const Value.absent(),
+  });
+  static Insertable<CompanionProfile> custom({
+    Expression<int>? id,
+    Expression<String>? petName,
+    Expression<String>? petSpecies,
+    Expression<String>? petColor,
+    Expression<String>? petHat,
+    Expression<String>? petGlasses,
+    Expression<String>? petAccessory,
+    Expression<String>? petBackdrop,
+    Expression<int>? xp,
+    Expression<int>? treats,
+    Expression<int>? happiness,
+    Expression<int>? calmEnergy,
+    Expression<int>? flareShields,
+    Expression<bool>? flareCareActive,
+    Expression<int>? dailyPetXpEarned,
+    Expression<String>? lastPetXpDate,
+    Expression<int>? weeklyMissionRerollsUsed,
+    Expression<String>? lastMissionRerollWeek,
+    Expression<DateTime>? lastInteractedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (petName != null) 'pet_name': petName,
+      if (petSpecies != null) 'pet_species': petSpecies,
+      if (petColor != null) 'pet_color': petColor,
+      if (petHat != null) 'pet_hat': petHat,
+      if (petGlasses != null) 'pet_glasses': petGlasses,
+      if (petAccessory != null) 'pet_accessory': petAccessory,
+      if (petBackdrop != null) 'pet_backdrop': petBackdrop,
+      if (xp != null) 'xp': xp,
+      if (treats != null) 'treats': treats,
+      if (happiness != null) 'happiness': happiness,
+      if (calmEnergy != null) 'calm_energy': calmEnergy,
+      if (flareShields != null) 'flare_shields': flareShields,
+      if (flareCareActive != null) 'flare_care_active': flareCareActive,
+      if (dailyPetXpEarned != null) 'daily_pet_xp_earned': dailyPetXpEarned,
+      if (lastPetXpDate != null) 'last_pet_xp_date': lastPetXpDate,
+      if (weeklyMissionRerollsUsed != null)
+        'weekly_mission_rerolls_used': weeklyMissionRerollsUsed,
+      if (lastMissionRerollWeek != null)
+        'last_mission_reroll_week': lastMissionRerollWeek,
+      if (lastInteractedAt != null) 'last_interacted_at': lastInteractedAt,
+    });
+  }
+
+  CompanionProfilesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? petName,
+    Value<String>? petSpecies,
+    Value<String>? petColor,
+    Value<String>? petHat,
+    Value<String>? petGlasses,
+    Value<String>? petAccessory,
+    Value<String>? petBackdrop,
+    Value<int>? xp,
+    Value<int>? treats,
+    Value<int>? happiness,
+    Value<int>? calmEnergy,
+    Value<int>? flareShields,
+    Value<bool>? flareCareActive,
+    Value<int>? dailyPetXpEarned,
+    Value<String>? lastPetXpDate,
+    Value<int>? weeklyMissionRerollsUsed,
+    Value<String>? lastMissionRerollWeek,
+    Value<DateTime?>? lastInteractedAt,
+  }) {
+    return CompanionProfilesCompanion(
+      id: id ?? this.id,
+      petName: petName ?? this.petName,
+      petSpecies: petSpecies ?? this.petSpecies,
+      petColor: petColor ?? this.petColor,
+      petHat: petHat ?? this.petHat,
+      petGlasses: petGlasses ?? this.petGlasses,
+      petAccessory: petAccessory ?? this.petAccessory,
+      petBackdrop: petBackdrop ?? this.petBackdrop,
+      xp: xp ?? this.xp,
+      treats: treats ?? this.treats,
+      happiness: happiness ?? this.happiness,
+      calmEnergy: calmEnergy ?? this.calmEnergy,
+      flareShields: flareShields ?? this.flareShields,
+      flareCareActive: flareCareActive ?? this.flareCareActive,
+      dailyPetXpEarned: dailyPetXpEarned ?? this.dailyPetXpEarned,
+      lastPetXpDate: lastPetXpDate ?? this.lastPetXpDate,
+      weeklyMissionRerollsUsed:
+          weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
+      lastMissionRerollWeek:
+          lastMissionRerollWeek ?? this.lastMissionRerollWeek,
+      lastInteractedAt: lastInteractedAt ?? this.lastInteractedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (petName.present) {
+      map['pet_name'] = Variable<String>(petName.value);
+    }
+    if (petSpecies.present) {
+      map['pet_species'] = Variable<String>(petSpecies.value);
+    }
+    if (petColor.present) {
+      map['pet_color'] = Variable<String>(petColor.value);
+    }
+    if (petHat.present) {
+      map['pet_hat'] = Variable<String>(petHat.value);
+    }
+    if (petGlasses.present) {
+      map['pet_glasses'] = Variable<String>(petGlasses.value);
+    }
+    if (petAccessory.present) {
+      map['pet_accessory'] = Variable<String>(petAccessory.value);
+    }
+    if (petBackdrop.present) {
+      map['pet_backdrop'] = Variable<String>(petBackdrop.value);
+    }
+    if (xp.present) {
+      map['xp'] = Variable<int>(xp.value);
+    }
+    if (treats.present) {
+      map['treats'] = Variable<int>(treats.value);
+    }
+    if (happiness.present) {
+      map['happiness'] = Variable<int>(happiness.value);
+    }
+    if (calmEnergy.present) {
+      map['calm_energy'] = Variable<int>(calmEnergy.value);
+    }
+    if (flareShields.present) {
+      map['flare_shields'] = Variable<int>(flareShields.value);
+    }
+    if (flareCareActive.present) {
+      map['flare_care_active'] = Variable<bool>(flareCareActive.value);
+    }
+    if (dailyPetXpEarned.present) {
+      map['daily_pet_xp_earned'] = Variable<int>(dailyPetXpEarned.value);
+    }
+    if (lastPetXpDate.present) {
+      map['last_pet_xp_date'] = Variable<String>(lastPetXpDate.value);
+    }
+    if (weeklyMissionRerollsUsed.present) {
+      map['weekly_mission_rerolls_used'] = Variable<int>(
+        weeklyMissionRerollsUsed.value,
+      );
+    }
+    if (lastMissionRerollWeek.present) {
+      map['last_mission_reroll_week'] = Variable<String>(
+        lastMissionRerollWeek.value,
+      );
+    }
+    if (lastInteractedAt.present) {
+      map['last_interacted_at'] = Variable<DateTime>(lastInteractedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CompanionProfilesCompanion(')
+          ..write('id: $id, ')
+          ..write('petName: $petName, ')
+          ..write('petSpecies: $petSpecies, ')
+          ..write('petColor: $petColor, ')
+          ..write('petHat: $petHat, ')
+          ..write('petGlasses: $petGlasses, ')
+          ..write('petAccessory: $petAccessory, ')
+          ..write('petBackdrop: $petBackdrop, ')
+          ..write('xp: $xp, ')
+          ..write('treats: $treats, ')
+          ..write('happiness: $happiness, ')
+          ..write('calmEnergy: $calmEnergy, ')
+          ..write('flareShields: $flareShields, ')
+          ..write('flareCareActive: $flareCareActive, ')
+          ..write('dailyPetXpEarned: $dailyPetXpEarned, ')
+          ..write('lastPetXpDate: $lastPetXpDate, ')
+          ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
+          ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
+          ..write('lastInteractedAt: $lastInteractedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PacingTasksTable extends PacingTasks
+    with TableInfo<$PacingTasksTable, PacingTask> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PacingTasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _loadTypeMeta = const VerificationMeta(
+    'loadType',
+  );
+  @override
+  late final GeneratedColumn<String> loadType = GeneratedColumn<String>(
+    'load_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('both'),
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<String> priority = GeneratedColumn<String>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('must'),
+  );
+  static const VerificationMeta _estimatedSpoonsMeta = const VerificationMeta(
+    'estimatedSpoons',
+  );
+  @override
+  late final GeneratedColumn<int> estimatedSpoons = GeneratedColumn<int>(
+    'estimated_spoons',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _actualSpoonsMeta = const VerificationMeta(
+    'actualSpoons',
+  );
+  @override
+  late final GeneratedColumn<int> actualSpoons = GeneratedColumn<int>(
+    'actual_spoons',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isCompletedMeta = const VerificationMeta(
+    'isCompleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isCompleted = GeneratedColumn<bool>(
+    'is_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _heatWarningActiveMeta = const VerificationMeta(
+    'heatWarningActive',
+  );
+  @override
+  late final GeneratedColumn<bool> heatWarningActive = GeneratedColumn<bool>(
+    'heat_warning_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("heat_warning_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    date,
+    title,
+    loadType,
+    priority,
+    estimatedSpoons,
+    actualSpoons,
+    isCompleted,
+    heatWarningActive,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pacing_tasks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PacingTask> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('load_type')) {
+      context.handle(
+        _loadTypeMeta,
+        loadType.isAcceptableOrUnknown(data['load_type']!, _loadTypeMeta),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('estimated_spoons')) {
+      context.handle(
+        _estimatedSpoonsMeta,
+        estimatedSpoons.isAcceptableOrUnknown(
+          data['estimated_spoons']!,
+          _estimatedSpoonsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actual_spoons')) {
+      context.handle(
+        _actualSpoonsMeta,
+        actualSpoons.isAcceptableOrUnknown(
+          data['actual_spoons']!,
+          _actualSpoonsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_completed')) {
+      context.handle(
+        _isCompletedMeta,
+        isCompleted.isAcceptableOrUnknown(
+          data['is_completed']!,
+          _isCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('heat_warning_active')) {
+      context.handle(
+        _heatWarningActiveMeta,
+        heatWarningActive.isAcceptableOrUnknown(
+          data['heat_warning_active']!,
+          _heatWarningActiveMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PacingTask map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PacingTask(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      loadType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}load_type'],
+      )!,
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}priority'],
+      )!,
+      estimatedSpoons: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estimated_spoons'],
+      )!,
+      actualSpoons: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_spoons'],
+      ),
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_completed'],
+      )!,
+      heatWarningActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}heat_warning_active'],
+      )!,
+    );
+  }
+
+  @override
+  $PacingTasksTable createAlias(String alias) {
+    return $PacingTasksTable(attachedDatabase, alias);
+  }
+}
+
+class PacingTask extends DataClass implements Insertable<PacingTask> {
+  final int id;
+  final DateTime date;
+  final String title;
+  final String loadType;
+  final String priority;
+  final int estimatedSpoons;
+  final int? actualSpoons;
+  final bool isCompleted;
+  final bool heatWarningActive;
+  const PacingTask({
+    required this.id,
+    required this.date,
+    required this.title,
+    required this.loadType,
+    required this.priority,
+    required this.estimatedSpoons,
+    this.actualSpoons,
+    required this.isCompleted,
+    required this.heatWarningActive,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date'] = Variable<DateTime>(date);
+    map['title'] = Variable<String>(title);
+    map['load_type'] = Variable<String>(loadType);
+    map['priority'] = Variable<String>(priority);
+    map['estimated_spoons'] = Variable<int>(estimatedSpoons);
+    if (!nullToAbsent || actualSpoons != null) {
+      map['actual_spoons'] = Variable<int>(actualSpoons);
+    }
+    map['is_completed'] = Variable<bool>(isCompleted);
+    map['heat_warning_active'] = Variable<bool>(heatWarningActive);
+    return map;
+  }
+
+  PacingTasksCompanion toCompanion(bool nullToAbsent) {
+    return PacingTasksCompanion(
+      id: Value(id),
+      date: Value(date),
+      title: Value(title),
+      loadType: Value(loadType),
+      priority: Value(priority),
+      estimatedSpoons: Value(estimatedSpoons),
+      actualSpoons: actualSpoons == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actualSpoons),
+      isCompleted: Value(isCompleted),
+      heatWarningActive: Value(heatWarningActive),
+    );
+  }
+
+  factory PacingTask.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PacingTask(
+      id: serializer.fromJson<int>(json['id']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      title: serializer.fromJson<String>(json['title']),
+      loadType: serializer.fromJson<String>(json['loadType']),
+      priority: serializer.fromJson<String>(json['priority']),
+      estimatedSpoons: serializer.fromJson<int>(json['estimatedSpoons']),
+      actualSpoons: serializer.fromJson<int?>(json['actualSpoons']),
+      isCompleted: serializer.fromJson<bool>(json['isCompleted']),
+      heatWarningActive: serializer.fromJson<bool>(json['heatWarningActive']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'date': serializer.toJson<DateTime>(date),
+      'title': serializer.toJson<String>(title),
+      'loadType': serializer.toJson<String>(loadType),
+      'priority': serializer.toJson<String>(priority),
+      'estimatedSpoons': serializer.toJson<int>(estimatedSpoons),
+      'actualSpoons': serializer.toJson<int?>(actualSpoons),
+      'isCompleted': serializer.toJson<bool>(isCompleted),
+      'heatWarningActive': serializer.toJson<bool>(heatWarningActive),
+    };
+  }
+
+  PacingTask copyWith({
+    int? id,
+    DateTime? date,
+    String? title,
+    String? loadType,
+    String? priority,
+    int? estimatedSpoons,
+    Value<int?> actualSpoons = const Value.absent(),
+    bool? isCompleted,
+    bool? heatWarningActive,
+  }) => PacingTask(
+    id: id ?? this.id,
+    date: date ?? this.date,
+    title: title ?? this.title,
+    loadType: loadType ?? this.loadType,
+    priority: priority ?? this.priority,
+    estimatedSpoons: estimatedSpoons ?? this.estimatedSpoons,
+    actualSpoons: actualSpoons.present ? actualSpoons.value : this.actualSpoons,
+    isCompleted: isCompleted ?? this.isCompleted,
+    heatWarningActive: heatWarningActive ?? this.heatWarningActive,
+  );
+  PacingTask copyWithCompanion(PacingTasksCompanion data) {
+    return PacingTask(
+      id: data.id.present ? data.id.value : this.id,
+      date: data.date.present ? data.date.value : this.date,
+      title: data.title.present ? data.title.value : this.title,
+      loadType: data.loadType.present ? data.loadType.value : this.loadType,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      estimatedSpoons: data.estimatedSpoons.present
+          ? data.estimatedSpoons.value
+          : this.estimatedSpoons,
+      actualSpoons: data.actualSpoons.present
+          ? data.actualSpoons.value
+          : this.actualSpoons,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
+      heatWarningActive: data.heatWarningActive.present
+          ? data.heatWarningActive.value
+          : this.heatWarningActive,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PacingTask(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('title: $title, ')
+          ..write('loadType: $loadType, ')
+          ..write('priority: $priority, ')
+          ..write('estimatedSpoons: $estimatedSpoons, ')
+          ..write('actualSpoons: $actualSpoons, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('heatWarningActive: $heatWarningActive')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    date,
+    title,
+    loadType,
+    priority,
+    estimatedSpoons,
+    actualSpoons,
+    isCompleted,
+    heatWarningActive,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PacingTask &&
+          other.id == this.id &&
+          other.date == this.date &&
+          other.title == this.title &&
+          other.loadType == this.loadType &&
+          other.priority == this.priority &&
+          other.estimatedSpoons == this.estimatedSpoons &&
+          other.actualSpoons == this.actualSpoons &&
+          other.isCompleted == this.isCompleted &&
+          other.heatWarningActive == this.heatWarningActive);
+}
+
+class PacingTasksCompanion extends UpdateCompanion<PacingTask> {
+  final Value<int> id;
+  final Value<DateTime> date;
+  final Value<String> title;
+  final Value<String> loadType;
+  final Value<String> priority;
+  final Value<int> estimatedSpoons;
+  final Value<int?> actualSpoons;
+  final Value<bool> isCompleted;
+  final Value<bool> heatWarningActive;
+  const PacingTasksCompanion({
+    this.id = const Value.absent(),
+    this.date = const Value.absent(),
+    this.title = const Value.absent(),
+    this.loadType = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.estimatedSpoons = const Value.absent(),
+    this.actualSpoons = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.heatWarningActive = const Value.absent(),
+  });
+  PacingTasksCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime date,
+    required String title,
+    this.loadType = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.estimatedSpoons = const Value.absent(),
+    this.actualSpoons = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.heatWarningActive = const Value.absent(),
+  }) : date = Value(date),
+       title = Value(title);
+  static Insertable<PacingTask> custom({
+    Expression<int>? id,
+    Expression<DateTime>? date,
+    Expression<String>? title,
+    Expression<String>? loadType,
+    Expression<String>? priority,
+    Expression<int>? estimatedSpoons,
+    Expression<int>? actualSpoons,
+    Expression<bool>? isCompleted,
+    Expression<bool>? heatWarningActive,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (date != null) 'date': date,
+      if (title != null) 'title': title,
+      if (loadType != null) 'load_type': loadType,
+      if (priority != null) 'priority': priority,
+      if (estimatedSpoons != null) 'estimated_spoons': estimatedSpoons,
+      if (actualSpoons != null) 'actual_spoons': actualSpoons,
+      if (isCompleted != null) 'is_completed': isCompleted,
+      if (heatWarningActive != null) 'heat_warning_active': heatWarningActive,
+    });
+  }
+
+  PacingTasksCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? date,
+    Value<String>? title,
+    Value<String>? loadType,
+    Value<String>? priority,
+    Value<int>? estimatedSpoons,
+    Value<int?>? actualSpoons,
+    Value<bool>? isCompleted,
+    Value<bool>? heatWarningActive,
+  }) {
+    return PacingTasksCompanion(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      title: title ?? this.title,
+      loadType: loadType ?? this.loadType,
+      priority: priority ?? this.priority,
+      estimatedSpoons: estimatedSpoons ?? this.estimatedSpoons,
+      actualSpoons: actualSpoons ?? this.actualSpoons,
+      isCompleted: isCompleted ?? this.isCompleted,
+      heatWarningActive: heatWarningActive ?? this.heatWarningActive,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (loadType.present) {
+      map['load_type'] = Variable<String>(loadType.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<String>(priority.value);
+    }
+    if (estimatedSpoons.present) {
+      map['estimated_spoons'] = Variable<int>(estimatedSpoons.value);
+    }
+    if (actualSpoons.present) {
+      map['actual_spoons'] = Variable<int>(actualSpoons.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<bool>(isCompleted.value);
+    }
+    if (heatWarningActive.present) {
+      map['heat_warning_active'] = Variable<bool>(heatWarningActive.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PacingTasksCompanion(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('title: $title, ')
+          ..write('loadType: $loadType, ')
+          ..write('priority: $priority, ')
+          ..write('estimatedSpoons: $estimatedSpoons, ')
+          ..write('actualSpoons: $actualSpoons, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('heatWarningActive: $heatWarningActive')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MfisCheckInsTable extends MfisCheckIns
+    with TableInfo<$MfisCheckInsTable, MfisCheckIn> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MfisCheckInsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalScoreMeta = const VerificationMeta(
+    'totalScore',
+  );
+  @override
+  late final GeneratedColumn<int> totalScore = GeneratedColumn<int>(
+    'total_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _physicalScoreMeta = const VerificationMeta(
+    'physicalScore',
+  );
+  @override
+  late final GeneratedColumn<int> physicalScore = GeneratedColumn<int>(
+    'physical_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cognitiveScoreMeta = const VerificationMeta(
+    'cognitiveScore',
+  );
+  @override
+  late final GeneratedColumn<int> cognitiveScore = GeneratedColumn<int>(
+    'cognitive_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _psychosocialScoreMeta = const VerificationMeta(
+    'psychosocialScore',
+  );
+  @override
+  late final GeneratedColumn<int> psychosocialScore = GeneratedColumn<int>(
+    'psychosocial_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    completedAt,
+    totalScore,
+    physicalScore,
+    cognitiveScore,
+    psychosocialScore,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mfis_check_ins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MfisCheckIn> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('total_score')) {
+      context.handle(
+        _totalScoreMeta,
+        totalScore.isAcceptableOrUnknown(data['total_score']!, _totalScoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalScoreMeta);
+    }
+    if (data.containsKey('physical_score')) {
+      context.handle(
+        _physicalScoreMeta,
+        physicalScore.isAcceptableOrUnknown(
+          data['physical_score']!,
+          _physicalScoreMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_physicalScoreMeta);
+    }
+    if (data.containsKey('cognitive_score')) {
+      context.handle(
+        _cognitiveScoreMeta,
+        cognitiveScore.isAcceptableOrUnknown(
+          data['cognitive_score']!,
+          _cognitiveScoreMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cognitiveScoreMeta);
+    }
+    if (data.containsKey('psychosocial_score')) {
+      context.handle(
+        _psychosocialScoreMeta,
+        psychosocialScore.isAcceptableOrUnknown(
+          data['psychosocial_score']!,
+          _psychosocialScoreMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_psychosocialScoreMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MfisCheckIn map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MfisCheckIn(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      totalScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_score'],
+      )!,
+      physicalScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}physical_score'],
+      )!,
+      cognitiveScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cognitive_score'],
+      )!,
+      psychosocialScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}psychosocial_score'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $MfisCheckInsTable createAlias(String alias) {
+    return $MfisCheckInsTable(attachedDatabase, alias);
+  }
+}
+
+class MfisCheckIn extends DataClass implements Insertable<MfisCheckIn> {
+  final int id;
+  final DateTime completedAt;
+  final int totalScore;
+  final int physicalScore;
+  final int cognitiveScore;
+  final int psychosocialScore;
+  final String notes;
+  const MfisCheckIn({
+    required this.id,
+    required this.completedAt,
+    required this.totalScore,
+    required this.physicalScore,
+    required this.cognitiveScore,
+    required this.psychosocialScore,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    map['total_score'] = Variable<int>(totalScore);
+    map['physical_score'] = Variable<int>(physicalScore);
+    map['cognitive_score'] = Variable<int>(cognitiveScore);
+    map['psychosocial_score'] = Variable<int>(psychosocialScore);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  MfisCheckInsCompanion toCompanion(bool nullToAbsent) {
+    return MfisCheckInsCompanion(
+      id: Value(id),
+      completedAt: Value(completedAt),
+      totalScore: Value(totalScore),
+      physicalScore: Value(physicalScore),
+      cognitiveScore: Value(cognitiveScore),
+      psychosocialScore: Value(psychosocialScore),
+      notes: Value(notes),
+    );
+  }
+
+  factory MfisCheckIn.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MfisCheckIn(
+      id: serializer.fromJson<int>(json['id']),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      totalScore: serializer.fromJson<int>(json['totalScore']),
+      physicalScore: serializer.fromJson<int>(json['physicalScore']),
+      cognitiveScore: serializer.fromJson<int>(json['cognitiveScore']),
+      psychosocialScore: serializer.fromJson<int>(json['psychosocialScore']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'totalScore': serializer.toJson<int>(totalScore),
+      'physicalScore': serializer.toJson<int>(physicalScore),
+      'cognitiveScore': serializer.toJson<int>(cognitiveScore),
+      'psychosocialScore': serializer.toJson<int>(psychosocialScore),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  MfisCheckIn copyWith({
+    int? id,
+    DateTime? completedAt,
+    int? totalScore,
+    int? physicalScore,
+    int? cognitiveScore,
+    int? psychosocialScore,
+    String? notes,
+  }) => MfisCheckIn(
+    id: id ?? this.id,
+    completedAt: completedAt ?? this.completedAt,
+    totalScore: totalScore ?? this.totalScore,
+    physicalScore: physicalScore ?? this.physicalScore,
+    cognitiveScore: cognitiveScore ?? this.cognitiveScore,
+    psychosocialScore: psychosocialScore ?? this.psychosocialScore,
+    notes: notes ?? this.notes,
+  );
+  MfisCheckIn copyWithCompanion(MfisCheckInsCompanion data) {
+    return MfisCheckIn(
+      id: data.id.present ? data.id.value : this.id,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      totalScore: data.totalScore.present
+          ? data.totalScore.value
+          : this.totalScore,
+      physicalScore: data.physicalScore.present
+          ? data.physicalScore.value
+          : this.physicalScore,
+      cognitiveScore: data.cognitiveScore.present
+          ? data.cognitiveScore.value
+          : this.cognitiveScore,
+      psychosocialScore: data.psychosocialScore.present
+          ? data.psychosocialScore.value
+          : this.psychosocialScore,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MfisCheckIn(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('physicalScore: $physicalScore, ')
+          ..write('cognitiveScore: $cognitiveScore, ')
+          ..write('psychosocialScore: $psychosocialScore, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    completedAt,
+    totalScore,
+    physicalScore,
+    cognitiveScore,
+    psychosocialScore,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MfisCheckIn &&
+          other.id == this.id &&
+          other.completedAt == this.completedAt &&
+          other.totalScore == this.totalScore &&
+          other.physicalScore == this.physicalScore &&
+          other.cognitiveScore == this.cognitiveScore &&
+          other.psychosocialScore == this.psychosocialScore &&
+          other.notes == this.notes);
+}
+
+class MfisCheckInsCompanion extends UpdateCompanion<MfisCheckIn> {
+  final Value<int> id;
+  final Value<DateTime> completedAt;
+  final Value<int> totalScore;
+  final Value<int> physicalScore;
+  final Value<int> cognitiveScore;
+  final Value<int> psychosocialScore;
+  final Value<String> notes;
+  const MfisCheckInsCompanion({
+    this.id = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.physicalScore = const Value.absent(),
+    this.cognitiveScore = const Value.absent(),
+    this.psychosocialScore = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  MfisCheckInsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime completedAt,
+    required int totalScore,
+    required int physicalScore,
+    required int cognitiveScore,
+    required int psychosocialScore,
+    this.notes = const Value.absent(),
+  }) : completedAt = Value(completedAt),
+       totalScore = Value(totalScore),
+       physicalScore = Value(physicalScore),
+       cognitiveScore = Value(cognitiveScore),
+       psychosocialScore = Value(psychosocialScore);
+  static Insertable<MfisCheckIn> custom({
+    Expression<int>? id,
+    Expression<DateTime>? completedAt,
+    Expression<int>? totalScore,
+    Expression<int>? physicalScore,
+    Expression<int>? cognitiveScore,
+    Expression<int>? psychosocialScore,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (totalScore != null) 'total_score': totalScore,
+      if (physicalScore != null) 'physical_score': physicalScore,
+      if (cognitiveScore != null) 'cognitive_score': cognitiveScore,
+      if (psychosocialScore != null) 'psychosocial_score': psychosocialScore,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  MfisCheckInsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? completedAt,
+    Value<int>? totalScore,
+    Value<int>? physicalScore,
+    Value<int>? cognitiveScore,
+    Value<int>? psychosocialScore,
+    Value<String>? notes,
+  }) {
+    return MfisCheckInsCompanion(
+      id: id ?? this.id,
+      completedAt: completedAt ?? this.completedAt,
+      totalScore: totalScore ?? this.totalScore,
+      physicalScore: physicalScore ?? this.physicalScore,
+      cognitiveScore: cognitiveScore ?? this.cognitiveScore,
+      psychosocialScore: psychosocialScore ?? this.psychosocialScore,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (totalScore.present) {
+      map['total_score'] = Variable<int>(totalScore.value);
+    }
+    if (physicalScore.present) {
+      map['physical_score'] = Variable<int>(physicalScore.value);
+    }
+    if (cognitiveScore.present) {
+      map['cognitive_score'] = Variable<int>(cognitiveScore.value);
+    }
+    if (psychosocialScore.present) {
+      map['psychosocial_score'] = Variable<int>(psychosocialScore.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MfisCheckInsCompanion(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('physicalScore: $physicalScore, ')
+          ..write('cognitiveScore: $cognitiveScore, ')
+          ..write('psychosocialScore: $psychosocialScore, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyMissionsTable extends DailyMissions
+    with TableInfo<$DailyMissionsTable, DailyMission> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyMissionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _slotIndexMeta = const VerificationMeta(
+    'slotIndex',
+  );
+  @override
+  late final GeneratedColumn<int> slotIndex = GeneratedColumn<int>(
+    'slot_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _missionIdMeta = const VerificationMeta(
+    'missionId',
+  );
+  @override
+  late final GeneratedColumn<String> missionId = GeneratedColumn<String>(
+    'mission_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customTitleMeta = const VerificationMeta(
+    'customTitle',
+  );
+  @override
+  late final GeneratedColumn<String> customTitle = GeneratedColumn<String>(
+    'custom_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _customBenefitMeta = const VerificationMeta(
+    'customBenefit',
+  );
+  @override
+  late final GeneratedColumn<String> customBenefit = GeneratedColumn<String>(
+    'custom_benefit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isCompletedMeta = const VerificationMeta(
+    'isCompleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isCompleted = GeneratedColumn<bool>(
+    'is_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dateKey,
+    slotIndex,
+    missionId,
+    customTitle,
+    customBenefit,
+    isCompleted,
+    completedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_missions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyMission> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('slot_index')) {
+      context.handle(
+        _slotIndexMeta,
+        slotIndex.isAcceptableOrUnknown(data['slot_index']!, _slotIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotIndexMeta);
+    }
+    if (data.containsKey('mission_id')) {
+      context.handle(
+        _missionIdMeta,
+        missionId.isAcceptableOrUnknown(data['mission_id']!, _missionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_missionIdMeta);
+    }
+    if (data.containsKey('custom_title')) {
+      context.handle(
+        _customTitleMeta,
+        customTitle.isAcceptableOrUnknown(
+          data['custom_title']!,
+          _customTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('custom_benefit')) {
+      context.handle(
+        _customBenefitMeta,
+        customBenefit.isAcceptableOrUnknown(
+          data['custom_benefit']!,
+          _customBenefitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_completed')) {
+      context.handle(
+        _isCompletedMeta,
+        isCompleted.isAcceptableOrUnknown(
+          data['is_completed']!,
+          _isCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DailyMission map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyMission(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      slotIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot_index'],
+      )!,
+      missionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mission_id'],
+      )!,
+      customTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_title'],
+      ),
+      customBenefit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_benefit'],
+      ),
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_completed'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
+    );
+  }
+
+  @override
+  $DailyMissionsTable createAlias(String alias) {
+    return $DailyMissionsTable(attachedDatabase, alias);
+  }
+}
+
+class DailyMission extends DataClass implements Insertable<DailyMission> {
+  final int id;
+  final String dateKey;
+  final int slotIndex;
+  final String missionId;
+  final String? customTitle;
+  final String? customBenefit;
+  final bool isCompleted;
+  final DateTime? completedAt;
+  const DailyMission({
+    required this.id,
+    required this.dateKey,
+    required this.slotIndex,
+    required this.missionId,
+    this.customTitle,
+    this.customBenefit,
+    required this.isCompleted,
+    this.completedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date_key'] = Variable<String>(dateKey);
+    map['slot_index'] = Variable<int>(slotIndex);
+    map['mission_id'] = Variable<String>(missionId);
+    if (!nullToAbsent || customTitle != null) {
+      map['custom_title'] = Variable<String>(customTitle);
+    }
+    if (!nullToAbsent || customBenefit != null) {
+      map['custom_benefit'] = Variable<String>(customBenefit);
+    }
+    map['is_completed'] = Variable<bool>(isCompleted);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    return map;
+  }
+
+  DailyMissionsCompanion toCompanion(bool nullToAbsent) {
+    return DailyMissionsCompanion(
+      id: Value(id),
+      dateKey: Value(dateKey),
+      slotIndex: Value(slotIndex),
+      missionId: Value(missionId),
+      customTitle: customTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customTitle),
+      customBenefit: customBenefit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customBenefit),
+      isCompleted: Value(isCompleted),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+    );
+  }
+
+  factory DailyMission.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyMission(
+      id: serializer.fromJson<int>(json['id']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      slotIndex: serializer.fromJson<int>(json['slotIndex']),
+      missionId: serializer.fromJson<String>(json['missionId']),
+      customTitle: serializer.fromJson<String?>(json['customTitle']),
+      customBenefit: serializer.fromJson<String?>(json['customBenefit']),
+      isCompleted: serializer.fromJson<bool>(json['isCompleted']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'slotIndex': serializer.toJson<int>(slotIndex),
+      'missionId': serializer.toJson<String>(missionId),
+      'customTitle': serializer.toJson<String?>(customTitle),
+      'customBenefit': serializer.toJson<String?>(customBenefit),
+      'isCompleted': serializer.toJson<bool>(isCompleted),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+    };
+  }
+
+  DailyMission copyWith({
+    int? id,
+    String? dateKey,
+    int? slotIndex,
+    String? missionId,
+    Value<String?> customTitle = const Value.absent(),
+    Value<String?> customBenefit = const Value.absent(),
+    bool? isCompleted,
+    Value<DateTime?> completedAt = const Value.absent(),
+  }) => DailyMission(
+    id: id ?? this.id,
+    dateKey: dateKey ?? this.dateKey,
+    slotIndex: slotIndex ?? this.slotIndex,
+    missionId: missionId ?? this.missionId,
+    customTitle: customTitle.present ? customTitle.value : this.customTitle,
+    customBenefit: customBenefit.present
+        ? customBenefit.value
+        : this.customBenefit,
+    isCompleted: isCompleted ?? this.isCompleted,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+  );
+  DailyMission copyWithCompanion(DailyMissionsCompanion data) {
+    return DailyMission(
+      id: data.id.present ? data.id.value : this.id,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      slotIndex: data.slotIndex.present ? data.slotIndex.value : this.slotIndex,
+      missionId: data.missionId.present ? data.missionId.value : this.missionId,
+      customTitle: data.customTitle.present
+          ? data.customTitle.value
+          : this.customTitle,
+      customBenefit: data.customBenefit.present
+          ? data.customBenefit.value
+          : this.customBenefit,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyMission(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('slotIndex: $slotIndex, ')
+          ..write('missionId: $missionId, ')
+          ..write('customTitle: $customTitle, ')
+          ..write('customBenefit: $customBenefit, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('completedAt: $completedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dateKey,
+    slotIndex,
+    missionId,
+    customTitle,
+    customBenefit,
+    isCompleted,
+    completedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyMission &&
+          other.id == this.id &&
+          other.dateKey == this.dateKey &&
+          other.slotIndex == this.slotIndex &&
+          other.missionId == this.missionId &&
+          other.customTitle == this.customTitle &&
+          other.customBenefit == this.customBenefit &&
+          other.isCompleted == this.isCompleted &&
+          other.completedAt == this.completedAt);
+}
+
+class DailyMissionsCompanion extends UpdateCompanion<DailyMission> {
+  final Value<int> id;
+  final Value<String> dateKey;
+  final Value<int> slotIndex;
+  final Value<String> missionId;
+  final Value<String?> customTitle;
+  final Value<String?> customBenefit;
+  final Value<bool> isCompleted;
+  final Value<DateTime?> completedAt;
+  const DailyMissionsCompanion({
+    this.id = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.slotIndex = const Value.absent(),
+    this.missionId = const Value.absent(),
+    this.customTitle = const Value.absent(),
+    this.customBenefit = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.completedAt = const Value.absent(),
+  });
+  DailyMissionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String dateKey,
+    required int slotIndex,
+    required String missionId,
+    this.customTitle = const Value.absent(),
+    this.customBenefit = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.completedAt = const Value.absent(),
+  }) : dateKey = Value(dateKey),
+       slotIndex = Value(slotIndex),
+       missionId = Value(missionId);
+  static Insertable<DailyMission> custom({
+    Expression<int>? id,
+    Expression<String>? dateKey,
+    Expression<int>? slotIndex,
+    Expression<String>? missionId,
+    Expression<String>? customTitle,
+    Expression<String>? customBenefit,
+    Expression<bool>? isCompleted,
+    Expression<DateTime>? completedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dateKey != null) 'date_key': dateKey,
+      if (slotIndex != null) 'slot_index': slotIndex,
+      if (missionId != null) 'mission_id': missionId,
+      if (customTitle != null) 'custom_title': customTitle,
+      if (customBenefit != null) 'custom_benefit': customBenefit,
+      if (isCompleted != null) 'is_completed': isCompleted,
+      if (completedAt != null) 'completed_at': completedAt,
+    });
+  }
+
+  DailyMissionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dateKey,
+    Value<int>? slotIndex,
+    Value<String>? missionId,
+    Value<String?>? customTitle,
+    Value<String?>? customBenefit,
+    Value<bool>? isCompleted,
+    Value<DateTime?>? completedAt,
+  }) {
+    return DailyMissionsCompanion(
+      id: id ?? this.id,
+      dateKey: dateKey ?? this.dateKey,
+      slotIndex: slotIndex ?? this.slotIndex,
+      missionId: missionId ?? this.missionId,
+      customTitle: customTitle ?? this.customTitle,
+      customBenefit: customBenefit ?? this.customBenefit,
+      isCompleted: isCompleted ?? this.isCompleted,
+      completedAt: completedAt ?? this.completedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (slotIndex.present) {
+      map['slot_index'] = Variable<int>(slotIndex.value);
+    }
+    if (missionId.present) {
+      map['mission_id'] = Variable<String>(missionId.value);
+    }
+    if (customTitle.present) {
+      map['custom_title'] = Variable<String>(customTitle.value);
+    }
+    if (customBenefit.present) {
+      map['custom_benefit'] = Variable<String>(customBenefit.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<bool>(isCompleted.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyMissionsCompanion(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('slotIndex: $slotIndex, ')
+          ..write('missionId: $missionId, ')
+          ..write('customTitle: $customTitle, ')
+          ..write('customBenefit: $customBenefit, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('completedAt: $completedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MorningCheckInsTable extends MorningCheckIns
+    with TableInfo<$MorningCheckInsTable, MorningCheckIn> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MorningCheckInsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bedtimeMinutesMeta = const VerificationMeta(
+    'bedtimeMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> bedtimeMinutes = GeneratedColumn<int>(
+    'bedtime_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wakeTimeMinutesMeta = const VerificationMeta(
+    'wakeTimeMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> wakeTimeMinutes = GeneratedColumn<int>(
+    'wake_time_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sleepOnsetMinutesMeta = const VerificationMeta(
+    'sleepOnsetMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> sleepOnsetMinutes = GeneratedColumn<int>(
+    'sleep_onset_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(15),
+  );
+  static const VerificationMeta _awakeningsCountMeta = const VerificationMeta(
+    'awakeningsCount',
+  );
+  @override
+  late final GeneratedColumn<int> awakeningsCount = GeneratedColumn<int>(
+    'awakenings_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _wasoMinutesMeta = const VerificationMeta(
+    'wasoMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> wasoMinutes = GeneratedColumn<int>(
+    'waso_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sleepQualityMeta = const VerificationMeta(
+    'sleepQuality',
+  );
+  @override
+  late final GeneratedColumn<int> sleepQuality = GeneratedColumn<int>(
+    'sleep_quality',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _refreshedScoreMeta = const VerificationMeta(
+    'refreshedScore',
+  );
+  @override
+  late final GeneratedColumn<int> refreshedScore = GeneratedColumn<int>(
+    'refreshed_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _energyLevelMeta = const VerificationMeta(
+    'energyLevel',
+  );
+  @override
+  late final GeneratedColumn<int> energyLevel = GeneratedColumn<int>(
+    'energy_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readinessLevelMeta = const VerificationMeta(
+    'readinessLevel',
+  );
+  @override
+  late final GeneratedColumn<int> readinessLevel = GeneratedColumn<int>(
+    'readiness_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _disruptorsJsonMeta = const VerificationMeta(
+    'disruptorsJson',
+  );
+  @override
+  late final GeneratedColumn<String> disruptorsJson = GeneratedColumn<String>(
+    'disruptors_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _todosJsonMeta = const VerificationMeta(
+    'todosJson',
+  );
+  @override
+  late final GeneratedColumn<String> todosJson = GeneratedColumn<String>(
+    'todos_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dateKey,
+    createdAt,
+    bedtimeMinutes,
+    wakeTimeMinutes,
+    sleepOnsetMinutes,
+    awakeningsCount,
+    wasoMinutes,
+    sleepQuality,
+    refreshedScore,
+    energyLevel,
+    readinessLevel,
+    disruptorsJson,
+    todosJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'morning_check_ins';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MorningCheckIn> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('bedtime_minutes')) {
+      context.handle(
+        _bedtimeMinutesMeta,
+        bedtimeMinutes.isAcceptableOrUnknown(
+          data['bedtime_minutes']!,
+          _bedtimeMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_bedtimeMinutesMeta);
+    }
+    if (data.containsKey('wake_time_minutes')) {
+      context.handle(
+        _wakeTimeMinutesMeta,
+        wakeTimeMinutes.isAcceptableOrUnknown(
+          data['wake_time_minutes']!,
+          _wakeTimeMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_wakeTimeMinutesMeta);
+    }
+    if (data.containsKey('sleep_onset_minutes')) {
+      context.handle(
+        _sleepOnsetMinutesMeta,
+        sleepOnsetMinutes.isAcceptableOrUnknown(
+          data['sleep_onset_minutes']!,
+          _sleepOnsetMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('awakenings_count')) {
+      context.handle(
+        _awakeningsCountMeta,
+        awakeningsCount.isAcceptableOrUnknown(
+          data['awakenings_count']!,
+          _awakeningsCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('waso_minutes')) {
+      context.handle(
+        _wasoMinutesMeta,
+        wasoMinutes.isAcceptableOrUnknown(
+          data['waso_minutes']!,
+          _wasoMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sleep_quality')) {
+      context.handle(
+        _sleepQualityMeta,
+        sleepQuality.isAcceptableOrUnknown(
+          data['sleep_quality']!,
+          _sleepQualityMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sleepQualityMeta);
+    }
+    if (data.containsKey('refreshed_score')) {
+      context.handle(
+        _refreshedScoreMeta,
+        refreshedScore.isAcceptableOrUnknown(
+          data['refreshed_score']!,
+          _refreshedScoreMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_refreshedScoreMeta);
+    }
+    if (data.containsKey('energy_level')) {
+      context.handle(
+        _energyLevelMeta,
+        energyLevel.isAcceptableOrUnknown(
+          data['energy_level']!,
+          _energyLevelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_energyLevelMeta);
+    }
+    if (data.containsKey('readiness_level')) {
+      context.handle(
+        _readinessLevelMeta,
+        readinessLevel.isAcceptableOrUnknown(
+          data['readiness_level']!,
+          _readinessLevelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_readinessLevelMeta);
+    }
+    if (data.containsKey('disruptors_json')) {
+      context.handle(
+        _disruptorsJsonMeta,
+        disruptorsJson.isAcceptableOrUnknown(
+          data['disruptors_json']!,
+          _disruptorsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('todos_json')) {
+      context.handle(
+        _todosJsonMeta,
+        todosJson.isAcceptableOrUnknown(data['todos_json']!, _todosJsonMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MorningCheckIn map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MorningCheckIn(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      bedtimeMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bedtime_minutes'],
+      )!,
+      wakeTimeMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wake_time_minutes'],
+      )!,
+      sleepOnsetMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sleep_onset_minutes'],
+      )!,
+      awakeningsCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}awakenings_count'],
+      )!,
+      wasoMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}waso_minutes'],
+      )!,
+      sleepQuality: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sleep_quality'],
+      )!,
+      refreshedScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}refreshed_score'],
+      )!,
+      energyLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}energy_level'],
+      )!,
+      readinessLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}readiness_level'],
+      )!,
+      disruptorsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}disruptors_json'],
+      )!,
+      todosJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}todos_json'],
+      )!,
+    );
+  }
+
+  @override
+  $MorningCheckInsTable createAlias(String alias) {
+    return $MorningCheckInsTable(attachedDatabase, alias);
+  }
+}
+
+class MorningCheckIn extends DataClass implements Insertable<MorningCheckIn> {
+  final int id;
+  final String dateKey;
+  final DateTime createdAt;
+  final int bedtimeMinutes;
+  final int wakeTimeMinutes;
+  final int sleepOnsetMinutes;
+  final int awakeningsCount;
+  final int wasoMinutes;
+  final int sleepQuality;
+  final int refreshedScore;
+  final int energyLevel;
+  final int readinessLevel;
+  final String disruptorsJson;
+  final String todosJson;
+  const MorningCheckIn({
+    required this.id,
+    required this.dateKey,
+    required this.createdAt,
+    required this.bedtimeMinutes,
+    required this.wakeTimeMinutes,
+    required this.sleepOnsetMinutes,
+    required this.awakeningsCount,
+    required this.wasoMinutes,
+    required this.sleepQuality,
+    required this.refreshedScore,
+    required this.energyLevel,
+    required this.readinessLevel,
+    required this.disruptorsJson,
+    required this.todosJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date_key'] = Variable<String>(dateKey);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['bedtime_minutes'] = Variable<int>(bedtimeMinutes);
+    map['wake_time_minutes'] = Variable<int>(wakeTimeMinutes);
+    map['sleep_onset_minutes'] = Variable<int>(sleepOnsetMinutes);
+    map['awakenings_count'] = Variable<int>(awakeningsCount);
+    map['waso_minutes'] = Variable<int>(wasoMinutes);
+    map['sleep_quality'] = Variable<int>(sleepQuality);
+    map['refreshed_score'] = Variable<int>(refreshedScore);
+    map['energy_level'] = Variable<int>(energyLevel);
+    map['readiness_level'] = Variable<int>(readinessLevel);
+    map['disruptors_json'] = Variable<String>(disruptorsJson);
+    map['todos_json'] = Variable<String>(todosJson);
+    return map;
+  }
+
+  MorningCheckInsCompanion toCompanion(bool nullToAbsent) {
+    return MorningCheckInsCompanion(
+      id: Value(id),
+      dateKey: Value(dateKey),
+      createdAt: Value(createdAt),
+      bedtimeMinutes: Value(bedtimeMinutes),
+      wakeTimeMinutes: Value(wakeTimeMinutes),
+      sleepOnsetMinutes: Value(sleepOnsetMinutes),
+      awakeningsCount: Value(awakeningsCount),
+      wasoMinutes: Value(wasoMinutes),
+      sleepQuality: Value(sleepQuality),
+      refreshedScore: Value(refreshedScore),
+      energyLevel: Value(energyLevel),
+      readinessLevel: Value(readinessLevel),
+      disruptorsJson: Value(disruptorsJson),
+      todosJson: Value(todosJson),
+    );
+  }
+
+  factory MorningCheckIn.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MorningCheckIn(
+      id: serializer.fromJson<int>(json['id']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      bedtimeMinutes: serializer.fromJson<int>(json['bedtimeMinutes']),
+      wakeTimeMinutes: serializer.fromJson<int>(json['wakeTimeMinutes']),
+      sleepOnsetMinutes: serializer.fromJson<int>(json['sleepOnsetMinutes']),
+      awakeningsCount: serializer.fromJson<int>(json['awakeningsCount']),
+      wasoMinutes: serializer.fromJson<int>(json['wasoMinutes']),
+      sleepQuality: serializer.fromJson<int>(json['sleepQuality']),
+      refreshedScore: serializer.fromJson<int>(json['refreshedScore']),
+      energyLevel: serializer.fromJson<int>(json['energyLevel']),
+      readinessLevel: serializer.fromJson<int>(json['readinessLevel']),
+      disruptorsJson: serializer.fromJson<String>(json['disruptorsJson']),
+      todosJson: serializer.fromJson<String>(json['todosJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'bedtimeMinutes': serializer.toJson<int>(bedtimeMinutes),
+      'wakeTimeMinutes': serializer.toJson<int>(wakeTimeMinutes),
+      'sleepOnsetMinutes': serializer.toJson<int>(sleepOnsetMinutes),
+      'awakeningsCount': serializer.toJson<int>(awakeningsCount),
+      'wasoMinutes': serializer.toJson<int>(wasoMinutes),
+      'sleepQuality': serializer.toJson<int>(sleepQuality),
+      'refreshedScore': serializer.toJson<int>(refreshedScore),
+      'energyLevel': serializer.toJson<int>(energyLevel),
+      'readinessLevel': serializer.toJson<int>(readinessLevel),
+      'disruptorsJson': serializer.toJson<String>(disruptorsJson),
+      'todosJson': serializer.toJson<String>(todosJson),
+    };
+  }
+
+  MorningCheckIn copyWith({
+    int? id,
+    String? dateKey,
+    DateTime? createdAt,
+    int? bedtimeMinutes,
+    int? wakeTimeMinutes,
+    int? sleepOnsetMinutes,
+    int? awakeningsCount,
+    int? wasoMinutes,
+    int? sleepQuality,
+    int? refreshedScore,
+    int? energyLevel,
+    int? readinessLevel,
+    String? disruptorsJson,
+    String? todosJson,
+  }) => MorningCheckIn(
+    id: id ?? this.id,
+    dateKey: dateKey ?? this.dateKey,
+    createdAt: createdAt ?? this.createdAt,
+    bedtimeMinutes: bedtimeMinutes ?? this.bedtimeMinutes,
+    wakeTimeMinutes: wakeTimeMinutes ?? this.wakeTimeMinutes,
+    sleepOnsetMinutes: sleepOnsetMinutes ?? this.sleepOnsetMinutes,
+    awakeningsCount: awakeningsCount ?? this.awakeningsCount,
+    wasoMinutes: wasoMinutes ?? this.wasoMinutes,
+    sleepQuality: sleepQuality ?? this.sleepQuality,
+    refreshedScore: refreshedScore ?? this.refreshedScore,
+    energyLevel: energyLevel ?? this.energyLevel,
+    readinessLevel: readinessLevel ?? this.readinessLevel,
+    disruptorsJson: disruptorsJson ?? this.disruptorsJson,
+    todosJson: todosJson ?? this.todosJson,
+  );
+  MorningCheckIn copyWithCompanion(MorningCheckInsCompanion data) {
+    return MorningCheckIn(
+      id: data.id.present ? data.id.value : this.id,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      bedtimeMinutes: data.bedtimeMinutes.present
+          ? data.bedtimeMinutes.value
+          : this.bedtimeMinutes,
+      wakeTimeMinutes: data.wakeTimeMinutes.present
+          ? data.wakeTimeMinutes.value
+          : this.wakeTimeMinutes,
+      sleepOnsetMinutes: data.sleepOnsetMinutes.present
+          ? data.sleepOnsetMinutes.value
+          : this.sleepOnsetMinutes,
+      awakeningsCount: data.awakeningsCount.present
+          ? data.awakeningsCount.value
+          : this.awakeningsCount,
+      wasoMinutes: data.wasoMinutes.present
+          ? data.wasoMinutes.value
+          : this.wasoMinutes,
+      sleepQuality: data.sleepQuality.present
+          ? data.sleepQuality.value
+          : this.sleepQuality,
+      refreshedScore: data.refreshedScore.present
+          ? data.refreshedScore.value
+          : this.refreshedScore,
+      energyLevel: data.energyLevel.present
+          ? data.energyLevel.value
+          : this.energyLevel,
+      readinessLevel: data.readinessLevel.present
+          ? data.readinessLevel.value
+          : this.readinessLevel,
+      disruptorsJson: data.disruptorsJson.present
+          ? data.disruptorsJson.value
+          : this.disruptorsJson,
+      todosJson: data.todosJson.present ? data.todosJson.value : this.todosJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MorningCheckIn(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('bedtimeMinutes: $bedtimeMinutes, ')
+          ..write('wakeTimeMinutes: $wakeTimeMinutes, ')
+          ..write('sleepOnsetMinutes: $sleepOnsetMinutes, ')
+          ..write('awakeningsCount: $awakeningsCount, ')
+          ..write('wasoMinutes: $wasoMinutes, ')
+          ..write('sleepQuality: $sleepQuality, ')
+          ..write('refreshedScore: $refreshedScore, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('readinessLevel: $readinessLevel, ')
+          ..write('disruptorsJson: $disruptorsJson, ')
+          ..write('todosJson: $todosJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dateKey,
+    createdAt,
+    bedtimeMinutes,
+    wakeTimeMinutes,
+    sleepOnsetMinutes,
+    awakeningsCount,
+    wasoMinutes,
+    sleepQuality,
+    refreshedScore,
+    energyLevel,
+    readinessLevel,
+    disruptorsJson,
+    todosJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MorningCheckIn &&
+          other.id == this.id &&
+          other.dateKey == this.dateKey &&
+          other.createdAt == this.createdAt &&
+          other.bedtimeMinutes == this.bedtimeMinutes &&
+          other.wakeTimeMinutes == this.wakeTimeMinutes &&
+          other.sleepOnsetMinutes == this.sleepOnsetMinutes &&
+          other.awakeningsCount == this.awakeningsCount &&
+          other.wasoMinutes == this.wasoMinutes &&
+          other.sleepQuality == this.sleepQuality &&
+          other.refreshedScore == this.refreshedScore &&
+          other.energyLevel == this.energyLevel &&
+          other.readinessLevel == this.readinessLevel &&
+          other.disruptorsJson == this.disruptorsJson &&
+          other.todosJson == this.todosJson);
+}
+
+class MorningCheckInsCompanion extends UpdateCompanion<MorningCheckIn> {
+  final Value<int> id;
+  final Value<String> dateKey;
+  final Value<DateTime> createdAt;
+  final Value<int> bedtimeMinutes;
+  final Value<int> wakeTimeMinutes;
+  final Value<int> sleepOnsetMinutes;
+  final Value<int> awakeningsCount;
+  final Value<int> wasoMinutes;
+  final Value<int> sleepQuality;
+  final Value<int> refreshedScore;
+  final Value<int> energyLevel;
+  final Value<int> readinessLevel;
+  final Value<String> disruptorsJson;
+  final Value<String> todosJson;
+  const MorningCheckInsCompanion({
+    this.id = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.bedtimeMinutes = const Value.absent(),
+    this.wakeTimeMinutes = const Value.absent(),
+    this.sleepOnsetMinutes = const Value.absent(),
+    this.awakeningsCount = const Value.absent(),
+    this.wasoMinutes = const Value.absent(),
+    this.sleepQuality = const Value.absent(),
+    this.refreshedScore = const Value.absent(),
+    this.energyLevel = const Value.absent(),
+    this.readinessLevel = const Value.absent(),
+    this.disruptorsJson = const Value.absent(),
+    this.todosJson = const Value.absent(),
+  });
+  MorningCheckInsCompanion.insert({
+    this.id = const Value.absent(),
+    required String dateKey,
+    required DateTime createdAt,
+    required int bedtimeMinutes,
+    required int wakeTimeMinutes,
+    this.sleepOnsetMinutes = const Value.absent(),
+    this.awakeningsCount = const Value.absent(),
+    this.wasoMinutes = const Value.absent(),
+    required int sleepQuality,
+    required int refreshedScore,
+    required int energyLevel,
+    required int readinessLevel,
+    this.disruptorsJson = const Value.absent(),
+    this.todosJson = const Value.absent(),
+  }) : dateKey = Value(dateKey),
+       createdAt = Value(createdAt),
+       bedtimeMinutes = Value(bedtimeMinutes),
+       wakeTimeMinutes = Value(wakeTimeMinutes),
+       sleepQuality = Value(sleepQuality),
+       refreshedScore = Value(refreshedScore),
+       energyLevel = Value(energyLevel),
+       readinessLevel = Value(readinessLevel);
+  static Insertable<MorningCheckIn> custom({
+    Expression<int>? id,
+    Expression<String>? dateKey,
+    Expression<DateTime>? createdAt,
+    Expression<int>? bedtimeMinutes,
+    Expression<int>? wakeTimeMinutes,
+    Expression<int>? sleepOnsetMinutes,
+    Expression<int>? awakeningsCount,
+    Expression<int>? wasoMinutes,
+    Expression<int>? sleepQuality,
+    Expression<int>? refreshedScore,
+    Expression<int>? energyLevel,
+    Expression<int>? readinessLevel,
+    Expression<String>? disruptorsJson,
+    Expression<String>? todosJson,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dateKey != null) 'date_key': dateKey,
+      if (createdAt != null) 'created_at': createdAt,
+      if (bedtimeMinutes != null) 'bedtime_minutes': bedtimeMinutes,
+      if (wakeTimeMinutes != null) 'wake_time_minutes': wakeTimeMinutes,
+      if (sleepOnsetMinutes != null) 'sleep_onset_minutes': sleepOnsetMinutes,
+      if (awakeningsCount != null) 'awakenings_count': awakeningsCount,
+      if (wasoMinutes != null) 'waso_minutes': wasoMinutes,
+      if (sleepQuality != null) 'sleep_quality': sleepQuality,
+      if (refreshedScore != null) 'refreshed_score': refreshedScore,
+      if (energyLevel != null) 'energy_level': energyLevel,
+      if (readinessLevel != null) 'readiness_level': readinessLevel,
+      if (disruptorsJson != null) 'disruptors_json': disruptorsJson,
+      if (todosJson != null) 'todos_json': todosJson,
+    });
+  }
+
+  MorningCheckInsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dateKey,
+    Value<DateTime>? createdAt,
+    Value<int>? bedtimeMinutes,
+    Value<int>? wakeTimeMinutes,
+    Value<int>? sleepOnsetMinutes,
+    Value<int>? awakeningsCount,
+    Value<int>? wasoMinutes,
+    Value<int>? sleepQuality,
+    Value<int>? refreshedScore,
+    Value<int>? energyLevel,
+    Value<int>? readinessLevel,
+    Value<String>? disruptorsJson,
+    Value<String>? todosJson,
+  }) {
+    return MorningCheckInsCompanion(
+      id: id ?? this.id,
+      dateKey: dateKey ?? this.dateKey,
+      createdAt: createdAt ?? this.createdAt,
+      bedtimeMinutes: bedtimeMinutes ?? this.bedtimeMinutes,
+      wakeTimeMinutes: wakeTimeMinutes ?? this.wakeTimeMinutes,
+      sleepOnsetMinutes: sleepOnsetMinutes ?? this.sleepOnsetMinutes,
+      awakeningsCount: awakeningsCount ?? this.awakeningsCount,
+      wasoMinutes: wasoMinutes ?? this.wasoMinutes,
+      sleepQuality: sleepQuality ?? this.sleepQuality,
+      refreshedScore: refreshedScore ?? this.refreshedScore,
+      energyLevel: energyLevel ?? this.energyLevel,
+      readinessLevel: readinessLevel ?? this.readinessLevel,
+      disruptorsJson: disruptorsJson ?? this.disruptorsJson,
+      todosJson: todosJson ?? this.todosJson,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (bedtimeMinutes.present) {
+      map['bedtime_minutes'] = Variable<int>(bedtimeMinutes.value);
+    }
+    if (wakeTimeMinutes.present) {
+      map['wake_time_minutes'] = Variable<int>(wakeTimeMinutes.value);
+    }
+    if (sleepOnsetMinutes.present) {
+      map['sleep_onset_minutes'] = Variable<int>(sleepOnsetMinutes.value);
+    }
+    if (awakeningsCount.present) {
+      map['awakenings_count'] = Variable<int>(awakeningsCount.value);
+    }
+    if (wasoMinutes.present) {
+      map['waso_minutes'] = Variable<int>(wasoMinutes.value);
+    }
+    if (sleepQuality.present) {
+      map['sleep_quality'] = Variable<int>(sleepQuality.value);
+    }
+    if (refreshedScore.present) {
+      map['refreshed_score'] = Variable<int>(refreshedScore.value);
+    }
+    if (energyLevel.present) {
+      map['energy_level'] = Variable<int>(energyLevel.value);
+    }
+    if (readinessLevel.present) {
+      map['readiness_level'] = Variable<int>(readinessLevel.value);
+    }
+    if (disruptorsJson.present) {
+      map['disruptors_json'] = Variable<String>(disruptorsJson.value);
+    }
+    if (todosJson.present) {
+      map['todos_json'] = Variable<String>(todosJson.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MorningCheckInsCompanion(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('bedtimeMinutes: $bedtimeMinutes, ')
+          ..write('wakeTimeMinutes: $wakeTimeMinutes, ')
+          ..write('sleepOnsetMinutes: $sleepOnsetMinutes, ')
+          ..write('awakeningsCount: $awakeningsCount, ')
+          ..write('wasoMinutes: $wasoMinutes, ')
+          ..write('sleepQuality: $sleepQuality, ')
+          ..write('refreshedScore: $refreshedScore, ')
+          ..write('energyLevel: $energyLevel, ')
+          ..write('readinessLevel: $readinessLevel, ')
+          ..write('disruptorsJson: $disruptorsJson, ')
+          ..write('todosJson: $todosJson')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6470,6 +10031,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $PersonalResourcesTable(this);
   late final $ExerciseLogsTable exerciseLogs = $ExerciseLogsTable(this);
   late final $CognitiveTestsTable cognitiveTests = $CognitiveTestsTable(this);
+  late final $CompanionProfilesTable companionProfiles =
+      $CompanionProfilesTable(this);
+  late final $PacingTasksTable pacingTasks = $PacingTasksTable(this);
+  late final $MfisCheckInsTable mfisCheckIns = $MfisCheckInsTable(this);
+  late final $DailyMissionsTable dailyMissions = $DailyMissionsTable(this);
+  late final $MorningCheckInsTable morningCheckIns = $MorningCheckInsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6488,6 +10057,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     personalResources,
     exerciseLogs,
     cognitiveTests,
+    companionProfiles,
+    pacingTasks,
+    mfisCheckIns,
+    dailyMissions,
+    morningCheckIns,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7899,6 +11473,8 @@ typedef $$SymptomCheckInsTableCreateCompanionBuilder =
       Value<int> mobility,
       Value<int> mood,
       Value<String> triggersJson,
+      Value<String> helpersJson,
+      Value<String> barriersJson,
       Value<String> notes,
     });
 typedef $$SymptomCheckInsTableUpdateCompanionBuilder =
@@ -7911,6 +11487,8 @@ typedef $$SymptomCheckInsTableUpdateCompanionBuilder =
       Value<int> mobility,
       Value<int> mood,
       Value<String> triggersJson,
+      Value<String> helpersJson,
+      Value<String> barriersJson,
       Value<String> notes,
     });
 
@@ -7960,6 +11538,16 @@ class $$SymptomCheckInsTableFilterComposer
 
   ColumnFilters<String> get triggersJson => $composableBuilder(
     column: $table.triggersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get helpersJson => $composableBuilder(
+    column: $table.helpersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get barriersJson => $composableBuilder(
+    column: $table.barriersJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8018,6 +11606,16 @@ class $$SymptomCheckInsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get helpersJson => $composableBuilder(
+    column: $table.helpersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get barriersJson => $composableBuilder(
+    column: $table.barriersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
@@ -8058,6 +11656,16 @@ class $$SymptomCheckInsTableAnnotationComposer
 
   GeneratedColumn<String> get triggersJson => $composableBuilder(
     column: $table.triggersJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get helpersJson => $composableBuilder(
+    column: $table.helpersJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get barriersJson => $composableBuilder(
+    column: $table.barriersJson,
     builder: (column) => column,
   );
 
@@ -8110,6 +11718,8 @@ class $$SymptomCheckInsTableTableManager
                 Value<int> mobility = const Value.absent(),
                 Value<int> mood = const Value.absent(),
                 Value<String> triggersJson = const Value.absent(),
+                Value<String> helpersJson = const Value.absent(),
+                Value<String> barriersJson = const Value.absent(),
                 Value<String> notes = const Value.absent(),
               }) => SymptomCheckInsCompanion(
                 id: id,
@@ -8120,6 +11730,8 @@ class $$SymptomCheckInsTableTableManager
                 mobility: mobility,
                 mood: mood,
                 triggersJson: triggersJson,
+                helpersJson: helpersJson,
+                barriersJson: barriersJson,
                 notes: notes,
               ),
           createCompanionCallback:
@@ -8132,6 +11744,8 @@ class $$SymptomCheckInsTableTableManager
                 Value<int> mobility = const Value.absent(),
                 Value<int> mood = const Value.absent(),
                 Value<String> triggersJson = const Value.absent(),
+                Value<String> helpersJson = const Value.absent(),
+                Value<String> barriersJson = const Value.absent(),
                 Value<String> notes = const Value.absent(),
               }) => SymptomCheckInsCompanion.insert(
                 id: id,
@@ -8142,6 +11756,8 @@ class $$SymptomCheckInsTableTableManager
                 mobility: mobility,
                 mood: mood,
                 triggersJson: triggersJson,
+                helpersJson: helpersJson,
+                barriersJson: barriersJson,
                 notes: notes,
               ),
           withReferenceMapper: (p0) => p0
@@ -10052,6 +13668,1673 @@ typedef $$CognitiveTestsTableProcessedTableManager =
       CognitiveTest,
       PrefetchHooks Function()
     >;
+typedef $$CompanionProfilesTableCreateCompanionBuilder =
+    CompanionProfilesCompanion Function({
+      Value<int> id,
+      Value<String> petName,
+      Value<String> petSpecies,
+      Value<String> petColor,
+      Value<String> petHat,
+      Value<String> petGlasses,
+      Value<String> petAccessory,
+      Value<String> petBackdrop,
+      Value<int> xp,
+      Value<int> treats,
+      Value<int> happiness,
+      Value<int> calmEnergy,
+      Value<int> flareShields,
+      Value<bool> flareCareActive,
+      Value<int> dailyPetXpEarned,
+      Value<String> lastPetXpDate,
+      Value<int> weeklyMissionRerollsUsed,
+      Value<String> lastMissionRerollWeek,
+      Value<DateTime?> lastInteractedAt,
+    });
+typedef $$CompanionProfilesTableUpdateCompanionBuilder =
+    CompanionProfilesCompanion Function({
+      Value<int> id,
+      Value<String> petName,
+      Value<String> petSpecies,
+      Value<String> petColor,
+      Value<String> petHat,
+      Value<String> petGlasses,
+      Value<String> petAccessory,
+      Value<String> petBackdrop,
+      Value<int> xp,
+      Value<int> treats,
+      Value<int> happiness,
+      Value<int> calmEnergy,
+      Value<int> flareShields,
+      Value<bool> flareCareActive,
+      Value<int> dailyPetXpEarned,
+      Value<String> lastPetXpDate,
+      Value<int> weeklyMissionRerollsUsed,
+      Value<String> lastMissionRerollWeek,
+      Value<DateTime?> lastInteractedAt,
+    });
+
+class $$CompanionProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $CompanionProfilesTable> {
+  $$CompanionProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petName => $composableBuilder(
+    column: $table.petName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petSpecies => $composableBuilder(
+    column: $table.petSpecies,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petColor => $composableBuilder(
+    column: $table.petColor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petHat => $composableBuilder(
+    column: $table.petHat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petGlasses => $composableBuilder(
+    column: $table.petGlasses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petAccessory => $composableBuilder(
+    column: $table.petAccessory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get petBackdrop => $composableBuilder(
+    column: $table.petBackdrop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get xp => $composableBuilder(
+    column: $table.xp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get treats => $composableBuilder(
+    column: $table.treats,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get happiness => $composableBuilder(
+    column: $table.happiness,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get calmEnergy => $composableBuilder(
+    column: $table.calmEnergy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get flareShields => $composableBuilder(
+    column: $table.flareShields,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get flareCareActive => $composableBuilder(
+    column: $table.flareCareActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailyPetXpEarned => $composableBuilder(
+    column: $table.dailyPetXpEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastPetXpDate => $composableBuilder(
+    column: $table.lastPetXpDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get weeklyMissionRerollsUsed => $composableBuilder(
+    column: $table.weeklyMissionRerollsUsed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastMissionRerollWeek => $composableBuilder(
+    column: $table.lastMissionRerollWeek,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastInteractedAt => $composableBuilder(
+    column: $table.lastInteractedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CompanionProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CompanionProfilesTable> {
+  $$CompanionProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petName => $composableBuilder(
+    column: $table.petName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petSpecies => $composableBuilder(
+    column: $table.petSpecies,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petColor => $composableBuilder(
+    column: $table.petColor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petHat => $composableBuilder(
+    column: $table.petHat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petGlasses => $composableBuilder(
+    column: $table.petGlasses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petAccessory => $composableBuilder(
+    column: $table.petAccessory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get petBackdrop => $composableBuilder(
+    column: $table.petBackdrop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get xp => $composableBuilder(
+    column: $table.xp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get treats => $composableBuilder(
+    column: $table.treats,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get happiness => $composableBuilder(
+    column: $table.happiness,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get calmEnergy => $composableBuilder(
+    column: $table.calmEnergy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get flareShields => $composableBuilder(
+    column: $table.flareShields,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get flareCareActive => $composableBuilder(
+    column: $table.flareCareActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dailyPetXpEarned => $composableBuilder(
+    column: $table.dailyPetXpEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastPetXpDate => $composableBuilder(
+    column: $table.lastPetXpDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get weeklyMissionRerollsUsed => $composableBuilder(
+    column: $table.weeklyMissionRerollsUsed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastMissionRerollWeek => $composableBuilder(
+    column: $table.lastMissionRerollWeek,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastInteractedAt => $composableBuilder(
+    column: $table.lastInteractedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CompanionProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CompanionProfilesTable> {
+  $$CompanionProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get petName =>
+      $composableBuilder(column: $table.petName, builder: (column) => column);
+
+  GeneratedColumn<String> get petSpecies => $composableBuilder(
+    column: $table.petSpecies,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petColor =>
+      $composableBuilder(column: $table.petColor, builder: (column) => column);
+
+  GeneratedColumn<String> get petHat =>
+      $composableBuilder(column: $table.petHat, builder: (column) => column);
+
+  GeneratedColumn<String> get petGlasses => $composableBuilder(
+    column: $table.petGlasses,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petAccessory => $composableBuilder(
+    column: $table.petAccessory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get petBackdrop => $composableBuilder(
+    column: $table.petBackdrop,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get xp =>
+      $composableBuilder(column: $table.xp, builder: (column) => column);
+
+  GeneratedColumn<int> get treats =>
+      $composableBuilder(column: $table.treats, builder: (column) => column);
+
+  GeneratedColumn<int> get happiness =>
+      $composableBuilder(column: $table.happiness, builder: (column) => column);
+
+  GeneratedColumn<int> get calmEnergy => $composableBuilder(
+    column: $table.calmEnergy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get flareShields => $composableBuilder(
+    column: $table.flareShields,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get flareCareActive => $composableBuilder(
+    column: $table.flareCareActive,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dailyPetXpEarned => $composableBuilder(
+    column: $table.dailyPetXpEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastPetXpDate => $composableBuilder(
+    column: $table.lastPetXpDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get weeklyMissionRerollsUsed => $composableBuilder(
+    column: $table.weeklyMissionRerollsUsed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastMissionRerollWeek => $composableBuilder(
+    column: $table.lastMissionRerollWeek,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get lastInteractedAt => $composableBuilder(
+    column: $table.lastInteractedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CompanionProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CompanionProfilesTable,
+          CompanionProfile,
+          $$CompanionProfilesTableFilterComposer,
+          $$CompanionProfilesTableOrderingComposer,
+          $$CompanionProfilesTableAnnotationComposer,
+          $$CompanionProfilesTableCreateCompanionBuilder,
+          $$CompanionProfilesTableUpdateCompanionBuilder,
+          (
+            CompanionProfile,
+            BaseReferences<
+              _$AppDatabase,
+              $CompanionProfilesTable,
+              CompanionProfile
+            >,
+          ),
+          CompanionProfile,
+          PrefetchHooks Function()
+        > {
+  $$CompanionProfilesTableTableManager(
+    _$AppDatabase db,
+    $CompanionProfilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CompanionProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CompanionProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CompanionProfilesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> petName = const Value.absent(),
+                Value<String> petSpecies = const Value.absent(),
+                Value<String> petColor = const Value.absent(),
+                Value<String> petHat = const Value.absent(),
+                Value<String> petGlasses = const Value.absent(),
+                Value<String> petAccessory = const Value.absent(),
+                Value<String> petBackdrop = const Value.absent(),
+                Value<int> xp = const Value.absent(),
+                Value<int> treats = const Value.absent(),
+                Value<int> happiness = const Value.absent(),
+                Value<int> calmEnergy = const Value.absent(),
+                Value<int> flareShields = const Value.absent(),
+                Value<bool> flareCareActive = const Value.absent(),
+                Value<int> dailyPetXpEarned = const Value.absent(),
+                Value<String> lastPetXpDate = const Value.absent(),
+                Value<int> weeklyMissionRerollsUsed = const Value.absent(),
+                Value<String> lastMissionRerollWeek = const Value.absent(),
+                Value<DateTime?> lastInteractedAt = const Value.absent(),
+              }) => CompanionProfilesCompanion(
+                id: id,
+                petName: petName,
+                petSpecies: petSpecies,
+                petColor: petColor,
+                petHat: petHat,
+                petGlasses: petGlasses,
+                petAccessory: petAccessory,
+                petBackdrop: petBackdrop,
+                xp: xp,
+                treats: treats,
+                happiness: happiness,
+                calmEnergy: calmEnergy,
+                flareShields: flareShields,
+                flareCareActive: flareCareActive,
+                dailyPetXpEarned: dailyPetXpEarned,
+                lastPetXpDate: lastPetXpDate,
+                weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
+                lastMissionRerollWeek: lastMissionRerollWeek,
+                lastInteractedAt: lastInteractedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> petName = const Value.absent(),
+                Value<String> petSpecies = const Value.absent(),
+                Value<String> petColor = const Value.absent(),
+                Value<String> petHat = const Value.absent(),
+                Value<String> petGlasses = const Value.absent(),
+                Value<String> petAccessory = const Value.absent(),
+                Value<String> petBackdrop = const Value.absent(),
+                Value<int> xp = const Value.absent(),
+                Value<int> treats = const Value.absent(),
+                Value<int> happiness = const Value.absent(),
+                Value<int> calmEnergy = const Value.absent(),
+                Value<int> flareShields = const Value.absent(),
+                Value<bool> flareCareActive = const Value.absent(),
+                Value<int> dailyPetXpEarned = const Value.absent(),
+                Value<String> lastPetXpDate = const Value.absent(),
+                Value<int> weeklyMissionRerollsUsed = const Value.absent(),
+                Value<String> lastMissionRerollWeek = const Value.absent(),
+                Value<DateTime?> lastInteractedAt = const Value.absent(),
+              }) => CompanionProfilesCompanion.insert(
+                id: id,
+                petName: petName,
+                petSpecies: petSpecies,
+                petColor: petColor,
+                petHat: petHat,
+                petGlasses: petGlasses,
+                petAccessory: petAccessory,
+                petBackdrop: petBackdrop,
+                xp: xp,
+                treats: treats,
+                happiness: happiness,
+                calmEnergy: calmEnergy,
+                flareShields: flareShields,
+                flareCareActive: flareCareActive,
+                dailyPetXpEarned: dailyPetXpEarned,
+                lastPetXpDate: lastPetXpDate,
+                weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
+                lastMissionRerollWeek: lastMissionRerollWeek,
+                lastInteractedAt: lastInteractedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CompanionProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CompanionProfilesTable,
+      CompanionProfile,
+      $$CompanionProfilesTableFilterComposer,
+      $$CompanionProfilesTableOrderingComposer,
+      $$CompanionProfilesTableAnnotationComposer,
+      $$CompanionProfilesTableCreateCompanionBuilder,
+      $$CompanionProfilesTableUpdateCompanionBuilder,
+      (
+        CompanionProfile,
+        BaseReferences<
+          _$AppDatabase,
+          $CompanionProfilesTable,
+          CompanionProfile
+        >,
+      ),
+      CompanionProfile,
+      PrefetchHooks Function()
+    >;
+typedef $$PacingTasksTableCreateCompanionBuilder =
+    PacingTasksCompanion Function({
+      Value<int> id,
+      required DateTime date,
+      required String title,
+      Value<String> loadType,
+      Value<String> priority,
+      Value<int> estimatedSpoons,
+      Value<int?> actualSpoons,
+      Value<bool> isCompleted,
+      Value<bool> heatWarningActive,
+    });
+typedef $$PacingTasksTableUpdateCompanionBuilder =
+    PacingTasksCompanion Function({
+      Value<int> id,
+      Value<DateTime> date,
+      Value<String> title,
+      Value<String> loadType,
+      Value<String> priority,
+      Value<int> estimatedSpoons,
+      Value<int?> actualSpoons,
+      Value<bool> isCompleted,
+      Value<bool> heatWarningActive,
+    });
+
+class $$PacingTasksTableFilterComposer
+    extends Composer<_$AppDatabase, $PacingTasksTable> {
+  $$PacingTasksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get loadType => $composableBuilder(
+    column: $table.loadType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get estimatedSpoons => $composableBuilder(
+    column: $table.estimatedSpoons,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualSpoons => $composableBuilder(
+    column: $table.actualSpoons,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get heatWarningActive => $composableBuilder(
+    column: $table.heatWarningActive,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PacingTasksTableOrderingComposer
+    extends Composer<_$AppDatabase, $PacingTasksTable> {
+  $$PacingTasksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get loadType => $composableBuilder(
+    column: $table.loadType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get priority => $composableBuilder(
+    column: $table.priority,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get estimatedSpoons => $composableBuilder(
+    column: $table.estimatedSpoons,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualSpoons => $composableBuilder(
+    column: $table.actualSpoons,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get heatWarningActive => $composableBuilder(
+    column: $table.heatWarningActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PacingTasksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PacingTasksTable> {
+  $$PacingTasksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get loadType =>
+      $composableBuilder(column: $table.loadType, builder: (column) => column);
+
+  GeneratedColumn<String> get priority =>
+      $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<int> get estimatedSpoons => $composableBuilder(
+    column: $table.estimatedSpoons,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualSpoons => $composableBuilder(
+    column: $table.actualSpoons,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get heatWarningActive => $composableBuilder(
+    column: $table.heatWarningActive,
+    builder: (column) => column,
+  );
+}
+
+class $$PacingTasksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PacingTasksTable,
+          PacingTask,
+          $$PacingTasksTableFilterComposer,
+          $$PacingTasksTableOrderingComposer,
+          $$PacingTasksTableAnnotationComposer,
+          $$PacingTasksTableCreateCompanionBuilder,
+          $$PacingTasksTableUpdateCompanionBuilder,
+          (
+            PacingTask,
+            BaseReferences<_$AppDatabase, $PacingTasksTable, PacingTask>,
+          ),
+          PacingTask,
+          PrefetchHooks Function()
+        > {
+  $$PacingTasksTableTableManager(_$AppDatabase db, $PacingTasksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PacingTasksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PacingTasksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PacingTasksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> loadType = const Value.absent(),
+                Value<String> priority = const Value.absent(),
+                Value<int> estimatedSpoons = const Value.absent(),
+                Value<int?> actualSpoons = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
+                Value<bool> heatWarningActive = const Value.absent(),
+              }) => PacingTasksCompanion(
+                id: id,
+                date: date,
+                title: title,
+                loadType: loadType,
+                priority: priority,
+                estimatedSpoons: estimatedSpoons,
+                actualSpoons: actualSpoons,
+                isCompleted: isCompleted,
+                heatWarningActive: heatWarningActive,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime date,
+                required String title,
+                Value<String> loadType = const Value.absent(),
+                Value<String> priority = const Value.absent(),
+                Value<int> estimatedSpoons = const Value.absent(),
+                Value<int?> actualSpoons = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
+                Value<bool> heatWarningActive = const Value.absent(),
+              }) => PacingTasksCompanion.insert(
+                id: id,
+                date: date,
+                title: title,
+                loadType: loadType,
+                priority: priority,
+                estimatedSpoons: estimatedSpoons,
+                actualSpoons: actualSpoons,
+                isCompleted: isCompleted,
+                heatWarningActive: heatWarningActive,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PacingTasksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PacingTasksTable,
+      PacingTask,
+      $$PacingTasksTableFilterComposer,
+      $$PacingTasksTableOrderingComposer,
+      $$PacingTasksTableAnnotationComposer,
+      $$PacingTasksTableCreateCompanionBuilder,
+      $$PacingTasksTableUpdateCompanionBuilder,
+      (
+        PacingTask,
+        BaseReferences<_$AppDatabase, $PacingTasksTable, PacingTask>,
+      ),
+      PacingTask,
+      PrefetchHooks Function()
+    >;
+typedef $$MfisCheckInsTableCreateCompanionBuilder =
+    MfisCheckInsCompanion Function({
+      Value<int> id,
+      required DateTime completedAt,
+      required int totalScore,
+      required int physicalScore,
+      required int cognitiveScore,
+      required int psychosocialScore,
+      Value<String> notes,
+    });
+typedef $$MfisCheckInsTableUpdateCompanionBuilder =
+    MfisCheckInsCompanion Function({
+      Value<int> id,
+      Value<DateTime> completedAt,
+      Value<int> totalScore,
+      Value<int> physicalScore,
+      Value<int> cognitiveScore,
+      Value<int> psychosocialScore,
+      Value<String> notes,
+    });
+
+class $$MfisCheckInsTableFilterComposer
+    extends Composer<_$AppDatabase, $MfisCheckInsTable> {
+  $$MfisCheckInsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get physicalScore => $composableBuilder(
+    column: $table.physicalScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cognitiveScore => $composableBuilder(
+    column: $table.cognitiveScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get psychosocialScore => $composableBuilder(
+    column: $table.psychosocialScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MfisCheckInsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MfisCheckInsTable> {
+  $$MfisCheckInsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get physicalScore => $composableBuilder(
+    column: $table.physicalScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cognitiveScore => $composableBuilder(
+    column: $table.cognitiveScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get psychosocialScore => $composableBuilder(
+    column: $table.psychosocialScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MfisCheckInsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MfisCheckInsTable> {
+  $$MfisCheckInsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get physicalScore => $composableBuilder(
+    column: $table.physicalScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cognitiveScore => $composableBuilder(
+    column: $table.cognitiveScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get psychosocialScore => $composableBuilder(
+    column: $table.psychosocialScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$MfisCheckInsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MfisCheckInsTable,
+          MfisCheckIn,
+          $$MfisCheckInsTableFilterComposer,
+          $$MfisCheckInsTableOrderingComposer,
+          $$MfisCheckInsTableAnnotationComposer,
+          $$MfisCheckInsTableCreateCompanionBuilder,
+          $$MfisCheckInsTableUpdateCompanionBuilder,
+          (
+            MfisCheckIn,
+            BaseReferences<_$AppDatabase, $MfisCheckInsTable, MfisCheckIn>,
+          ),
+          MfisCheckIn,
+          PrefetchHooks Function()
+        > {
+  $$MfisCheckInsTableTableManager(_$AppDatabase db, $MfisCheckInsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MfisCheckInsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MfisCheckInsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MfisCheckInsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> completedAt = const Value.absent(),
+                Value<int> totalScore = const Value.absent(),
+                Value<int> physicalScore = const Value.absent(),
+                Value<int> cognitiveScore = const Value.absent(),
+                Value<int> psychosocialScore = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => MfisCheckInsCompanion(
+                id: id,
+                completedAt: completedAt,
+                totalScore: totalScore,
+                physicalScore: physicalScore,
+                cognitiveScore: cognitiveScore,
+                psychosocialScore: psychosocialScore,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime completedAt,
+                required int totalScore,
+                required int physicalScore,
+                required int cognitiveScore,
+                required int psychosocialScore,
+                Value<String> notes = const Value.absent(),
+              }) => MfisCheckInsCompanion.insert(
+                id: id,
+                completedAt: completedAt,
+                totalScore: totalScore,
+                physicalScore: physicalScore,
+                cognitiveScore: cognitiveScore,
+                psychosocialScore: psychosocialScore,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MfisCheckInsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MfisCheckInsTable,
+      MfisCheckIn,
+      $$MfisCheckInsTableFilterComposer,
+      $$MfisCheckInsTableOrderingComposer,
+      $$MfisCheckInsTableAnnotationComposer,
+      $$MfisCheckInsTableCreateCompanionBuilder,
+      $$MfisCheckInsTableUpdateCompanionBuilder,
+      (
+        MfisCheckIn,
+        BaseReferences<_$AppDatabase, $MfisCheckInsTable, MfisCheckIn>,
+      ),
+      MfisCheckIn,
+      PrefetchHooks Function()
+    >;
+typedef $$DailyMissionsTableCreateCompanionBuilder =
+    DailyMissionsCompanion Function({
+      Value<int> id,
+      required String dateKey,
+      required int slotIndex,
+      required String missionId,
+      Value<String?> customTitle,
+      Value<String?> customBenefit,
+      Value<bool> isCompleted,
+      Value<DateTime?> completedAt,
+    });
+typedef $$DailyMissionsTableUpdateCompanionBuilder =
+    DailyMissionsCompanion Function({
+      Value<int> id,
+      Value<String> dateKey,
+      Value<int> slotIndex,
+      Value<String> missionId,
+      Value<String?> customTitle,
+      Value<String?> customBenefit,
+      Value<bool> isCompleted,
+      Value<DateTime?> completedAt,
+    });
+
+class $$DailyMissionsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyMissionsTable> {
+  $$DailyMissionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get slotIndex => $composableBuilder(
+    column: $table.slotIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get missionId => $composableBuilder(
+    column: $table.missionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customTitle => $composableBuilder(
+    column: $table.customTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customBenefit => $composableBuilder(
+    column: $table.customBenefit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyMissionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyMissionsTable> {
+  $$DailyMissionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slotIndex => $composableBuilder(
+    column: $table.slotIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get missionId => $composableBuilder(
+    column: $table.missionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customTitle => $composableBuilder(
+    column: $table.customTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customBenefit => $composableBuilder(
+    column: $table.customBenefit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyMissionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyMissionsTable> {
+  $$DailyMissionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<int> get slotIndex =>
+      $composableBuilder(column: $table.slotIndex, builder: (column) => column);
+
+  GeneratedColumn<String> get missionId =>
+      $composableBuilder(column: $table.missionId, builder: (column) => column);
+
+  GeneratedColumn<String> get customTitle => $composableBuilder(
+    column: $table.customTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get customBenefit => $composableBuilder(
+    column: $table.customBenefit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$DailyMissionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyMissionsTable,
+          DailyMission,
+          $$DailyMissionsTableFilterComposer,
+          $$DailyMissionsTableOrderingComposer,
+          $$DailyMissionsTableAnnotationComposer,
+          $$DailyMissionsTableCreateCompanionBuilder,
+          $$DailyMissionsTableUpdateCompanionBuilder,
+          (
+            DailyMission,
+            BaseReferences<_$AppDatabase, $DailyMissionsTable, DailyMission>,
+          ),
+          DailyMission,
+          PrefetchHooks Function()
+        > {
+  $$DailyMissionsTableTableManager(_$AppDatabase db, $DailyMissionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyMissionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyMissionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyMissionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<int> slotIndex = const Value.absent(),
+                Value<String> missionId = const Value.absent(),
+                Value<String?> customTitle = const Value.absent(),
+                Value<String?> customBenefit = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+              }) => DailyMissionsCompanion(
+                id: id,
+                dateKey: dateKey,
+                slotIndex: slotIndex,
+                missionId: missionId,
+                customTitle: customTitle,
+                customBenefit: customBenefit,
+                isCompleted: isCompleted,
+                completedAt: completedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dateKey,
+                required int slotIndex,
+                required String missionId,
+                Value<String?> customTitle = const Value.absent(),
+                Value<String?> customBenefit = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
+                Value<DateTime?> completedAt = const Value.absent(),
+              }) => DailyMissionsCompanion.insert(
+                id: id,
+                dateKey: dateKey,
+                slotIndex: slotIndex,
+                missionId: missionId,
+                customTitle: customTitle,
+                customBenefit: customBenefit,
+                isCompleted: isCompleted,
+                completedAt: completedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyMissionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyMissionsTable,
+      DailyMission,
+      $$DailyMissionsTableFilterComposer,
+      $$DailyMissionsTableOrderingComposer,
+      $$DailyMissionsTableAnnotationComposer,
+      $$DailyMissionsTableCreateCompanionBuilder,
+      $$DailyMissionsTableUpdateCompanionBuilder,
+      (
+        DailyMission,
+        BaseReferences<_$AppDatabase, $DailyMissionsTable, DailyMission>,
+      ),
+      DailyMission,
+      PrefetchHooks Function()
+    >;
+typedef $$MorningCheckInsTableCreateCompanionBuilder =
+    MorningCheckInsCompanion Function({
+      Value<int> id,
+      required String dateKey,
+      required DateTime createdAt,
+      required int bedtimeMinutes,
+      required int wakeTimeMinutes,
+      Value<int> sleepOnsetMinutes,
+      Value<int> awakeningsCount,
+      Value<int> wasoMinutes,
+      required int sleepQuality,
+      required int refreshedScore,
+      required int energyLevel,
+      required int readinessLevel,
+      Value<String> disruptorsJson,
+      Value<String> todosJson,
+    });
+typedef $$MorningCheckInsTableUpdateCompanionBuilder =
+    MorningCheckInsCompanion Function({
+      Value<int> id,
+      Value<String> dateKey,
+      Value<DateTime> createdAt,
+      Value<int> bedtimeMinutes,
+      Value<int> wakeTimeMinutes,
+      Value<int> sleepOnsetMinutes,
+      Value<int> awakeningsCount,
+      Value<int> wasoMinutes,
+      Value<int> sleepQuality,
+      Value<int> refreshedScore,
+      Value<int> energyLevel,
+      Value<int> readinessLevel,
+      Value<String> disruptorsJson,
+      Value<String> todosJson,
+    });
+
+class $$MorningCheckInsTableFilterComposer
+    extends Composer<_$AppDatabase, $MorningCheckInsTable> {
+  $$MorningCheckInsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bedtimeMinutes => $composableBuilder(
+    column: $table.bedtimeMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wakeTimeMinutes => $composableBuilder(
+    column: $table.wakeTimeMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sleepOnsetMinutes => $composableBuilder(
+    column: $table.sleepOnsetMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get awakeningsCount => $composableBuilder(
+    column: $table.awakeningsCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wasoMinutes => $composableBuilder(
+    column: $table.wasoMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sleepQuality => $composableBuilder(
+    column: $table.sleepQuality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get refreshedScore => $composableBuilder(
+    column: $table.refreshedScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get readinessLevel => $composableBuilder(
+    column: $table.readinessLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get disruptorsJson => $composableBuilder(
+    column: $table.disruptorsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get todosJson => $composableBuilder(
+    column: $table.todosJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MorningCheckInsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MorningCheckInsTable> {
+  $$MorningCheckInsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bedtimeMinutes => $composableBuilder(
+    column: $table.bedtimeMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wakeTimeMinutes => $composableBuilder(
+    column: $table.wakeTimeMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sleepOnsetMinutes => $composableBuilder(
+    column: $table.sleepOnsetMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get awakeningsCount => $composableBuilder(
+    column: $table.awakeningsCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wasoMinutes => $composableBuilder(
+    column: $table.wasoMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sleepQuality => $composableBuilder(
+    column: $table.sleepQuality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get refreshedScore => $composableBuilder(
+    column: $table.refreshedScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get readinessLevel => $composableBuilder(
+    column: $table.readinessLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get disruptorsJson => $composableBuilder(
+    column: $table.disruptorsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get todosJson => $composableBuilder(
+    column: $table.todosJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MorningCheckInsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MorningCheckInsTable> {
+  $$MorningCheckInsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get bedtimeMinutes => $composableBuilder(
+    column: $table.bedtimeMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wakeTimeMinutes => $composableBuilder(
+    column: $table.wakeTimeMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sleepOnsetMinutes => $composableBuilder(
+    column: $table.sleepOnsetMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get awakeningsCount => $composableBuilder(
+    column: $table.awakeningsCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get wasoMinutes => $composableBuilder(
+    column: $table.wasoMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sleepQuality => $composableBuilder(
+    column: $table.sleepQuality,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get refreshedScore => $composableBuilder(
+    column: $table.refreshedScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get energyLevel => $composableBuilder(
+    column: $table.energyLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get readinessLevel => $composableBuilder(
+    column: $table.readinessLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get disruptorsJson => $composableBuilder(
+    column: $table.disruptorsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get todosJson =>
+      $composableBuilder(column: $table.todosJson, builder: (column) => column);
+}
+
+class $$MorningCheckInsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MorningCheckInsTable,
+          MorningCheckIn,
+          $$MorningCheckInsTableFilterComposer,
+          $$MorningCheckInsTableOrderingComposer,
+          $$MorningCheckInsTableAnnotationComposer,
+          $$MorningCheckInsTableCreateCompanionBuilder,
+          $$MorningCheckInsTableUpdateCompanionBuilder,
+          (
+            MorningCheckIn,
+            BaseReferences<
+              _$AppDatabase,
+              $MorningCheckInsTable,
+              MorningCheckIn
+            >,
+          ),
+          MorningCheckIn,
+          PrefetchHooks Function()
+        > {
+  $$MorningCheckInsTableTableManager(
+    _$AppDatabase db,
+    $MorningCheckInsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MorningCheckInsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MorningCheckInsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MorningCheckInsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> bedtimeMinutes = const Value.absent(),
+                Value<int> wakeTimeMinutes = const Value.absent(),
+                Value<int> sleepOnsetMinutes = const Value.absent(),
+                Value<int> awakeningsCount = const Value.absent(),
+                Value<int> wasoMinutes = const Value.absent(),
+                Value<int> sleepQuality = const Value.absent(),
+                Value<int> refreshedScore = const Value.absent(),
+                Value<int> energyLevel = const Value.absent(),
+                Value<int> readinessLevel = const Value.absent(),
+                Value<String> disruptorsJson = const Value.absent(),
+                Value<String> todosJson = const Value.absent(),
+              }) => MorningCheckInsCompanion(
+                id: id,
+                dateKey: dateKey,
+                createdAt: createdAt,
+                bedtimeMinutes: bedtimeMinutes,
+                wakeTimeMinutes: wakeTimeMinutes,
+                sleepOnsetMinutes: sleepOnsetMinutes,
+                awakeningsCount: awakeningsCount,
+                wasoMinutes: wasoMinutes,
+                sleepQuality: sleepQuality,
+                refreshedScore: refreshedScore,
+                energyLevel: energyLevel,
+                readinessLevel: readinessLevel,
+                disruptorsJson: disruptorsJson,
+                todosJson: todosJson,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dateKey,
+                required DateTime createdAt,
+                required int bedtimeMinutes,
+                required int wakeTimeMinutes,
+                Value<int> sleepOnsetMinutes = const Value.absent(),
+                Value<int> awakeningsCount = const Value.absent(),
+                Value<int> wasoMinutes = const Value.absent(),
+                required int sleepQuality,
+                required int refreshedScore,
+                required int energyLevel,
+                required int readinessLevel,
+                Value<String> disruptorsJson = const Value.absent(),
+                Value<String> todosJson = const Value.absent(),
+              }) => MorningCheckInsCompanion.insert(
+                id: id,
+                dateKey: dateKey,
+                createdAt: createdAt,
+                bedtimeMinutes: bedtimeMinutes,
+                wakeTimeMinutes: wakeTimeMinutes,
+                sleepOnsetMinutes: sleepOnsetMinutes,
+                awakeningsCount: awakeningsCount,
+                wasoMinutes: wasoMinutes,
+                sleepQuality: sleepQuality,
+                refreshedScore: refreshedScore,
+                energyLevel: energyLevel,
+                readinessLevel: readinessLevel,
+                disruptorsJson: disruptorsJson,
+                todosJson: todosJson,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MorningCheckInsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MorningCheckInsTable,
+      MorningCheckIn,
+      $$MorningCheckInsTableFilterComposer,
+      $$MorningCheckInsTableOrderingComposer,
+      $$MorningCheckInsTableAnnotationComposer,
+      $$MorningCheckInsTableCreateCompanionBuilder,
+      $$MorningCheckInsTableUpdateCompanionBuilder,
+      (
+        MorningCheckIn,
+        BaseReferences<_$AppDatabase, $MorningCheckInsTable, MorningCheckIn>,
+      ),
+      MorningCheckIn,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10082,4 +15365,14 @@ class $AppDatabaseManager {
       $$ExerciseLogsTableTableManager(_db, _db.exerciseLogs);
   $$CognitiveTestsTableTableManager get cognitiveTests =>
       $$CognitiveTestsTableTableManager(_db, _db.cognitiveTests);
+  $$CompanionProfilesTableTableManager get companionProfiles =>
+      $$CompanionProfilesTableTableManager(_db, _db.companionProfiles);
+  $$PacingTasksTableTableManager get pacingTasks =>
+      $$PacingTasksTableTableManager(_db, _db.pacingTasks);
+  $$MfisCheckInsTableTableManager get mfisCheckIns =>
+      $$MfisCheckInsTableTableManager(_db, _db.mfisCheckIns);
+  $$DailyMissionsTableTableManager get dailyMissions =>
+      $$DailyMissionsTableTableManager(_db, _db.dailyMissions);
+  $$MorningCheckInsTableTableManager get morningCheckIns =>
+      $$MorningCheckInsTableTableManager(_db, _db.morningCheckIns);
 }

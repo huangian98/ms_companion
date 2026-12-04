@@ -86,12 +86,36 @@ class HeatBanner extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Refresh Weather',
+                      onPressed: () => ref.invalidate(currentHeatProvider),
+                      icon: Icon(Icons.refresh, color: fgColor),
+                    ),
+                    IconButton(
                       tooltip: 'Heat Settings',
                       onPressed: () => _showHeatSettingsDialog(context, ref),
                       icon: Icon(Icons.tune, color: fgColor),
                     ),
                   ],
                 ),
+                if (snap.locationLabel.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Icon(Icons.location_on_outlined, size: 15, color: fgColor),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          snap.locationLabel,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: fgColor),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 Text(
                   'Feels like ${HeatWeatherSnapshot.formatTemp(snap.apparentTempC, unit)} • Humidity ${snap.humidityPercent}%',
                   style: TextStyle(color: fgColor),
@@ -142,104 +166,268 @@ class HeatBanner extends ConsumerWidget {
   Future<void> _showHeatSettingsDialog(
       BuildContext context, WidgetRef ref) async {
     final settings = await ref.read(databaseProvider).getHeatSettings();
-    double tempThresh = settings.tempThresholdC;
-    double apparentThresh = settings.apparentTempThresholdC;
-    bool useGps = settings.useGps;
-    bool alerts = settings.alertsEnabled;
-    final cityCtrl = TextEditingController(text: settings.savedCityName);
-
     if (!context.mounted) return;
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setState) => AlertDialog(
-            title: const Text('Heat Warning Settings'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Temp threshold: ${tempThresh.toStringAsFixed(0)}°C'),
-                  Slider(
-                    value: tempThresh,
-                    min: 18,
-                    max: 38,
-                    divisions: 20,
-                    onChanged: (v) => setState(() => tempThresh = v),
-                  ),
-                  Text(
-                      'Feels-like threshold: ${apparentThresh.toStringAsFixed(0)}°C'),
-                  Slider(
-                    value: apparentThresh,
-                    min: 18,
-                    max: 42,
-                    divisions: 24,
-                    onChanged: (v) => setState(() => apparentThresh = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Use GPS location'),
-                    value: useGps,
-                    onChanged: (v) => setState(() => useGps = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Send Heat Notifications'),
-                    value: alerts,
-                    onChanged: (v) => setState(() => alerts = v),
-                  ),
-                  TextField(
-                    controller: cityCtrl,
-                    decoration: const InputDecoration(labelText: 'Fallback City'),
-                  ),
-                ],
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _HeatSettingsDialog(initialSettings: settings),
+    );
+  }
+}
+
+class _HeatSettingsDialog extends ConsumerStatefulWidget {
+  const _HeatSettingsDialog({required this.initialSettings});
+
+  final HeatSetting initialSettings;
+
+  @override
+  ConsumerState<_HeatSettingsDialog> createState() =>
+      _HeatSettingsDialogState();
+}
+
+class _HeatSettingsDialogState extends ConsumerState<_HeatSettingsDialog> {
+  late double _tempThresh;
+  late double _apparentThresh;
+  late bool _useGps;
+  late bool _alerts;
+  late final TextEditingController _cityCtrl;
+
+  GeocodedCity? _selectedCity;
+  List<GeocodedCity> _searchResults = const [];
+  bool _searching = false;
+  bool _saving = false;
+  bool _gpsToggledByUser = false;
+  String? _cityError;
+
+  @override
+  void initState() {
+    super.initState();
+    _tempThresh = widget.initialSettings.tempThresholdC.clamp(18.0, 38.0);
+    _apparentThresh =
+        widget.initialSettings.apparentTempThresholdC.clamp(18.0, 42.0);
+    _useGps = widget.initialSettings.useGps;
+    _alerts = widget.initialSettings.alertsEnabled;
+    _cityCtrl = TextEditingController(text: widget.initialSettings.savedCityName);
+  }
+
+  @override
+  void dispose() {
+    _cityCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _searchCities() async {
+    final query = _cityCtrl.text.trim();
+    if (query.isEmpty || _searching) return;
+
+    setState(() {
+      _searching = true;
+      _cityError = null;
+    });
+
+    final results = await ref.read(heatServiceProvider).searchCities(query);
+    if (!mounted) return;
+
+    setState(() {
+      _searching = false;
+      _searchResults = results;
+      if (results.isEmpty) {
+        _cityError =
+            'No matching city found. Try "City, Country" (e.g. "Melbourne, Australia").';
+      } else {
+        _selectedCity = results.first;
+        _cityCtrl.text = results.first.displayName;
+        if (!_gpsToggledByUser) {
+          _useGps = false;
+        }
+      }
+    });
+  }
+
+  void _selectCandidate(GeocodedCity city) {
+    setState(() {
+      _selectedCity = city;
+      _cityCtrl.text = city.displayName;
+      _cityError = null;
+      if (!_gpsToggledByUser) {
+        _useGps = false;
+      }
+    });
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+
+    final initial = widget.initialSettings;
+    final nextCity = _cityCtrl.text.trim();
+    double lat = initial.savedLat;
+    double lon = initial.savedLon;
+    String resolvedName = initial.savedCityName;
+    bool nextUseGps = _useGps;
+
+    final cityChanged = nextCity.isNotEmpty &&
+        nextCity.toLowerCase() != initial.savedCityName.toLowerCase();
+
+    if (nextCity.isEmpty && !nextUseGps) {
+      setState(() {
+        _cityError = 'Enter a fallback city or enable GPS.';
+      });
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _cityError = null;
+    });
+
+    if (_selectedCity != null &&
+        _selectedCity!.displayName.toLowerCase() == nextCity.toLowerCase()) {
+      lat = _selectedCity!.lat;
+      lon = _selectedCity!.lon;
+      resolvedName = _selectedCity!.displayName;
+      if (cityChanged && !_gpsToggledByUser && initial.useGps) {
+        nextUseGps = false;
+      }
+    } else if (cityChanged) {
+      final geo = await ref.read(heatServiceProvider).geocodeCity(nextCity);
+      if (!mounted) return;
+      if (geo == null) {
+        setState(() {
+          _saving = false;
+          _cityError =
+              'Could not find "$nextCity". Tap Search or use "City, Country".';
+        });
+        return;
+      }
+      lat = geo.lat;
+      lon = geo.lon;
+      resolvedName = geo.name;
+      if (!_gpsToggledByUser && initial.useGps) {
+        nextUseGps = false;
+      }
+    }
+
+    await ref.read(databaseProvider).updateHeatSettings(
+          HeatSettingsCompanion(
+            tempThresholdC: Value(_tempThresh),
+            apparentTempThresholdC: Value(_apparentThresh),
+            useGps: Value(nextUseGps),
+            alertsEnabled: Value(_alerts),
+            savedCityName: Value(resolvedName),
+            savedLat: Value(lat),
+            savedLon: Value(lon),
+          ),
+        );
+    if (!mounted) return;
+
+    ref.invalidate(currentHeatProvider);
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Heat Warning Settings'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Temp threshold: ${_tempThresh.toStringAsFixed(0)}°C'),
+            Slider(
+              value: _tempThresh,
+              min: 18,
+              max: 38,
+              divisions: 20,
+              onChanged: (v) => setState(() => _tempThresh = v),
+            ),
+            Text(
+              'Feels-like threshold: ${_apparentThresh.toStringAsFixed(0)}°C',
+            ),
+            Slider(
+              value: _apparentThresh,
+              min: 18,
+              max: 42,
+              divisions: 24,
+              onChanged: (v) => setState(() => _apparentThresh = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Use GPS location'),
+              subtitle: Text(
+                _useGps
+                    ? 'Uses device location when available'
+                    : 'Uses saved fallback city below',
+              ),
+              value: _useGps,
+              onChanged: (v) => setState(() {
+                _useGps = v;
+                _gpsToggledByUser = true;
+              }),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Send Heat Notifications'),
+              value: _alerts,
+              onChanged: (v) => setState(() => _alerts = v),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _cityCtrl,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _searchCities(),
+              onChanged: (_) => setState(() {
+                _selectedCity = null;
+                _cityError = null;
+              }),
+              decoration: InputDecoration(
+                labelText: 'Fallback City',
+                hintText: 'e.g. Melbourne, Australia',
+                errorText: _cityError,
+                errorMaxLines: 2,
+                suffixIcon: _searching
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: 'Search City',
+                        icon: const Icon(Icons.search),
+                        onPressed: _searchCities,
+                      ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  final nextCity = cityCtrl.text.trim();
-                  double lat = settings.savedLat;
-                  double lon = settings.savedLon;
-                  String resolvedName = nextCity;
-                  if (nextCity.isNotEmpty &&
-                      nextCity.toLowerCase() !=
-                          settings.savedCityName.toLowerCase()) {
-                    final geo = await ref
-                        .read(heatServiceProvider)
-                        .geocodeCity(nextCity);
-                    if (geo != null) {
-                      lat = geo.lat;
-                      lon = geo.lon;
-                      resolvedName = geo.name;
-                    }
-                  }
-                  await ref.read(databaseProvider).updateHeatSettings(
-                        HeatSettingsCompanion(
-                          tempThresholdC: Value(tempThresh),
-                          apparentTempThresholdC: Value(apparentThresh),
-                          useGps: Value(useGps),
-                          alertsEnabled: Value(alerts),
-                          savedCityName: Value(resolvedName),
-                          savedLat: Value(lat),
-                          savedLon: Value(lon),
-                        ),
-                      );
-                  ref.invalidate(currentHeatProvider);
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('Save'),
+            if (_searchResults.length > 1) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: _searchResults.take(5).map((city) {
+                  final selected = _selectedCity == city;
+                  return ChoiceChip(
+                    label: Text(city.displayName),
+                    selected: selected,
+                    onSelected: (_) => _selectCandidate(city),
+                  );
+                }).toList(),
               ),
             ],
-          ),
+          ],
         ),
-      );
-    } finally {
-      cityCtrl.dispose();
-    }
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _save,
+          child: Text(_saving ? 'Saving...' : 'Save'),
+        ),
+      ],
+    );
   }
 }

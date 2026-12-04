@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import 'cognitive_test_logic.dart';
 
@@ -130,19 +131,25 @@ class _CognitiveTestScreenState extends ConsumerState<CognitiveTestScreen> {
           ? _pdqAnswers.reduce((a, b) => a + b)
           : null;
 
-      await ref.read(databaseProvider).addCognitiveTest(
-            CognitiveTestsCompanion.insert(
-              completedAt: DateTime.now(),
-              testType: const Value('symbol_match'),
-              score: _score,
-              totalAttempts: _attempts,
-              durationSeconds: elapsedSeconds,
-              avgReactionMs: Value(avgMs),
-              pdqScore: Value(pdqTotal),
-              isBaseline: Value(_markAsBaseline),
-              notes: Value(_notesCtrl.text.trim()),
-            ),
-          );
+      final db = ref.read(databaseProvider);
+      await db.addCognitiveTest(
+        CognitiveTestsCompanion.insert(
+          completedAt: DateTime.now(),
+          testType: const Value('symbol_match'),
+          score: _score,
+          totalAttempts: _attempts,
+          durationSeconds: elapsedSeconds,
+          avgReactionMs: Value(avgMs),
+          pdqScore: Value(pdqTotal),
+          isBaseline: Value(_markAsBaseline),
+          notes: Value(_notesCtrl.text.trim()),
+        ),
+      );
+      await db.awardCompanionCare(
+        xpDelta: 15,
+        treatsDelta: 1,
+        happinessDelta: 5,
+      );
       if (mounted) {
         setState(() {
           _finished = false;
@@ -165,8 +172,9 @@ class _CognitiveTestScreenState extends ConsumerState<CognitiveTestScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cognitive Function & Brain Fog')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: AdaptiveContentContainer(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
         children: [
           if (baseline != null) ...[
             Card(
@@ -553,6 +561,7 @@ class _CognitiveTestScreenState extends ConsumerState<CognitiveTestScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 }

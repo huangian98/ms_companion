@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import 'medication_logic.dart';
 
@@ -37,9 +38,10 @@ class MedicationsScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Error loading meds: $e')),
         data: (meds) {
           final logs = logsAsync.value ?? [];
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
+          return FoldableTwoPane(
+            startFlex: 6,
+            endFlex: 5,
+            startChildren: [
               if (meds.isEmpty)
                 const Card(
                   child: Padding(
@@ -61,7 +63,8 @@ class MedicationsScreen extends ConsumerWidget {
                         existing: med,
                       ),
                     )),
-              const SizedBox(height: 24),
+            ],
+            endChildren: [
               Text(
                 'Recent Dose History',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -581,6 +584,13 @@ class _MedicationCard extends ConsumerWidget {
         remainingAmount: Value(newRemaining),
       ),
     );
+    if (status == 'taken') {
+      await db.awardCompanionCare(
+        xpDelta: 15,
+        treatsDelta: 1,
+        happinessDelta: 5,
+      );
+    }
     if (nextDue != null) {
       await ref.read(notificationServiceProvider).scheduleMedicationReminder(
             id: medication.id,

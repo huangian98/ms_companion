@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 
 class BundledResource {
@@ -75,8 +76,9 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
         icon: const Icon(Icons.bookmark_add_outlined),
         label: const Text('Save Resource'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: AdaptiveContentContainer(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -196,6 +198,7 @@ class _ResourcesScreenState extends ConsumerState<ResourcesScreen> {
           const SizedBox(height: 80),
         ],
       ),
+    ),
     );
   }
 

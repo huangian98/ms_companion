@@ -8,8 +8,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import 'cognitive_test_logic.dart';
+import 'fatigue_factors_logic.dart';
 
 final recentCheckInsProvider = StreamProvider<List<SymptomCheckIn>>((ref) {
   return ref.watch(databaseProvider).watchRecentCheckIns(limit: 200);
@@ -59,7 +61,7 @@ class SymptomsScreen extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _InteractiveTrendCard(
+                  _InteractiveTrendCardAlias(
                     checkIns: checkIns,
                     cognitiveTests: cogTests,
                   ),
@@ -83,7 +85,7 @@ class SymptomsScreen extends ConsumerWidget {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       TextButton.icon(
-                        onPressed: () => _showAddFlareDialog(context, ref),
+                        onPressed: () => showAddFlareDialog(context, ref),
                         icon: const Icon(Icons.warning_amber_rounded),
                         label: const Text('Log Flare'),
                       ),
@@ -173,79 +175,86 @@ class SymptomsScreen extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _showAddFlareDialog(BuildContext context, WidgetRef ref) async {
-    final symptomsCtrl = TextEditingController();
-    final notesCtrl = TextEditingController();
-    int severity = 3;
+/// Dialog for logging a new MS flare / relapse.
+Future<void> showAddFlareDialog(BuildContext context, WidgetRef ref) async {
+  final symptomsCtrl = TextEditingController();
+  final notesCtrl = TextEditingController();
+  int severity = 3;
 
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setState) => AlertDialog(
-            title: const Text('Log Flare / Relapse'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: symptomsCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Primary symptoms (e.g. optic neuritis, numbness)',
-                  ),
+  try {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Log Flare / Relapse'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: symptomsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Primary symptoms (e.g. optic neuritis, numbness)',
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    const Text('Severity: '),
-                    Expanded(
-                      child: Slider(
-                        value: severity.toDouble(),
-                        min: 1,
-                        max: 5,
-                        divisions: 4,
-                        label: '$severity',
-                        onChanged: (v) => setState(() => severity = v.round()),
-                      ),
-                    ),
-                  ],
-                ),
-                TextField(
-                  controller: notesCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Treatment / notes (optional)',
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
               ),
-              FilledButton(
-                onPressed: () async {
-                  if (symptomsCtrl.text.trim().isEmpty) return;
-                  await ref.read(databaseProvider).addFlareLog(
-                        FlareLogsCompanion.insert(
-                          startDate: DateTime.now(),
-                          symptoms: symptomsCtrl.text.trim(),
-                          severity: Value(severity),
-                          treatmentNotes: Value(notesCtrl.text.trim()),
-                        ),
-                      );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('Save Flare'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Text('Severity: '),
+                  Expanded(
+                    child: Slider(
+                      value: severity.toDouble(),
+                      min: 1,
+                      max: 5,
+                      divisions: 4,
+                      label: '$severity',
+                      onChanged: (v) => setState(() => severity = v.round()),
+                    ),
+                  ),
+                ],
+              ),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Treatment / notes (optional)',
+                ),
               ),
             ],
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                if (symptomsCtrl.text.trim().isEmpty) return;
+                final db = ref.read(databaseProvider);
+                await db.addFlareLog(
+                  FlareLogsCompanion.insert(
+                    startDate: DateTime.now(),
+                    symptoms: symptomsCtrl.text.trim(),
+                    severity: Value(severity),
+                    treatmentNotes: Value(notesCtrl.text.trim()),
+                  ),
+                );
+                await db.awardCompanionCare(
+                  xpDelta: 10,
+                  treatsDelta: 1,
+                  happinessDelta: 5,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save Flare'),
+            ),
+          ],
         ),
-      );
-    } finally {
-      symptomsCtrl.dispose();
-      notesCtrl.dispose();
-    }
+      ),
+    );
+  } finally {
+    symptomsCtrl.dispose();
+    notesCtrl.dispose();
   }
 }
 
@@ -257,12 +266,15 @@ Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
   int mobility = 2;
   int mood = 3;
   final selectedTriggers = <String>{};
+  final selectedHelpers = <String>{};
+  final selectedBarriers = <String>{};
   final notesCtrl = TextEditingController();
 
   try {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: kFoldableSheetConstraints,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => Padding(
           padding: EdgeInsets.only(
@@ -326,6 +338,46 @@ Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
                     );
                   }).toList(),
                 ),
+                const SizedBox(height: 10),
+                const Text('What helped your energy? (Helpers):'),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: FatigueFactorsLogic.fatigueHelpers.map((h) {
+                    final selected = selectedHelpers.contains(h);
+                    return FilterChip(
+                      label: Text(h),
+                      selected: selected,
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          selectedHelpers.add(h);
+                        } else {
+                          selectedHelpers.remove(h);
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                const Text('What got in the way? (Barriers):'),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: FatigueFactorsLogic.fatigueBarriers.map((b) {
+                    final selected = selectedBarriers.contains(b);
+                    return FilterChip(
+                      label: Text(b),
+                      selected: selected,
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          selectedBarriers.add(b);
+                        } else {
+                          selectedBarriers.remove(b);
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: notesCtrl,
@@ -339,19 +391,29 @@ Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: () async {
-                      await ref.read(databaseProvider).addSymptomCheckIn(
-                            SymptomCheckInsCompanion.insert(
-                              date: DateTime.now(),
-                              fatigue: Value(fatigue),
-                              brainFog: Value(brainFog),
-                              spasticityPain: Value(spasticityPain),
-                              mobility: Value(mobility),
-                              mood: Value(mood),
-                              triggersJson:
-                                  Value(jsonEncode(selectedTriggers.toList())),
-                              notes: Value(notesCtrl.text.trim()),
-                            ),
-                          );
+                      final db = ref.read(databaseProvider);
+                      await db.addSymptomCheckIn(
+                        SymptomCheckInsCompanion.insert(
+                          date: DateTime.now(),
+                          fatigue: Value(fatigue),
+                          brainFog: Value(brainFog),
+                          spasticityPain: Value(spasticityPain),
+                          mobility: Value(mobility),
+                          mood: Value(mood),
+                          triggersJson:
+                              Value(jsonEncode(selectedTriggers.toList())),
+                          helpersJson:
+                              Value(jsonEncode(selectedHelpers.toList())),
+                          barriersJson:
+                              Value(jsonEncode(selectedBarriers.toList())),
+                          notes: Value(notesCtrl.text.trim()),
+                        ),
+                      );
+                      await db.awardCompanionCare(
+                        xpDelta: 15,
+                        treatsDelta: 1,
+                        happinessDelta: 5,
+                      );
                       if (ctx.mounted) Navigator.pop(ctx);
                     },
                     child: const Text('Save Check-In'),
@@ -418,8 +480,11 @@ enum _TrendMetric {
   final Color color;
 }
 
-class _InteractiveTrendCard extends StatefulWidget {
-  const _InteractiveTrendCard({
+typedef _InteractiveTrendCardAlias = InteractiveTrendCard;
+
+class InteractiveTrendCard extends StatefulWidget {
+  const InteractiveTrendCard({
+    super.key,
     required this.checkIns,
     required this.cognitiveTests,
   });
@@ -428,10 +493,10 @@ class _InteractiveTrendCard extends StatefulWidget {
   final List<CognitiveTest> cognitiveTests;
 
   @override
-  State<_InteractiveTrendCard> createState() => _InteractiveTrendCardState();
+  State<InteractiveTrendCard> createState() => _InteractiveTrendCardState();
 }
 
-class _InteractiveTrendCardState extends State<_InteractiveTrendCard> {
+class _InteractiveTrendCardState extends State<InteractiveTrendCard> {
   int _selectedDays = 14;
   final Set<_TrendMetric> _selectedMetrics = {
     _TrendMetric.fatigue,

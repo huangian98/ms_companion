@@ -20,13 +20,13 @@ All information you enter stays solely on your device inside an encrypted **SQLC
 - **Profile & Emergency Info:** Name, MS type, diagnosis date, blood type, allergies, emergency contact, preferred units (°C/°F), and region.
 - **Care Team & Appointments:** Clinician/clinic contacts, scheduled neurologist visits, MRI scans, bloodwork, and infusions.
 - **Medications & Logs:** Medication names, dosages, schedules, dose adherence history, injection-site rotation logs, and supply/refill thresholds.
-- **Symptoms, Flares & Pacing:** Daily check-in ratings, trigger tags, flare/relapse logs, hydration intake, and daily Spoon counts.
-- **Cognitive & Exercise Records:** Symbol-digit cognitive test scores, reaction times, PDQ-5 responses, baseline flags, and exercise session logs.
+- **Symptoms, Flares, Sleep & Pacing:** Daily check-in ratings, trigger tags, COM-B fatigue helpers and barriers, MFIS-5 fatigue scores, Morning Check-In & Sleep Diary logs (bedtime/wake-time, sleep quality, disruptors, energy/readiness, optional daily to-dos), flare/relapse logs, hydration intake, Stamina Pacing tasks, and daily Spoon counts.
+- **Cognitive, Companion & Exercise Records:** Symbol-digit cognitive test scores, reaction times, PDQ-5 responses, baseline flags, virtual companion & Daily Missions progress, and exercise session logs.
 - **Health Document Vault:** MRI reports, lab PDFs, and images you choose to import are copied into the app's private `vault_docs` directory.
 
 ### How Local Data Is Protected
-- **Database Encryption:** Your local database is encrypted using SQLCipher, with a randomly generated 32-byte key stored in your device's secure enclave/keystore via `flutter_secure_storage` (iOS Keychain / Android Keystore). *(On unsigned iOS Simulator developer builds without Keychain entitlements, the app falls back to an app-private support file.)*
-- **Optional App Lock:** You can enable a **PIN and/or Biometric Lock** (Face ID / Touch ID / Android Biometrics) in **Reports & Security**. PINs are stored only as salted SHA-256 hashes, and biometric authentication is handled exclusively by your device's operating system.
+- **Database Encryption:** Your local database is encrypted using SQLCipher, with a randomly generated 32-byte key stored in your device's secure enclave/keystore via `flutter_secure_storage` (iOS Keychain / Android Keystore). *(In debug builds only — such as unsigned iOS Simulator developer builds without Keychain entitlements — the app falls back to an app-private support file.)*
+- **Optional App Lock:** You can enable a **PIN and/or Biometric Lock** (Face ID / Touch ID / Android Biometrics) in **Reports & Security**. PINs are stored only as salted **PBKDF2-HMAC-SHA256** hashes (100,000 iterations), and biometric authentication is handled exclusively by your device's operating system.
 
 ---
 
@@ -34,7 +34,8 @@ All information you enter stays solely on your device inside an encrypted **SQLC
 
 MS Companion operates offline except when you use the following optional features:
 
-- **Open-Meteo Weather Service (`https://api.open-meteo.com`):** To provide heat-sensitivity (Uhthoff's phenomenon) warnings, the app sends **only** latitude and longitude coordinates (either from device GPS if you grant permission, or from your chosen fallback city) to Open-Meteo to retrieve current temperature, humidity, and apparent temperature. **No name, health records, device ID, or account data is ever sent.**
+- **Open-Meteo Weather Service (`https://api.open-meteo.com`):** To provide heat-sensitivity (Uhthoff's phenomenon) warnings, the app sends **only** latitude and longitude coordinates (either from device GPS if enabled and permitted, or from your chosen fallback city) to Open-Meteo to retrieve current temperature, humidity, apparent temperature, and local-timezone forecast maxima. **No name, health records, device ID, or account data is ever sent.**
+- **Open-Meteo Geocoding Service (`https://geocoding-api.open-meteo.com`):** When you search for or save a fallback city in Heat Settings, **only** the city query text is sent to Open-Meteo's keyless geocoding API to resolve coordinates; no personal or health data is ever sent.
 - **External Links & Phone Calls:** Tapping a care team phone number or a link in the Assistance & Resources directory opens your device's native phone dialer or web browser. Those external sites and services are governed by their own privacy policies.
 
 ---
@@ -52,9 +53,9 @@ All system permissions are optional and requested only for specific features:
 
 ## 5. Exports, Backups & Data Deletion
 
-- **User-Initiated Exports:** When you export a **Neurologist Visit Prep PDF** or **Symptom History CSV**, the file is generated locally and passed to your device's standard share sheet. You are in full control of where and with whom you share exported files.
+- **User-Initiated Exports:** When you export a **Neurologist Visit Prep PDF** (which can include profile, medications, adherence, symptom check-ins, MFIS-5 scores, COM-B fatigue helpers/barriers, flares, exercise logs, and cognitive checks) or **Symptom History CSV**, the file is generated locally and passed to your device's standard share sheet. You are in full control of where and with whom you share exported files.
 - **Device Backups:** Depending on your operating system settings (such as iCloud Backup or Android Auto Backup), your device's OS may include app data in encrypted system backups.
-- **Deleting Your Data:** You can delete individual medication logs, medications, symptom check-ins, flare entries, cognitive checks, exercise logs, appointments, contacts, and vault documents directly inside the app. Uninstalling **MS Companion** permanently removes all locally stored app data from your device.
+- **Deleting Your Data:** You can delete individual medication logs, medications, symptom check-ins, morning check-ins, flare entries, cognitive checks, exercise logs, appointments, contacts, and vault documents directly inside the app. Uninstalling **MS Companion** permanently removes all locally stored app data from your device.
 
 ---
 

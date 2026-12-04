@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 
 final careTeamProvider = StreamProvider<List<CareTeamMember>>((ref) {
@@ -54,12 +55,15 @@ class VaultScreen extends ConsumerWidget {
             ],
           ),
         ),
-        body: TabBarView(
-          children: [
-            _ProfileAndTeamTab(profile: profile, careTeam: careTeam),
-            _DocumentsTab(docs: docs),
-            _AppointmentsTab(appointments: appts),
-          ],
+        body: AdaptiveContentContainer(
+          maxWidth: 840,
+          child: TabBarView(
+            children: [
+              _ProfileAndTeamTab(profile: profile, careTeam: careTeam),
+              _DocumentsTab(docs: docs),
+              _AppointmentsTab(appointments: appts),
+            ],
+          ),
         ),
       ),
     );

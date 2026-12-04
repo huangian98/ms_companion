@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ms_companion/core/database/app_database.dart';
+import 'package:ms_companion/core/providers.dart';
+import 'package:ms_companion/core/theme/app_theme.dart';
+import 'package:ms_companion/features/companion/companion_logic.dart';
+import 'package:ms_companion/features/companion/companion_screen.dart';
+import 'package:ms_companion/features/companion/interactive_pet_stage.dart';
+import 'package:ms_companion/features/dashboard/dashboard_screen.dart';
+import 'package:ms_companion/features/heat/heat_banner.dart';
+import 'package:ms_companion/features/heat/heat_service.dart';
+
+void main() {
+  testWidgets('InteractivePetStage renders all species, responds to tap, and disposes cleanly',
+      (tester) async {
+    var petCount = 0;
+
+    for (final species in CompanionSpecies.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: InteractivePetStage(
+                species: species,
+                colorTheme: PetColorTheme.values[
+                    species.index % PetColorTheme.values.length],
+                hat: PetHat.values[species.index % PetHat.values.length],
+                glasses:
+                    PetGlasses.values[species.index % PetGlasses.values.length],
+                neckAccessory: PetNeckAccessory.values[
+                    species.index % PetNeckAccessory.values.length],
+                backdrop: PetBackdrop.values[
+                    species.index % PetBackdrop.values.length],
+                petName: 'Mochi',
+                happiness: 80,
+                treats: 3,
+                flareMode: species == CompanionSpecies.cat,
+                onPet: () => petCount++,
+                onFeed: () {},
+                onRest: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Tap or stroke Mochi to pet'), findsOneWidget);
+      expect(find.text('3 Treat(s)'), findsOneWidget);
+      expect(find.textContaining('Mochi: "'), findsOneWidget);
+    }
+
+    await tester.tap(find.byType(GestureDetector).first);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(petCount, 1);
+    expect(find.text('So cozy! +5 XP'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('You got this!'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
+  });
+
+  testWidgets('Today and Companion screens render on 390x844 without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final db = AppDatabase.inMemory();
+    await db.ensureDefaults();
+
+    final overrides = [
+      databaseProvider.overrideWithValue(db),
+      currentHeatProvider.overrideWith(
+        (ref) async => const HeatWeatherSnapshot(
+          tempC: 22.0,
+          apparentTempC: 22.0,
+          humidityPercent: 45,
+          maxForecastTempC: 24.0,
+          isWarning: false,
+          reason: 'Conditions are within your comfortable range.',
+        ),
+      ),
+    ];
+
+    try {
+      // 1. Today tab (DashboardScreen + PacingCard)
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Daily Pacing & Hydration'), findsOneWidget);
+      expect(find.textContaining('Stamina Task Planner'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 1b. Today tab in Low-Spoon Mode (with high-contrast larger text theme)
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: MaterialApp(
+            theme: AppTheme.lowSpoonHighContrast(),
+            home: const DashboardScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.byTooltip('Low-Spoon / Flare Mode'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('Stamina Task Planner'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Interactive Health & Cognitive Trends'),
+        200,
+      );
+      expect(find.text('Interactive Health & Cognitive Trends'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Flare / Relapse Log'), 200);
+      expect(find.text('Flare / Relapse Log'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 2. Companion tab + Customize sheet
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const CompanionScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Pet XP today: 0 / 25'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.scrollUntilVisible(find.text('Daily Treat Missions'), 150);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Daily Treat Missions'), findsOneWidget);
+      expect(find.text('Weekly rerolls left: 5 / 5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final rerollFinder = find.byTooltip('Reroll mission (5 left this week)');
+      await tester.scrollUntilVisible(rerollFinder.first, 100);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(rerollFinder.first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Weekly rerolls left: 4 / 5'), findsOneWidget);
+
+      final completeFinder = find.byTooltip('Complete & claim treat');
+      await tester.tap(completeFinder.first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('1 / 3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.scrollUntilVisible(find.text('Customize'), -150);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('Customize'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Customize Companion'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 50));
+      await db.close();
+    }
+  });
+}

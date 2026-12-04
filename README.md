@@ -18,11 +18,18 @@
   - **Supply & Refill Alerts:** Optional remaining-dose tracking that automatically decrements on each dose and notifies you when supply drops to your threshold.
   - Edit medications, reschedule local reminders, and log or delete individual dose history entries.
 
-- **Symptoms, Flares & Daily Pacing**
-  - **1-Tap Daily Check-In:** Log fatigue, brain fog, spasticity/pain, mobility, mood (1–5), trigger tags, and notes.
+- **Today (Symptoms, Flares & Stamina Pacing)**
+  - **Morning Check-In & Sleep Diary:** Capture bedtime/wake-time, sleep onset latency, nighttime awakenings, derived sleep duration and sleep efficiency, 1–5 sleep quality & restorativeness, energy/readiness scales, MS sleep disruptors, and optional daily to-dos synced with Daily Missions.
+  - **1-Tap Daily Check-In:** Log fatigue, brain fog, spasticity/pain, mobility, mood (1–5), trigger tags, **COM-B Fatigue Helpers & Barriers**, and notes.
   - **Flare / Relapse Timeline:** Log active flares, resolve them when symptoms settle, or delete entries.
-  - **14-Day Trend Charts:** Visualize fatigue and brain fog trends over time.
-  - **Spoon & Hydration Pacing:** Track daily energy ("Spoon") budget and water intake (`+250 mL`).
+  - **Interactive Multi-Metric Trend Chart:** Switch between `7D`, `14D`, `30D`, and `90D` windows and toggle Fatigue, Brain Fog, Pain, Mobility, Mood, and Cognitive Score.
+  - **Stamina Task Planner & Hydration Pacing:** Plan daily activities with Spoon credits, Physical/Cognitive load tags, **Must / Should / Could** priority levels, deferrable-task nudges during low-readiness or over-budget days, Expected vs. Actual effort calibration, hydration tracking (`+250 mL` / undo), and 1-tap invisible-fatigue support communication templates.
+  - **MFIS-5 Clinical Fatigue Scale:** 5-item Modified Fatigue Impact Scale tracking physical, cognitive, and psychosocial fatigue impact.
+
+- **Companion (Virtual Pet, Daily Missions & Flare Care)**
+  - **Interactive Cartoon Pet Stage:** Care for a customizable virtual pet (`Mochi` — Fox, Otter, Owl, or Cat) with XP, Treats, Happiness, and Calm/Energy earned from everyday self-care, paired with 110+ research-grounded MS self-management and psychological encouragement lines showing their evidence topic and citation.
+  - **Daily Missions & Treats:** Complete 3 evidence-informed everyday micro-missions each day across *Hydration & Relief*, *Kindness & Connection*, *Playful Joy*, and *Mindful Calm* (plus optional Morning Check-In to-dos) to earn Treats and XP, with up to 5 weekly mission rerolls.
+  - **Gamified Flare Care System:** Flare Shields protect your progress during active flares, with zero-guilt self-care quests and 8 MS-friendly achievements.
 
 - **Cognitive Function & Brain Fog**
   - **30-Second Symbol-Digit Check (SDMT-Inspired):** Measures processing speed and reaction time using high-contrast geometric symbols, with symbol-to-digit mappings automatically shuffled to different positions between tests to avoid muscle memory.
@@ -30,8 +37,8 @@
   - **Personal Baseline & Comparable Cognitive Score (0–100):** Mark rested checks as your personal baseline, track your normalized 0–100 **Cognitive Score** over time on a trend chart, surface mild/noticeable brain fog signals, and include results in the Neurologist Visit Prep PDF.
 
 - **Heat Warning (Uhthoff's Phenomenon)**
-  - Fetches live temperature, humidity, apparent temperature, and daily peak forecasts from the keyless **Open-Meteo** API (using device GPS or a configurable fallback city).
-  - Evaluates customizable °C/°F thresholds, triggers local warnings, and surfaces practical MS cooling tips.
+  - Fetches live temperature, humidity, apparent temperature, and local-timezone (`timezone=auto`) daily peak forecasts from the keyless **Open-Meteo** API using device GPS or a searchable fallback city.
+  - Supports comma-qualified city search and disambiguation (e.g., `Melbourne, Australia`), displays the active weather location alongside a 1-tap refresh action, evaluates customizable °C/°F thresholds, triggers local warnings, and surfaces practical MS cooling tips.
 
 - **MS Exercise & Mobility**
   - Curated MS-friendly routines (*Cooling Breathwork & Neck Release*, *Seated Spasticity & Mobility Stretch*, *Chair Strength & Posture*, *Gentle Balance & Core Stability*).
@@ -45,11 +52,14 @@
   - Appointment tracker for neurologist visits, MRI scans, lab work, and infusions.
 
 - **Neurologist Visit Prep & Reports**
-  - Generate a **PDF Visit Prep Summary** covering MS profile, active meds, medication adherence %, symptom averages, flare history, and logged exercise activity.
-  - Export symptom check-ins as **CSV**.
+  - Generate a **PDF Visit Prep Summary** covering MS profile, active meds, medication adherence %, symptom averages, flare history, exercise activity, Cognitive Checks, **MFIS-5 Fatigue Impact**, and **COM-B Fatigue Helpers & Barriers**.
+  - Export symptom check-ins (including `Triggers`, `Helpers`, and `Barriers`) as **CSV**.
 
 - **Low-Spoon / Flare Mode**
-  - One-tap toggle to switch to a high-contrast dark theme with larger typography, simplified home layout, and oversized tap targets for fatigue or vision flares.
+  - One-tap toggle to switch to a high-contrast dark theme with larger typography and oversized tap targets while keeping all Today tab tools accessible during fatigue or vision flares.
+
+- **Foldable & Large-Screen Adaptive Layout**
+  - Adapts across phone cover screens, unfolded foldables, and tablets with a responsive `NavigationRail` (`>= 600dp`), hinge-aware dual-pane layouts (`FoldableTwoPane`) with book-posture hinge avoidance and optional tabletop posture support, centered `AdaptiveContentContainer` reading widths, and constrained modal bottom sheets.
 
 - **Assistance & Resources Directory**
   - Accessible from **Reports & Security**, featuring a bundled offline-first directory of global and regional MS organizations, helplines, financial aid, and cooling programs (`assets/resources/ms_directory.json`), plus user-saved personal resources.
@@ -82,20 +92,22 @@ lib/
 ├── main.dart
 ├── app.dart
 ├── core/
-│   ├── database/       # Drift tables, migrations (schema v3), and DAOs
+│   ├── database/       # Drift tables, migrations (schema v11), and DAOs
+│   ├── layout/         # Foldable & large-screen hinge-aware adaptive layouts
 │   ├── notifications/  # Medication & refill local notifications
 │   ├── router/         # GoRouter bottom tabs & secondary routes
-│   ├── security/       # Key management, PIN hashing, biometric LockScreen
+│   ├── security/       # Key management, PBKDF2 PIN hashing, biometric LockScreen
 │   └── theme/          # Standard light theme & Low-Spoon high-contrast theme
 └── features/
+    ├── companion/      # Virtual pet, interactive stage, daily missions & dialogue bank
     ├── dashboard/      # Today view, heat banner, pacing card, Low-Spoon toggle
     ├── exercise/       # Guided MS routines, step timer & workout history
-    ├── heat/           # Open-Meteo client, threshold evaluator & cooling tips
+    ├── heat/           # Open-Meteo client, city search, threshold evaluator & cooling tips
     ├── medications/    # Med CRUD, multiple-daily logic, site rotation & supply alerts
-    ├── pacing/         # Daily Spoon & hydration tracker
+    ├── pacing/         # Daily Spoon, task priority, support templates & hydration tracker
     ├── reports/        # Neurologist Visit Prep PDF/CSV & app security settings
     ├── resources/      # Bundled regional MS directory & saved links
-    ├── symptoms/       # 1-tap check-ins, flare logs & fl_chart trends
+    ├── symptoms/       # Morning sleep diary, check-ins, MFIS-5, COM-B tags & cognitive checks
     └── vault/          # MS profile, care team, MRI/lab files, Emergency ID & appointments
 ```
 
@@ -129,7 +141,7 @@ flutter run
 
 ## Research & Bibliography
 
-See [BIBLIOGRAPHY.md](BIBLIOGRAPHY.md) for the academic and clinical research behind each feature (SDMT/BICAMS, PDQ-5/MSQLI, Uhthoff's heat sensitivity, MS exercise guidelines, DMT adherence, and energy conservation).
+See [BIBLIOGRAPHY.md](BIBLIOGRAPHY.md) for the academic and clinical research behind each feature (SDMT/BICAMS, PDQ-5/MSQLI, Uhthoff's heat sensitivity, MS exercise guidelines, DMT adherence, COM-B fatigue self-management & MFIS-5, Morning Sleep Diary CSD-M/SQS, and companion behavioral/psychological dialogue).
 
 ---
 
