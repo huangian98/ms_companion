@@ -6,6 +6,7 @@ import '../../features/exercise/exercise_screen.dart';
 import '../../features/medications/medications_screen.dart';
 import '../../features/reports/reports_and_settings_screen.dart';
 import '../../features/resources/resources_screen.dart';
+import '../../features/symptoms/cognitive_test_screen.dart';
 import '../../features/symptoms/symptoms_screen.dart';
 import '../../features/vault/vault_screen.dart';
 
@@ -101,6 +102,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/resources',
       builder: (context, state) => const ResourcesScreen(),
+    ),
+    GoRoute(
+      path: '/cognitive',
+      builder: (context, state) => const CognitiveTestScreen(),
     ),
   ],
 );

@@ -61,6 +61,21 @@ void main() {
     final exercises = await db.watchExerciseLogs().first;
     expect(exercises, hasLength(1));
 
+    final cogId = await db.addCognitiveTest(
+      CognitiveTestsCompanion.insert(
+        completedAt: DateTime(2026, 12, 1),
+        score: 18,
+        totalAttempts: 20,
+        durationSeconds: 30,
+        avgReactionMs: const Value(1100),
+        pdqScore: const Value(4),
+        isBaseline: const Value(true),
+      ),
+    );
+    final cogTests = await db.watchCognitiveTests().first;
+    expect(cogTests, hasLength(1));
+    expect(cogTests.first.isBaseline, isTrue);
+
     final pdfBytes = await ReportService.buildNeurologistVisitPdf(
       profile: profile,
       medications: meds,
@@ -68,11 +83,14 @@ void main() {
       checkIns: checkIns,
       flares: flares,
       exerciseLogs: exercises,
+      cognitiveTests: cogTests,
     );
     expect(utf8.decode(pdfBytes.take(4).toList()), '%PDF');
 
     await db.deleteExerciseLog(exId);
+    await db.deleteCognitiveTest(cogId);
     expect(await db.watchExerciseLogs().first, isEmpty);
+    expect(await db.watchCognitiveTests().first, isEmpty);
 
     final csv = ReportService.buildCheckInsCsv(checkIns);
     expect(csv, contains('Fatigue'));

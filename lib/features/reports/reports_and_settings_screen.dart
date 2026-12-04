@@ -149,6 +149,7 @@ class _ReportsAndSettingsScreenState
       final checkIns = await db.watchRecentCheckIns(limit: 90).first;
       final flares = await db.watchFlareLogs().first;
       final exercises = await db.watchExerciseLogs(limit: 90).first;
+      final cogTests = await db.watchCognitiveTests(limit: 30).first;
 
       final bytes = await ReportService.buildNeurologistVisitPdf(
         profile: profile,
@@ -157,6 +158,7 @@ class _ReportsAndSettingsScreenState
         checkIns: checkIns,
         flares: flares,
         exerciseLogs: exercises,
+        cognitiveTests: cogTests,
       );
       final file = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);

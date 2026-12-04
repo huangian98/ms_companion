@@ -156,3 +156,18 @@ class ExerciseLogs extends Table {
   IntColumn get spoonsUsed => integer().withDefault(const Constant(0))();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }
+
+/// Cognitive function test results (e.g. Symbol-Digit processing speed).
+class CognitiveTests extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get completedAt => dateTime()();
+  TextColumn get testType =>
+      text().withDefault(const Constant('symbol_match'))();
+  IntColumn get score => integer()();
+  IntColumn get totalAttempts => integer()();
+  IntColumn get durationSeconds => integer()();
+  IntColumn get avgReactionMs => integer().withDefault(const Constant(0))();
+  IntColumn get pdqScore => integer().nullable()();
+  BoolColumn get isBaseline => boolean().withDefault(const Constant(false))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}

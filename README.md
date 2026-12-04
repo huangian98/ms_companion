@@ -121,6 +121,12 @@ flutter run
 
 ---
 
+## Research & Bibliography
+
+See [BIBLIOGRAPHY.md](BIBLIOGRAPHY.md) for the academic and clinical research behind each feature (SDMT/BICAMS, PDQ-5/MSQLI, Uhthoff's heat sensitivity, MS exercise guidelines, DMT adherence, and energy conservation).
+
+---
+
 ## Medical Disclaimer
 
 MS Companion is a personal organization, wellness tracking, and appointment-preparation tool. It does **not** provide medical advice, diagnosis, or treatment. Always consult your neurologist or qualified healthcare provider regarding symptoms, relapses, medications, or exercise changes.

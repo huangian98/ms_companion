@@ -25,6 +25,7 @@ part 'app_database.g.dart';
     Appointments,
     PersonalResources,
     ExerciseLogs,
+    CognitiveTests,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -57,7 +58,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +69,9 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.createTable(exerciseLogs);
+          }
+          if (from < 4) {
+            await m.createTable(cognitiveTests);
           }
         },
       );
@@ -259,4 +263,21 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> deleteExerciseLog(int id) =>
       (delete(exerciseLogs)..where((t) => t.id.equals(id))).go();
+
+  // --- Cognitive Tests ---
+  Stream<List<CognitiveTest>> watchCognitiveTests({int limit = 30}) =>
+      (select(cognitiveTests)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> addCognitiveTest(CognitiveTestsCompanion entry) =>
+      into(cognitiveTests).insert(entry);
+
+  Future<int> deleteCognitiveTest(int id) =>
+      (delete(cognitiveTests)..where((t) => t.id.equals(id))).go();
+
+  Future<void> setCognitiveBaseline(int id, bool isBaseline) =>
+      (update(cognitiveTests)..where((t) => t.id.equals(id)))
+          .write(CognitiveTestsCompanion(isBaseline: Value(isBaseline)));
 }

@@ -9,6 +9,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/database/app_database.dart';
 import '../medications/medication_logic.dart';
+import '../symptoms/cognitive_test_logic.dart';
 
 class ReportService {
   /// Builds a Neurologist Visit Prep PDF in memory.
@@ -19,6 +20,7 @@ class ReportService {
     required List<SymptomCheckIn> checkIns,
     required List<FlareLog> flares,
     List<ExerciseLog> exerciseLogs = const [],
+    List<CognitiveTest> cognitiveTests = const [],
   }) async {
     final doc = pw.Document();
     final adherence = MedicationLogic.calculateAdherencePercent(medLogs);
@@ -81,6 +83,23 @@ class ReportService {
             pw.Text(
               'Logged sessions: ${exerciseLogs.length} - Total duration: ${exerciseLogs.fold<int>(0, (s, e) => s + e.durationMinutes)} min',
             ),
+          pw.SizedBox(height: 16),
+          pw.Header(level: 1, child: pw.Text('Cognitive Function Checks')),
+          if (cognitiveTests.isEmpty)
+            pw.Text('No cognitive checks recorded.')
+          else ...[
+            if (CognitiveTestLogic.computeBaseline(cognitiveTests)
+                case final base?)
+              pw.Text(
+                'Personal Baseline Cognitive Score: ${base.avgCognitiveScore.round()}/100',
+              ),
+            ...cognitiveTests.take(5).map(
+                  (t) => pw.Bullet(
+                    text:
+                        '${DateFormat.yMMMd().format(t.completedAt)}: Cognitive Score ${CognitiveTestLogic.scoreForTest(t)}/100 - SDMT ${t.score}/${t.totalAttempts} (${t.avgReactionMs} ms avg)',
+                  ),
+                ),
+          ],
         ],
       ),
     );

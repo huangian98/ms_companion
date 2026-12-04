@@ -5837,6 +5837,618 @@ class ExerciseLogsCompanion extends UpdateCompanion<ExerciseLog> {
   }
 }
 
+class $CognitiveTestsTable extends CognitiveTests
+    with TableInfo<$CognitiveTestsTable, CognitiveTest> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CognitiveTestsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _testTypeMeta = const VerificationMeta(
+    'testType',
+  );
+  @override
+  late final GeneratedColumn<String> testType = GeneratedColumn<String>(
+    'test_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('symbol_match'),
+  );
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<int> score = GeneratedColumn<int>(
+    'score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalAttemptsMeta = const VerificationMeta(
+    'totalAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> totalAttempts = GeneratedColumn<int>(
+    'total_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationSecondsMeta = const VerificationMeta(
+    'durationSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+    'duration_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _avgReactionMsMeta = const VerificationMeta(
+    'avgReactionMs',
+  );
+  @override
+  late final GeneratedColumn<int> avgReactionMs = GeneratedColumn<int>(
+    'avg_reaction_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _pdqScoreMeta = const VerificationMeta(
+    'pdqScore',
+  );
+  @override
+  late final GeneratedColumn<int> pdqScore = GeneratedColumn<int>(
+    'pdq_score',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isBaselineMeta = const VerificationMeta(
+    'isBaseline',
+  );
+  @override
+  late final GeneratedColumn<bool> isBaseline = GeneratedColumn<bool>(
+    'is_baseline',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_baseline" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    completedAt,
+    testType,
+    score,
+    totalAttempts,
+    durationSeconds,
+    avgReactionMs,
+    pdqScore,
+    isBaseline,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cognitive_tests';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CognitiveTest> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('test_type')) {
+      context.handle(
+        _testTypeMeta,
+        testType.isAcceptableOrUnknown(data['test_type']!, _testTypeMeta),
+      );
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+        _scoreMeta,
+        score.isAcceptableOrUnknown(data['score']!, _scoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scoreMeta);
+    }
+    if (data.containsKey('total_attempts')) {
+      context.handle(
+        _totalAttemptsMeta,
+        totalAttempts.isAcceptableOrUnknown(
+          data['total_attempts']!,
+          _totalAttemptsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalAttemptsMeta);
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+        _durationSecondsMeta,
+        durationSeconds.isAcceptableOrUnknown(
+          data['duration_seconds']!,
+          _durationSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationSecondsMeta);
+    }
+    if (data.containsKey('avg_reaction_ms')) {
+      context.handle(
+        _avgReactionMsMeta,
+        avgReactionMs.isAcceptableOrUnknown(
+          data['avg_reaction_ms']!,
+          _avgReactionMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pdq_score')) {
+      context.handle(
+        _pdqScoreMeta,
+        pdqScore.isAcceptableOrUnknown(data['pdq_score']!, _pdqScoreMeta),
+      );
+    }
+    if (data.containsKey('is_baseline')) {
+      context.handle(
+        _isBaselineMeta,
+        isBaseline.isAcceptableOrUnknown(data['is_baseline']!, _isBaselineMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CognitiveTest map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CognitiveTest(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      testType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}test_type'],
+      )!,
+      score: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}score'],
+      )!,
+      totalAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_attempts'],
+      )!,
+      durationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_seconds'],
+      )!,
+      avgReactionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}avg_reaction_ms'],
+      )!,
+      pdqScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pdq_score'],
+      ),
+      isBaseline: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_baseline'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $CognitiveTestsTable createAlias(String alias) {
+    return $CognitiveTestsTable(attachedDatabase, alias);
+  }
+}
+
+class CognitiveTest extends DataClass implements Insertable<CognitiveTest> {
+  final int id;
+  final DateTime completedAt;
+  final String testType;
+  final int score;
+  final int totalAttempts;
+  final int durationSeconds;
+  final int avgReactionMs;
+  final int? pdqScore;
+  final bool isBaseline;
+  final String notes;
+  const CognitiveTest({
+    required this.id,
+    required this.completedAt,
+    required this.testType,
+    required this.score,
+    required this.totalAttempts,
+    required this.durationSeconds,
+    required this.avgReactionMs,
+    this.pdqScore,
+    required this.isBaseline,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    map['test_type'] = Variable<String>(testType);
+    map['score'] = Variable<int>(score);
+    map['total_attempts'] = Variable<int>(totalAttempts);
+    map['duration_seconds'] = Variable<int>(durationSeconds);
+    map['avg_reaction_ms'] = Variable<int>(avgReactionMs);
+    if (!nullToAbsent || pdqScore != null) {
+      map['pdq_score'] = Variable<int>(pdqScore);
+    }
+    map['is_baseline'] = Variable<bool>(isBaseline);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  CognitiveTestsCompanion toCompanion(bool nullToAbsent) {
+    return CognitiveTestsCompanion(
+      id: Value(id),
+      completedAt: Value(completedAt),
+      testType: Value(testType),
+      score: Value(score),
+      totalAttempts: Value(totalAttempts),
+      durationSeconds: Value(durationSeconds),
+      avgReactionMs: Value(avgReactionMs),
+      pdqScore: pdqScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pdqScore),
+      isBaseline: Value(isBaseline),
+      notes: Value(notes),
+    );
+  }
+
+  factory CognitiveTest.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CognitiveTest(
+      id: serializer.fromJson<int>(json['id']),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      testType: serializer.fromJson<String>(json['testType']),
+      score: serializer.fromJson<int>(json['score']),
+      totalAttempts: serializer.fromJson<int>(json['totalAttempts']),
+      durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
+      avgReactionMs: serializer.fromJson<int>(json['avgReactionMs']),
+      pdqScore: serializer.fromJson<int?>(json['pdqScore']),
+      isBaseline: serializer.fromJson<bool>(json['isBaseline']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'testType': serializer.toJson<String>(testType),
+      'score': serializer.toJson<int>(score),
+      'totalAttempts': serializer.toJson<int>(totalAttempts),
+      'durationSeconds': serializer.toJson<int>(durationSeconds),
+      'avgReactionMs': serializer.toJson<int>(avgReactionMs),
+      'pdqScore': serializer.toJson<int?>(pdqScore),
+      'isBaseline': serializer.toJson<bool>(isBaseline),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  CognitiveTest copyWith({
+    int? id,
+    DateTime? completedAt,
+    String? testType,
+    int? score,
+    int? totalAttempts,
+    int? durationSeconds,
+    int? avgReactionMs,
+    Value<int?> pdqScore = const Value.absent(),
+    bool? isBaseline,
+    String? notes,
+  }) => CognitiveTest(
+    id: id ?? this.id,
+    completedAt: completedAt ?? this.completedAt,
+    testType: testType ?? this.testType,
+    score: score ?? this.score,
+    totalAttempts: totalAttempts ?? this.totalAttempts,
+    durationSeconds: durationSeconds ?? this.durationSeconds,
+    avgReactionMs: avgReactionMs ?? this.avgReactionMs,
+    pdqScore: pdqScore.present ? pdqScore.value : this.pdqScore,
+    isBaseline: isBaseline ?? this.isBaseline,
+    notes: notes ?? this.notes,
+  );
+  CognitiveTest copyWithCompanion(CognitiveTestsCompanion data) {
+    return CognitiveTest(
+      id: data.id.present ? data.id.value : this.id,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      testType: data.testType.present ? data.testType.value : this.testType,
+      score: data.score.present ? data.score.value : this.score,
+      totalAttempts: data.totalAttempts.present
+          ? data.totalAttempts.value
+          : this.totalAttempts,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+      avgReactionMs: data.avgReactionMs.present
+          ? data.avgReactionMs.value
+          : this.avgReactionMs,
+      pdqScore: data.pdqScore.present ? data.pdqScore.value : this.pdqScore,
+      isBaseline: data.isBaseline.present
+          ? data.isBaseline.value
+          : this.isBaseline,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CognitiveTest(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('testType: $testType, ')
+          ..write('score: $score, ')
+          ..write('totalAttempts: $totalAttempts, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('avgReactionMs: $avgReactionMs, ')
+          ..write('pdqScore: $pdqScore, ')
+          ..write('isBaseline: $isBaseline, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    completedAt,
+    testType,
+    score,
+    totalAttempts,
+    durationSeconds,
+    avgReactionMs,
+    pdqScore,
+    isBaseline,
+    notes,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CognitiveTest &&
+          other.id == this.id &&
+          other.completedAt == this.completedAt &&
+          other.testType == this.testType &&
+          other.score == this.score &&
+          other.totalAttempts == this.totalAttempts &&
+          other.durationSeconds == this.durationSeconds &&
+          other.avgReactionMs == this.avgReactionMs &&
+          other.pdqScore == this.pdqScore &&
+          other.isBaseline == this.isBaseline &&
+          other.notes == this.notes);
+}
+
+class CognitiveTestsCompanion extends UpdateCompanion<CognitiveTest> {
+  final Value<int> id;
+  final Value<DateTime> completedAt;
+  final Value<String> testType;
+  final Value<int> score;
+  final Value<int> totalAttempts;
+  final Value<int> durationSeconds;
+  final Value<int> avgReactionMs;
+  final Value<int?> pdqScore;
+  final Value<bool> isBaseline;
+  final Value<String> notes;
+  const CognitiveTestsCompanion({
+    this.id = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.testType = const Value.absent(),
+    this.score = const Value.absent(),
+    this.totalAttempts = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+    this.avgReactionMs = const Value.absent(),
+    this.pdqScore = const Value.absent(),
+    this.isBaseline = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  CognitiveTestsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime completedAt,
+    this.testType = const Value.absent(),
+    required int score,
+    required int totalAttempts,
+    required int durationSeconds,
+    this.avgReactionMs = const Value.absent(),
+    this.pdqScore = const Value.absent(),
+    this.isBaseline = const Value.absent(),
+    this.notes = const Value.absent(),
+  }) : completedAt = Value(completedAt),
+       score = Value(score),
+       totalAttempts = Value(totalAttempts),
+       durationSeconds = Value(durationSeconds);
+  static Insertable<CognitiveTest> custom({
+    Expression<int>? id,
+    Expression<DateTime>? completedAt,
+    Expression<String>? testType,
+    Expression<int>? score,
+    Expression<int>? totalAttempts,
+    Expression<int>? durationSeconds,
+    Expression<int>? avgReactionMs,
+    Expression<int>? pdqScore,
+    Expression<bool>? isBaseline,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (testType != null) 'test_type': testType,
+      if (score != null) 'score': score,
+      if (totalAttempts != null) 'total_attempts': totalAttempts,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+      if (avgReactionMs != null) 'avg_reaction_ms': avgReactionMs,
+      if (pdqScore != null) 'pdq_score': pdqScore,
+      if (isBaseline != null) 'is_baseline': isBaseline,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  CognitiveTestsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? completedAt,
+    Value<String>? testType,
+    Value<int>? score,
+    Value<int>? totalAttempts,
+    Value<int>? durationSeconds,
+    Value<int>? avgReactionMs,
+    Value<int?>? pdqScore,
+    Value<bool>? isBaseline,
+    Value<String>? notes,
+  }) {
+    return CognitiveTestsCompanion(
+      id: id ?? this.id,
+      completedAt: completedAt ?? this.completedAt,
+      testType: testType ?? this.testType,
+      score: score ?? this.score,
+      totalAttempts: totalAttempts ?? this.totalAttempts,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+      avgReactionMs: avgReactionMs ?? this.avgReactionMs,
+      pdqScore: pdqScore ?? this.pdqScore,
+      isBaseline: isBaseline ?? this.isBaseline,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (testType.present) {
+      map['test_type'] = Variable<String>(testType.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<int>(score.value);
+    }
+    if (totalAttempts.present) {
+      map['total_attempts'] = Variable<int>(totalAttempts.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    if (avgReactionMs.present) {
+      map['avg_reaction_ms'] = Variable<int>(avgReactionMs.value);
+    }
+    if (pdqScore.present) {
+      map['pdq_score'] = Variable<int>(pdqScore.value);
+    }
+    if (isBaseline.present) {
+      map['is_baseline'] = Variable<bool>(isBaseline.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CognitiveTestsCompanion(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('testType: $testType, ')
+          ..write('score: $score, ')
+          ..write('totalAttempts: $totalAttempts, ')
+          ..write('durationSeconds: $durationSeconds, ')
+          ..write('avgReactionMs: $avgReactionMs, ')
+          ..write('pdqScore: $pdqScore, ')
+          ..write('isBaseline: $isBaseline, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5857,6 +6469,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PersonalResourcesTable personalResources =
       $PersonalResourcesTable(this);
   late final $ExerciseLogsTable exerciseLogs = $ExerciseLogsTable(this);
+  late final $CognitiveTestsTable cognitiveTests = $CognitiveTestsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5874,6 +6487,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appointments,
     personalResources,
     exerciseLogs,
+    cognitiveTests,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9137,6 +9751,307 @@ typedef $$ExerciseLogsTableProcessedTableManager =
       ExerciseLog,
       PrefetchHooks Function()
     >;
+typedef $$CognitiveTestsTableCreateCompanionBuilder =
+    CognitiveTestsCompanion Function({
+      Value<int> id,
+      required DateTime completedAt,
+      Value<String> testType,
+      required int score,
+      required int totalAttempts,
+      required int durationSeconds,
+      Value<int> avgReactionMs,
+      Value<int?> pdqScore,
+      Value<bool> isBaseline,
+      Value<String> notes,
+    });
+typedef $$CognitiveTestsTableUpdateCompanionBuilder =
+    CognitiveTestsCompanion Function({
+      Value<int> id,
+      Value<DateTime> completedAt,
+      Value<String> testType,
+      Value<int> score,
+      Value<int> totalAttempts,
+      Value<int> durationSeconds,
+      Value<int> avgReactionMs,
+      Value<int?> pdqScore,
+      Value<bool> isBaseline,
+      Value<String> notes,
+    });
+
+class $$CognitiveTestsTableFilterComposer
+    extends Composer<_$AppDatabase, $CognitiveTestsTable> {
+  $$CognitiveTestsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get testType => $composableBuilder(
+    column: $table.testType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalAttempts => $composableBuilder(
+    column: $table.totalAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get avgReactionMs => $composableBuilder(
+    column: $table.avgReactionMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pdqScore => $composableBuilder(
+    column: $table.pdqScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isBaseline => $composableBuilder(
+    column: $table.isBaseline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CognitiveTestsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CognitiveTestsTable> {
+  $$CognitiveTestsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get testType => $composableBuilder(
+    column: $table.testType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalAttempts => $composableBuilder(
+    column: $table.totalAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get avgReactionMs => $composableBuilder(
+    column: $table.avgReactionMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pdqScore => $composableBuilder(
+    column: $table.pdqScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isBaseline => $composableBuilder(
+    column: $table.isBaseline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CognitiveTestsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CognitiveTestsTable> {
+  $$CognitiveTestsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get testType =>
+      $composableBuilder(column: $table.testType, builder: (column) => column);
+
+  GeneratedColumn<int> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<int> get totalAttempts => $composableBuilder(
+    column: $table.totalAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+    column: $table.durationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get avgReactionMs => $composableBuilder(
+    column: $table.avgReactionMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get pdqScore =>
+      $composableBuilder(column: $table.pdqScore, builder: (column) => column);
+
+  GeneratedColumn<bool> get isBaseline => $composableBuilder(
+    column: $table.isBaseline,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$CognitiveTestsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CognitiveTestsTable,
+          CognitiveTest,
+          $$CognitiveTestsTableFilterComposer,
+          $$CognitiveTestsTableOrderingComposer,
+          $$CognitiveTestsTableAnnotationComposer,
+          $$CognitiveTestsTableCreateCompanionBuilder,
+          $$CognitiveTestsTableUpdateCompanionBuilder,
+          (
+            CognitiveTest,
+            BaseReferences<_$AppDatabase, $CognitiveTestsTable, CognitiveTest>,
+          ),
+          CognitiveTest,
+          PrefetchHooks Function()
+        > {
+  $$CognitiveTestsTableTableManager(
+    _$AppDatabase db,
+    $CognitiveTestsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CognitiveTestsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CognitiveTestsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CognitiveTestsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> completedAt = const Value.absent(),
+                Value<String> testType = const Value.absent(),
+                Value<int> score = const Value.absent(),
+                Value<int> totalAttempts = const Value.absent(),
+                Value<int> durationSeconds = const Value.absent(),
+                Value<int> avgReactionMs = const Value.absent(),
+                Value<int?> pdqScore = const Value.absent(),
+                Value<bool> isBaseline = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => CognitiveTestsCompanion(
+                id: id,
+                completedAt: completedAt,
+                testType: testType,
+                score: score,
+                totalAttempts: totalAttempts,
+                durationSeconds: durationSeconds,
+                avgReactionMs: avgReactionMs,
+                pdqScore: pdqScore,
+                isBaseline: isBaseline,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime completedAt,
+                Value<String> testType = const Value.absent(),
+                required int score,
+                required int totalAttempts,
+                required int durationSeconds,
+                Value<int> avgReactionMs = const Value.absent(),
+                Value<int?> pdqScore = const Value.absent(),
+                Value<bool> isBaseline = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => CognitiveTestsCompanion.insert(
+                id: id,
+                completedAt: completedAt,
+                testType: testType,
+                score: score,
+                totalAttempts: totalAttempts,
+                durationSeconds: durationSeconds,
+                avgReactionMs: avgReactionMs,
+                pdqScore: pdqScore,
+                isBaseline: isBaseline,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CognitiveTestsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CognitiveTestsTable,
+      CognitiveTest,
+      $$CognitiveTestsTableFilterComposer,
+      $$CognitiveTestsTableOrderingComposer,
+      $$CognitiveTestsTableAnnotationComposer,
+      $$CognitiveTestsTableCreateCompanionBuilder,
+      $$CognitiveTestsTableUpdateCompanionBuilder,
+      (
+        CognitiveTest,
+        BaseReferences<_$AppDatabase, $CognitiveTestsTable, CognitiveTest>,
+      ),
+      CognitiveTest,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9165,4 +10080,6 @@ class $AppDatabaseManager {
       $$PersonalResourcesTableTableManager(_db, _db.personalResources);
   $$ExerciseLogsTableTableManager get exerciseLogs =>
       $$ExerciseLogsTableTableManager(_db, _db.exerciseLogs);
+  $$CognitiveTestsTableTableManager get cognitiveTests =>
+      $$CognitiveTestsTableTableManager(_db, _db.cognitiveTests);
 }

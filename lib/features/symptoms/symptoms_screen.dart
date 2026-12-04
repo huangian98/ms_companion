@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
@@ -51,6 +52,17 @@ class SymptomsScreen extends ConsumerWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.psychology_outlined),
+                      title: const Text('Cognitive Function Check'),
+                      subtitle: const Text(
+                          '30s Symbol-Digit processing speed test & history'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/cognitive'),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Text(
                     '14-Day Fatigue & Brain Fog Trend',
                     style: Theme.of(context).textTheme.titleMedium,
