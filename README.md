@@ -10,6 +10,39 @@
 
 ---
 
+## Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center">
+      <strong>Today Dashboard</strong><br/>
+      <img src="docs/screenshots/today.png" alt="Today Dashboard" width="230" />
+    </td>
+    <td align="center">
+      <strong>Interactive Companion</strong><br/>
+      <img src="docs/screenshots/companion.png" alt="Interactive Companion" width="230" />
+    </td>
+    <td align="center">
+      <strong>Exercise &amp; Mindful Relief</strong><br/>
+      <img src="docs/screenshots/exercise_mbct.png" alt="Exercise and Mindful Pain Relief" width="230" />
+    </td>
+  </tr>
+</table>
+<table align="center">
+  <tr>
+    <td align="center">
+      <strong>Mood &amp; Anxiety Check</strong><br/>
+      <img src="docs/screenshots/mood_check.png" alt="Mood and Anxiety Check" width="230" />
+    </td>
+    <td align="center">
+      <strong>Low-Spoon / Flare Mode</strong><br/>
+      <img src="docs/screenshots/low_spoon.png" alt="Low-Spoon Flare Mode" width="230" />
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Features
 
 - **Medicine Tracker**
