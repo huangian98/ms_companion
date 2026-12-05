@@ -542,7 +542,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
                         ? '${widget.petName} is napping — feeding unlocks in ${widget.feedCooldownMinutes}m.'
                         : hasTreats
                             ? 'Drag a cookie onto ${widget.petName} to feed!'
-                            : 'Log self-care or complete a Flare Quest to earn treats.',
+                            : 'Log self-care or complete a Side Quest to earn treats.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),

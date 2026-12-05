@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import '../heat/heat_banner.dart';
 import '../medications/medications_screen.dart';
 import '../pacing/pacing_widget.dart';
+import '../symptoms/circadian_fatigue_logic.dart';
 import '../symptoms/fatigue_factors_logic.dart';
 import '../symptoms/morning_checkin_logic.dart';
 import '../symptoms/morning_checkin_screen.dart';
@@ -55,6 +57,26 @@ class DashboardScreen extends ConsumerWidget {
         startFlex: 5,
         endFlex: 6,
         startChildren: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    DateFormat.yMMMEd().format(DateTime.now()),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+                if (lowSpoon)
+                  const MetricPill(
+                    label: 'Low-Spoon Mode',
+                    icon: Icons.nightlight_round,
+                  ),
+              ],
+            ),
+          ),
           const HeatBanner(),
           const SizedBox(height: 12),
           _MorningCheckInTodayCard(todayMorning: todayMorning),
@@ -88,11 +110,19 @@ class DashboardScreen extends ConsumerWidget {
             cognitiveTests: cogTests,
           ),
           const SizedBox(height: 12),
+          _CircadianFatigueCard(checkIns: checkIns),
+          const SizedBox(height: 12),
           _FatigueHelpersBarriersCard(checkIns: checkIns),
           const SizedBox(height: 12),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.psychology_outlined),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: IconBadge(
+                icon: Icons.psychology_outlined,
+                backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
+                iconColor: Theme.of(context).colorScheme.onTertiaryContainer,
+              ),
               title: const Text('Cognitive Function Check'),
               subtitle: const Text(
                   '30s Symbol-Digit processing speed test & history'),
@@ -103,7 +133,14 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.battery_charging_full),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: IconBadge(
+                icon: Icons.battery_charging_full,
+                backgroundColor:
+                    Theme.of(context).colorScheme.secondaryContainer,
+                iconColor: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
               title: const Text('Fatigue Impact Check (MFIS-5)'),
               subtitle: const Text(
                   'Validated 5-item physical, cognitive & social fatigue scale'),
@@ -114,7 +151,28 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.medication_outlined),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: IconBadge(
+                icon: Icons.favorite_outline,
+                backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
+                iconColor: Theme.of(context).colorScheme.onTertiaryContainer,
+              ),
+              title: const Text('Mood & Anxiety Check (PHQ-2 / GAD-2)'),
+              subtitle: const Text(
+                  'Brief 4-item invisible mood & anxiety screener for clinic prep'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/mood'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              leading: const IconBadge(
+                icon: Icons.medication_outlined,
+              ),
               title: const Text('Active Medications'),
               subtitle: Text(
                 meds.isEmpty
@@ -126,23 +184,18 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'Flare / Relapse Log',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: () => showAddFlareDialog(context, ref),
-                icon: const Icon(Icons.warning_amber_rounded),
-                label: const Text('Log Flare'),
-              ),
-            ],
+          SectionHeading(
+            title: 'Flare / Relapse Log',
+            icon: Icons.local_fire_department_outlined,
+            badgeColor: Theme.of(context).colorScheme.errorContainer,
+            iconColor: Theme.of(context).colorScheme.onErrorContainer,
+            trailing: TextButton.icon(
+              onPressed: () => showAddFlareDialog(context, ref),
+              icon: const Icon(Icons.warning_amber_rounded),
+              label: const Text('Log Flare'),
+            ),
           ),
+          const SizedBox(height: 8),
           if (flares.isEmpty)
             const Card(
               child: Padding(
@@ -188,9 +241,9 @@ class DashboardScreen extends ConsumerWidget {
               );
             }),
           const SizedBox(height: 20),
-          Text(
-            'Recent Check-Ins',
-            style: Theme.of(context).textTheme.titleMedium,
+          const SectionHeading(
+            title: 'Recent Check-Ins',
+            icon: Icons.history,
           ),
           const SizedBox(height: 8),
           if (checkIns.isEmpty)
@@ -225,6 +278,83 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
+class _CircadianFatigueCard extends StatelessWidget {
+  const _CircadianFatigueCard({required this.checkIns});
+
+  final List<SymptomCheckIn> checkIns;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final summary = CircadianFatigueLogic.summarize(checkIns);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeading(
+              title: 'Time-of-Day Fatigue Pattern',
+              icon: Icons.schedule_outlined,
+              trailing: summary.afternoonDipDetected
+                  ? MetricPill(
+                      label: 'Afternoon Dip',
+                      backgroundColor: scheme.secondaryContainer,
+                      foregroundColor: scheme.onSecondaryContainer,
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            for (final bucket in summary.buckets)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${bucket.window.label} (${bucket.window.timeRange})',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          bucket.count == 0
+                              ? 'No logs'
+                              : '${bucket.avgFatigue.toStringAsFixed(1)}/5 (${bucket.count}x)',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: bucket.count > 0
+                          ? (bucket.avgFatigue / 5.0).clamp(0.0, 1.0)
+                          : 0.0,
+                      color: bucket.window == CircadianWindow.afternoon &&
+                              summary.afternoonDipDetected
+                          ? scheme.secondary
+                          : scheme.primary,
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              summary.insight,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FatigueHelpersBarriersCard extends StatelessWidget {
   const _FatigueHelpersBarriersCard({required this.checkIns});
 
@@ -240,17 +370,9 @@ class _FatigueHelpersBarriersCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.insights_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Your Fatigue Helpers & Barriers',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
+            const SectionHeading(
+              title: 'Your Fatigue Helpers & Barriers',
+              icon: Icons.insights_outlined,
             ),
             const SizedBox(height: 6),
             if (summary.topHelpers.isEmpty && summary.topBarriers.isEmpty)

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import 'medication_logic.dart';
 
 final activeMedicationsProvider = StreamProvider<List<Medication>>((ref) {
@@ -46,28 +47,39 @@ class MedicationsScreen extends ConsumerWidget {
                 const Card(
                   child: Padding(
                     padding: EdgeInsets.all(20),
-                    child: Text(
-                      'No medications added yet.\nTap "Add Med" to track DMTs, injections, infusions, or daily symptom meds.',
+                    child: Row(
+                      children: [
+                        IconBadge(icon: Icons.medication_outlined),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'No medications added yet.\nTap "Add Med" to track DMTs, injections, infusions, or daily symptom meds.',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 )
               else
-                ...meds.map((med) => _MedicationCard(
-                      medication: med,
-                      recentLogs: logs
-                          .where((l) => l.medicationId == med.id)
-                          .toList(),
-                      onEdit: () => _showMedicationFormDialog(
-                        context,
-                        ref,
-                        existing: med,
+                ...meds.map((med) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _MedicationCard(
+                        medication: med,
+                        recentLogs: logs
+                            .where((l) => l.medicationId == med.id)
+                            .toList(),
+                        onEdit: () => _showMedicationFormDialog(
+                          context,
+                          ref,
+                          existing: med,
+                        ),
                       ),
                     )),
             ],
             endChildren: [
-              Text(
-                'Recent Dose History',
-                style: Theme.of(context).textTheme.titleMedium,
+              const SectionHeading(
+                title: 'Recent Dose History',
+                icon: Icons.history,
               ),
               const SizedBox(height: 8),
               if (logs.isEmpty)

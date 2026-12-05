@@ -40,6 +40,9 @@ class _AppBootstrap extends ConsumerStatefulWidget {
 
 class _AppBootstrapState extends ConsumerState<_AppBootstrap>
     with WidgetsBindingObserver {
+  bool _privacyShield = false;
+  late bool _lockEnabled = ref.read(initialLockEnabledProvider);
+
   @override
   void initState() {
     super.initState();
@@ -54,18 +57,53 @@ class _AppBootstrapState extends ConsumerState<_AppBootstrap>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused ||
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
+      if (_lockEnabled && mounted && !_privacyShield) {
+        setState(() => _privacyShield = true);
+      }
       ref.read(securityServiceProvider).isLockEnabled().then((enabled) {
-        if (enabled && mounted) {
+        if (!mounted) return;
+        _lockEnabled = enabled;
+        if (enabled &&
+            (state == AppLifecycleState.paused ||
+                state == AppLifecycleState.hidden)) {
           ref.read(isUnlockedProvider.notifier).lock();
         }
+        if (!enabled && _privacyShield) {
+          setState(() => _privacyShield = false);
+        }
+      });
+    } else if (state == AppLifecycleState.resumed) {
+      if (_privacyShield && mounted) {
+        setState(() => _privacyShield = false);
+      }
+      ref.read(securityServiceProvider).isLockEnabled().then((enabled) {
+        if (mounted) _lockEnabled = enabled;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_privacyShield) {
+      return const MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.shield_outlined, size: 56),
+                SizedBox(height: 12),
+                Text('MS Companion Protected'),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return const MsCompanionApp();
   }
 }

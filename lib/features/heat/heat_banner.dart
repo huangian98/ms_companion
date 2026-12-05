@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import 'heat_service.dart';
 
 final heatServiceProvider = Provider<HeatService>((ref) {
@@ -53,15 +54,26 @@ class HeatBanner extends ConsumerWidget {
       ),
       data: (snap) {
         final isWarn = snap.isWarning;
+        final scheme = Theme.of(context).colorScheme;
         final bgColor = isWarn
-            ? Theme.of(context).colorScheme.errorContainer
-            : Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.4);
-        final fgColor = isWarn
-            ? Theme.of(context).colorScheme.onErrorContainer
-            : Theme.of(context).colorScheme.onSurface;
+            ? scheme.errorContainer
+            : scheme.primaryContainer.withValues(alpha: 0.42);
+        final fgColor = isWarn ? scheme.onErrorContainer : scheme.onSurface;
+        final badgeBg = isWarn
+            ? scheme.error.withValues(alpha: 0.16)
+            : scheme.primary.withValues(alpha: 0.14);
+        final badgeFg = isWarn ? scheme.onErrorContainer : scheme.primary;
 
         return Card(
           color: bgColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(
+              color: isWarn
+                  ? scheme.error.withValues(alpha: 0.5)
+                  : scheme.primary.withValues(alpha: 0.25),
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -69,11 +81,17 @@ class HeatBanner extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      isWarn ? Icons.warning_amber_rounded : Icons.wb_sunny_outlined,
-                      color: fgColor,
+                    IconBadge(
+                      icon: isWarn
+                          ? Icons.warning_amber_rounded
+                          : Icons.wb_sunny_outlined,
+                      size: 36,
+                      iconSize: 19,
+                      borderRadius: 10,
+                      backgroundColor: badgeBg,
+                      iconColor: badgeFg,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         isWarn
@@ -82,7 +100,7 @@ class HeatBanner extends ConsumerWidget {
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
-                            ?.copyWith(color: fgColor),
+                            ?.copyWith(color: fgColor, fontWeight: FontWeight.w700),
                       ),
                     ),
                     IconButton(

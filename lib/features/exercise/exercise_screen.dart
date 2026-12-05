@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import '../heat/heat_banner.dart';
 import 'exercise_catalog.dart';
 
@@ -41,13 +42,16 @@ class ExerciseScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('Error loading exercise logs: $e')),
         data: (logs) {
           final weeklyMinutes = ExerciseLogic.weeklyActiveMinutes(logs);
+          final mindfulnessList = ExerciseLogic.mindfulnessRoutines(routines);
+          final movementList = ExerciseLogic.movementRoutines(routines);
+          final scheme = Theme.of(context).colorScheme;
           return FoldableTwoPane(
             startFlex: 6,
             endFlex: 5,
             startChildren: [
               if (heatWarning || lowSpoon) ...[
                 Card(
-                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  color: scheme.tertiaryContainer,
                   child: ListTile(
                     leading: const Icon(Icons.ac_unit),
                     title: Text(
@@ -66,7 +70,9 @@ class ExerciseScreen extends ConsumerWidget {
               ],
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.timer_outlined),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: const IconBadge(icon: Icons.timer_outlined),
                   title: const Text('Weekly Active Movement'),
                   subtitle: Text(
                     '$weeklyMinutes min across the last 7 days',
@@ -74,22 +80,43 @@ class ExerciseScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Guided MS-Friendly Routines',
-                style: Theme.of(context).textTheme.titleMedium,
+              SectionHeading(
+                title: 'Mindful Pain & Stress Relief (MBCT)',
+                subtitle: 'Audio-free zero-spoon sessions for pain, stress & sleep reset',
+                icon: Icons.self_improvement,
+                badgeColor: scheme.tertiaryContainer,
+                iconColor: scheme.onTertiaryContainer,
               ),
               const SizedBox(height: 8),
-              ...routines.map(
-                (routine) => _RoutineCard(
-                  routine: routine,
-                  onStart: () => _startGuidedRoutine(context, ref, routine),
+              ...mindfulnessList.map(
+                (routine) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _RoutineCard(
+                    routine: routine,
+                    onStart: () => _startGuidedRoutine(context, ref, routine),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const SectionHeading(
+                title: 'Guided MS-Friendly Routines',
+                icon: Icons.directions_run,
+              ),
+              const SizedBox(height: 8),
+              ...movementList.map(
+                (routine) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _RoutineCard(
+                    routine: routine,
+                    onStart: () => _startGuidedRoutine(context, ref, routine),
+                  ),
                 ),
               ),
             ],
             endChildren: [
-              Text(
-                'Recent Exercise History',
-                style: Theme.of(context).textTheme.titleMedium,
+              const SectionHeading(
+                title: 'Recent Exercise History',
+                icon: Icons.history,
               ),
               const SizedBox(height: 8),
               if (logs.isEmpty)
@@ -267,6 +294,7 @@ class ExerciseScreen extends ConsumerWidget {
                       DropdownMenuItem(value: 'seated', child: Text('Seated / Chair')),
                       DropdownMenuItem(value: 'balance', child: Text('Balance & Core')),
                       DropdownMenuItem(value: 'breathwork', child: Text('Breathwork')),
+                      DropdownMenuItem(value: 'mindfulness', child: Text('Mindfulness / MBCT')),
                     ],
                     onChanged: (v) {
                       if (v != null) setState(() => category = v);
@@ -537,9 +565,30 @@ class _GuidedRoutineDialogState extends State<_GuidedRoutineDialog> {
     super.dispose();
   }
 
+  String _breathPhaseCue() {
+    final cycle = _totalActiveSeconds % 12;
+    if (cycle < 4) return 'Breathe in slowly... (4s)';
+    if (cycle < 6) return 'Soft hold... (2s)';
+    return 'Long gentle exhale... (6s)';
+  }
+
   @override
   Widget build(BuildContext context) {
     final stepCount = widget.routine.steps.length;
+    final showBreathPacer = !_inRest &&
+        (widget.routine.category == 'mindfulness' ||
+            widget.routine.category == 'breathwork');
+    final stepProgress = _currentStep.durationSeconds > 0
+        ? (1.0 -
+                ((_inRest
+                        ? _secondsRemaining /
+                            (_currentStep.restSeconds > 0
+                                ? _currentStep.restSeconds
+                                : 1)
+                        : _secondsRemaining / _currentStep.durationSeconds)))
+            .clamp(0.0, 1.0)
+        : 0.0;
+
     return AlertDialog(
       title: Text(
         _inRest
@@ -556,6 +605,21 @@ class _GuidedRoutineDialogState extends State<_GuidedRoutineDialog> {
               style: Theme.of(context).textTheme.displaySmall,
             ),
           ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(value: stepProgress),
+          if (showBreathPacer) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: MetricPill(
+                icon: Icons.air,
+                label: _breathPhaseCue(),
+                backgroundColor:
+                    Theme.of(context).colorScheme.tertiaryContainer,
+                foregroundColor:
+                    Theme.of(context).colorScheme.onTertiaryContainer,
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_inRest)
             const Text(

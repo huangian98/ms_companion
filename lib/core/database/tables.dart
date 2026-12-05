@@ -202,6 +202,12 @@ class CompanionProfiles extends Table {
   TextColumn get lastCozySleepDate =>
       text().withDefault(const Constant(''))();
   DateTimeColumn get lastCozySleepAt => dateTime().nullable()();
+  IntColumn get dailySideQuestXpEarned =>
+      integer().withDefault(const Constant(0))();
+  IntColumn get dailySideQuestTreatsEarned =>
+      integer().withDefault(const Constant(0))();
+  TextColumn get lastSideQuestDate =>
+      text().withDefault(const Constant(''))();
   IntColumn get weeklyMissionRerollsUsed =>
       integer().withDefault(const Constant(0))();
   TextColumn get lastMissionRerollWeek =>
@@ -263,5 +269,15 @@ class MfisCheckIns extends Table {
   IntColumn get physicalScore => integer()();
   IntColumn get cognitiveScore => integer()();
   IntColumn get psychosocialScore => integer()();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+}
+
+/// Ultra-brief 4-item PHQ-4 (PHQ-2 depression + GAD-2 anxiety) mood screening logs.
+class MoodScreenings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get completedAt => dateTime()();
+  IntColumn get phq2Score => integer()();
+  IntColumn get gad2Score => integer()();
+  IntColumn get totalScore => integer()();
   TextColumn get notes => text().withDefault(const Constant(''))();
 }

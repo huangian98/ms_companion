@@ -223,7 +223,7 @@ void main() {
       '1234',
       saltBytes: List<int>.filled(16, 7),
     );
-    expect(hashed, startsWith('pbkdf2:'));
+    expect(hashed, startsWith('pbkdf2_v2:'));
     expect(SecurityService.verifyPinHash('1234', hashed), isTrue);
     expect(SecurityService.verifyPinHash('9999', hashed), isFalse);
   });

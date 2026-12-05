@@ -11,6 +11,7 @@ import '../../core/database/app_database.dart';
 import '../medications/medication_logic.dart';
 import '../symptoms/cognitive_test_logic.dart';
 import '../symptoms/fatigue_factors_logic.dart';
+import '../symptoms/mood_screener_logic.dart';
 
 class ReportService {
   /// Builds a Neurologist Visit Prep PDF in memory.
@@ -23,6 +24,7 @@ class ReportService {
     List<ExerciseLog> exerciseLogs = const [],
     List<CognitiveTest> cognitiveTests = const [],
     List<MfisCheckIn> mfisCheckIns = const [],
+    List<MoodScreening> moodScreenings = const [],
   }) async {
     final doc = pw.Document();
     final adherence = MedicationLogic.calculateAdherencePercent(medLogs);
@@ -132,6 +134,28 @@ class ReportService {
                 'Top Barriers: ${factorSummary.topBarriers.take(4).map((e) => '${e.key} (${e.value}x)').join(', ')}',
               ),
           ],
+          pw.SizedBox(height: 16),
+          pw.Header(
+            level: 1,
+            child: pw.Text('Mood & Anxiety Screening (PHQ-2 / GAD-2)'),
+          ),
+          if (moodScreenings.isEmpty)
+            pw.Text('No PHQ-2 / GAD-2 mood screenings recorded.')
+          else
+            ...moodScreenings.take(5).map((m) {
+              final eval = MoodScreenerLogic.evaluateTotals(
+                phq2Score: m.phq2Score,
+                gad2Score: m.gad2Score,
+              );
+              final flags = [
+                if (eval.phq2Elevated) 'PHQ-2 elevated (>=3)',
+                if (eval.gad2Elevated) 'GAD-2 elevated (>=3)',
+              ].join(', ');
+              return pw.Bullet(
+                text:
+                    '${DateFormat.yMMMd().format(m.completedAt)}: PHQ-2 ${m.phq2Score}/6, GAD-2 ${m.gad2Score}/6, Total ${m.totalScore}/12 (${eval.severityLabel}${flags.isNotEmpty ? '; $flags' : ''})',
+              );
+            }),
         ],
       ),
     );

@@ -13,6 +13,7 @@ import '../../features/companion/companion_logic.dart';
 import '../../features/companion/daily_missions_logic.dart';
 import '../../features/pacing/pacing_logic.dart';
 import '../../features/symptoms/morning_checkin_logic.dart';
+import '../security/security_service.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -37,13 +38,19 @@ part 'app_database.g.dart';
     MfisCheckIns,
     DailyMissions,
     MorningCheckIns,
+    MoodScreenings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// Opens the encrypted SQLCipher database on device.
+  /// Opens the encrypted SQLCipher database on device and verifies cipher activation.
   static Future<AppDatabase> openEncrypted(String encryptionKey) async {
+    if (!SecurityService.isValidHexKey(encryptionKey)) {
+      throw ArgumentError(
+        'Database encryption key must be a 64-character hex string.',
+      );
+    }
     if (Platform.isAndroid) {
       open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
     }
@@ -55,12 +62,36 @@ class AppDatabase extends _$AppDatabase {
       setup: (rawDb) {
         final escaped = encryptionKey.replaceAll("'", "''");
         rawDb.execute("PRAGMA key = '$escaped';");
+        final cipherRows = rawDb.select('PRAGMA cipher_version;');
+        final cipherVersion = cipherRows.isNotEmpty
+            ? cipherRows.first.values.first?.toString().trim() ?? ''
+            : '';
+        if (cipherVersion.isEmpty) {
+          throw StateError(
+            'SQLCipher encryption engine unavailable; refusing plaintext storage.',
+          );
+        }
         rawDb.execute('PRAGMA cipher_compatibility = 4;');
+        rawDb.execute('PRAGMA cipher_memory_security = ON;');
+        rawDb.execute('PRAGMA secure_delete = ON;');
+        rawDb.execute('PRAGMA temp_store = MEMORY;');
+        rawDb.execute('PRAGMA foreign_keys = ON;');
       },
     );
     final db = AppDatabase(executor);
     await db.ensureDefaults();
     return db;
+  }
+
+  /// Rotates the live SQLCipher encryption key via PRAGMA rekey.
+  Future<void> rekeyDatabase(String newHexKey) async {
+    if (!SecurityService.isValidHexKey(newHexKey)) {
+      throw ArgumentError(
+        'New database encryption key must be a 64-character hex string.',
+      );
+    }
+    final escaped = newHexKey.replaceAll("'", "''");
+    await customStatement("PRAGMA rekey = '$escaped';");
   }
 
   /// In-memory database for unit tests.
@@ -69,7 +100,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +160,17 @@ class AppDatabase extends _$AppDatabase {
                 companionProfiles, companionProfiles.lastCozySleepDate);
             await m.addColumn(
                 companionProfiles, companionProfiles.lastCozySleepAt);
+          }
+          if (from < 13) {
+            await m.addColumn(
+                companionProfiles, companionProfiles.dailySideQuestXpEarned);
+            await m.addColumn(
+                companionProfiles, companionProfiles.dailySideQuestTreatsEarned);
+            await m.addColumn(
+                companionProfiles, companionProfiles.lastSideQuestDate);
+          }
+          if (from < 14) {
+            await m.createTable(moodScreenings);
           }
         },
       );
@@ -456,6 +498,43 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
     return true;
+  }
+
+  /// Completes a Companion Side Quest with daily cap (30 XP & 3 treats/day).
+  Future<({int grantedXp, int grantedTreats})> completeSideQuest({
+    int xpReward = CompanionLogic.sideQuestXpReward,
+    int treatReward = CompanionLogic.sideQuestTreatReward,
+    DateTime? now,
+  }) async {
+    final timestamp = now ?? DateTime.now();
+    final existing = await getCompanionProfile();
+    final quota = CompanionLogic.evaluateSideQuestQuota(
+      xpEarnedToday: existing.dailySideQuestXpEarned,
+      treatsEarnedToday: existing.dailySideQuestTreatsEarned,
+      lastSideQuestDate: existing.lastSideQuestDate,
+      now: timestamp,
+    );
+    final grantedXp = xpReward.clamp(0, quota.xpRemainingToday);
+    final grantedTreats = treatReward.clamp(0, quota.treatsRemainingToday);
+    if (grantedXp == 0 && grantedTreats == 0) {
+      return (grantedXp: 0, grantedTreats: 0);
+    }
+
+    await (update(companionProfiles)..where((t) => t.id.equals(existing.id)))
+        .write(
+      CompanionProfilesCompanion(
+        xp: Value((existing.xp + grantedXp).clamp(0, 1000000)),
+        treats: Value((existing.treats + grantedTreats).clamp(0, 999)),
+        happiness: Value((existing.happiness + 5).clamp(0, 100)),
+        calmEnergy: Value((existing.calmEnergy + 10).clamp(0, 100)),
+        dailySideQuestXpEarned: Value(quota.xpEarnedToday + grantedXp),
+        dailySideQuestTreatsEarned:
+            Value(quota.treatsEarnedToday + grantedTreats),
+        lastSideQuestDate: Value(CompanionLogic.dayKey(timestamp)),
+        lastInteractedAt: Value(timestamp),
+      ),
+    );
+    return (grantedXp: grantedXp, grantedTreats: grantedTreats);
   }
 
   // --- Pacing Tasks (Stamina Credits Planner) ---
@@ -847,4 +926,17 @@ class AppDatabase extends _$AppDatabase {
       }
     }
   }
+
+  // --- Mood & Anxiety Screenings (PHQ-2 / GAD-2 / PHQ-4) ---
+  Stream<List<MoodScreening>> watchMoodScreenings({int limit = 30}) =>
+      (select(moodScreenings)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> addMoodScreening(MoodScreeningsCompanion entry) =>
+      into(moodScreenings).insert(entry);
+
+  Future<int> deleteMoodScreening(int id) =>
+      (delete(moodScreenings)..where((t) => t.id.equals(id))).go();
 }

@@ -6783,6 +6783,42 @@ class $CompanionProfilesTable extends CompanionProfiles
         type: DriftSqlType.dateTime,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _dailySideQuestXpEarnedMeta =
+      const VerificationMeta('dailySideQuestXpEarned');
+  @override
+  late final GeneratedColumn<int> dailySideQuestXpEarned = GeneratedColumn<int>(
+    'daily_side_quest_xp_earned',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _dailySideQuestTreatsEarnedMeta =
+      const VerificationMeta('dailySideQuestTreatsEarned');
+  @override
+  late final GeneratedColumn<int> dailySideQuestTreatsEarned =
+      GeneratedColumn<int>(
+        'daily_side_quest_treats_earned',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      );
+  static const VerificationMeta _lastSideQuestDateMeta = const VerificationMeta(
+    'lastSideQuestDate',
+  );
+  @override
+  late final GeneratedColumn<String> lastSideQuestDate =
+      GeneratedColumn<String>(
+        'last_side_quest_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
   static const VerificationMeta _weeklyMissionRerollsUsedMeta =
       const VerificationMeta('weeklyMissionRerollsUsed');
   @override
@@ -6840,6 +6876,9 @@ class $CompanionProfilesTable extends CompanionProfiles
     dailyCozySleepCount,
     lastCozySleepDate,
     lastCozySleepAt,
+    dailySideQuestXpEarned,
+    dailySideQuestTreatsEarned,
+    lastSideQuestDate,
     weeklyMissionRerollsUsed,
     lastMissionRerollWeek,
     lastInteractedAt,
@@ -6991,6 +7030,33 @@ class $CompanionProfilesTable extends CompanionProfiles
         ),
       );
     }
+    if (data.containsKey('daily_side_quest_xp_earned')) {
+      context.handle(
+        _dailySideQuestXpEarnedMeta,
+        dailySideQuestXpEarned.isAcceptableOrUnknown(
+          data['daily_side_quest_xp_earned']!,
+          _dailySideQuestXpEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('daily_side_quest_treats_earned')) {
+      context.handle(
+        _dailySideQuestTreatsEarnedMeta,
+        dailySideQuestTreatsEarned.isAcceptableOrUnknown(
+          data['daily_side_quest_treats_earned']!,
+          _dailySideQuestTreatsEarnedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_side_quest_date')) {
+      context.handle(
+        _lastSideQuestDateMeta,
+        lastSideQuestDate.isAcceptableOrUnknown(
+          data['last_side_quest_date']!,
+          _lastSideQuestDateMeta,
+        ),
+      );
+    }
     if (data.containsKey('weekly_mission_rerolls_used')) {
       context.handle(
         _weeklyMissionRerollsUsedMeta,
@@ -7103,6 +7169,18 @@ class $CompanionProfilesTable extends CompanionProfiles
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_cozy_sleep_at'],
       ),
+      dailySideQuestXpEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_side_quest_xp_earned'],
+      )!,
+      dailySideQuestTreatsEarned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}daily_side_quest_treats_earned'],
+      )!,
+      lastSideQuestDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_side_quest_date'],
+      )!,
       weeklyMissionRerollsUsed: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}weekly_mission_rerolls_used'],
@@ -7145,6 +7223,9 @@ class CompanionProfile extends DataClass
   final int dailyCozySleepCount;
   final String lastCozySleepDate;
   final DateTime? lastCozySleepAt;
+  final int dailySideQuestXpEarned;
+  final int dailySideQuestTreatsEarned;
+  final String lastSideQuestDate;
   final int weeklyMissionRerollsUsed;
   final String lastMissionRerollWeek;
   final DateTime? lastInteractedAt;
@@ -7168,6 +7249,9 @@ class CompanionProfile extends DataClass
     required this.dailyCozySleepCount,
     required this.lastCozySleepDate,
     this.lastCozySleepAt,
+    required this.dailySideQuestXpEarned,
+    required this.dailySideQuestTreatsEarned,
+    required this.lastSideQuestDate,
     required this.weeklyMissionRerollsUsed,
     required this.lastMissionRerollWeek,
     this.lastInteractedAt,
@@ -7196,6 +7280,11 @@ class CompanionProfile extends DataClass
     if (!nullToAbsent || lastCozySleepAt != null) {
       map['last_cozy_sleep_at'] = Variable<DateTime>(lastCozySleepAt);
     }
+    map['daily_side_quest_xp_earned'] = Variable<int>(dailySideQuestXpEarned);
+    map['daily_side_quest_treats_earned'] = Variable<int>(
+      dailySideQuestTreatsEarned,
+    );
+    map['last_side_quest_date'] = Variable<String>(lastSideQuestDate);
     map['weekly_mission_rerolls_used'] = Variable<int>(
       weeklyMissionRerollsUsed,
     );
@@ -7229,6 +7318,9 @@ class CompanionProfile extends DataClass
       lastCozySleepAt: lastCozySleepAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastCozySleepAt),
+      dailySideQuestXpEarned: Value(dailySideQuestXpEarned),
+      dailySideQuestTreatsEarned: Value(dailySideQuestTreatsEarned),
+      lastSideQuestDate: Value(lastSideQuestDate),
       weeklyMissionRerollsUsed: Value(weeklyMissionRerollsUsed),
       lastMissionRerollWeek: Value(lastMissionRerollWeek),
       lastInteractedAt: lastInteractedAt == null && nullToAbsent
@@ -7264,6 +7356,13 @@ class CompanionProfile extends DataClass
       ),
       lastCozySleepDate: serializer.fromJson<String>(json['lastCozySleepDate']),
       lastCozySleepAt: serializer.fromJson<DateTime?>(json['lastCozySleepAt']),
+      dailySideQuestXpEarned: serializer.fromJson<int>(
+        json['dailySideQuestXpEarned'],
+      ),
+      dailySideQuestTreatsEarned: serializer.fromJson<int>(
+        json['dailySideQuestTreatsEarned'],
+      ),
+      lastSideQuestDate: serializer.fromJson<String>(json['lastSideQuestDate']),
       weeklyMissionRerollsUsed: serializer.fromJson<int>(
         json['weeklyMissionRerollsUsed'],
       ),
@@ -7298,6 +7397,11 @@ class CompanionProfile extends DataClass
       'dailyCozySleepCount': serializer.toJson<int>(dailyCozySleepCount),
       'lastCozySleepDate': serializer.toJson<String>(lastCozySleepDate),
       'lastCozySleepAt': serializer.toJson<DateTime?>(lastCozySleepAt),
+      'dailySideQuestXpEarned': serializer.toJson<int>(dailySideQuestXpEarned),
+      'dailySideQuestTreatsEarned': serializer.toJson<int>(
+        dailySideQuestTreatsEarned,
+      ),
+      'lastSideQuestDate': serializer.toJson<String>(lastSideQuestDate),
       'weeklyMissionRerollsUsed': serializer.toJson<int>(
         weeklyMissionRerollsUsed,
       ),
@@ -7326,6 +7430,9 @@ class CompanionProfile extends DataClass
     int? dailyCozySleepCount,
     String? lastCozySleepDate,
     Value<DateTime?> lastCozySleepAt = const Value.absent(),
+    int? dailySideQuestXpEarned,
+    int? dailySideQuestTreatsEarned,
+    String? lastSideQuestDate,
     int? weeklyMissionRerollsUsed,
     String? lastMissionRerollWeek,
     Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -7351,6 +7458,11 @@ class CompanionProfile extends DataClass
     lastCozySleepAt: lastCozySleepAt.present
         ? lastCozySleepAt.value
         : this.lastCozySleepAt,
+    dailySideQuestXpEarned:
+        dailySideQuestXpEarned ?? this.dailySideQuestXpEarned,
+    dailySideQuestTreatsEarned:
+        dailySideQuestTreatsEarned ?? this.dailySideQuestTreatsEarned,
+    lastSideQuestDate: lastSideQuestDate ?? this.lastSideQuestDate,
     weeklyMissionRerollsUsed:
         weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
     lastMissionRerollWeek: lastMissionRerollWeek ?? this.lastMissionRerollWeek,
@@ -7403,6 +7515,15 @@ class CompanionProfile extends DataClass
       lastCozySleepAt: data.lastCozySleepAt.present
           ? data.lastCozySleepAt.value
           : this.lastCozySleepAt,
+      dailySideQuestXpEarned: data.dailySideQuestXpEarned.present
+          ? data.dailySideQuestXpEarned.value
+          : this.dailySideQuestXpEarned,
+      dailySideQuestTreatsEarned: data.dailySideQuestTreatsEarned.present
+          ? data.dailySideQuestTreatsEarned.value
+          : this.dailySideQuestTreatsEarned,
+      lastSideQuestDate: data.lastSideQuestDate.present
+          ? data.lastSideQuestDate.value
+          : this.lastSideQuestDate,
       weeklyMissionRerollsUsed: data.weeklyMissionRerollsUsed.present
           ? data.weeklyMissionRerollsUsed.value
           : this.weeklyMissionRerollsUsed,
@@ -7437,6 +7558,9 @@ class CompanionProfile extends DataClass
           ..write('dailyCozySleepCount: $dailyCozySleepCount, ')
           ..write('lastCozySleepDate: $lastCozySleepDate, ')
           ..write('lastCozySleepAt: $lastCozySleepAt, ')
+          ..write('dailySideQuestXpEarned: $dailySideQuestXpEarned, ')
+          ..write('dailySideQuestTreatsEarned: $dailySideQuestTreatsEarned, ')
+          ..write('lastSideQuestDate: $lastSideQuestDate, ')
           ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
           ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
           ..write('lastInteractedAt: $lastInteractedAt')
@@ -7465,6 +7589,9 @@ class CompanionProfile extends DataClass
     dailyCozySleepCount,
     lastCozySleepDate,
     lastCozySleepAt,
+    dailySideQuestXpEarned,
+    dailySideQuestTreatsEarned,
+    lastSideQuestDate,
     weeklyMissionRerollsUsed,
     lastMissionRerollWeek,
     lastInteractedAt,
@@ -7492,6 +7619,9 @@ class CompanionProfile extends DataClass
           other.dailyCozySleepCount == this.dailyCozySleepCount &&
           other.lastCozySleepDate == this.lastCozySleepDate &&
           other.lastCozySleepAt == this.lastCozySleepAt &&
+          other.dailySideQuestXpEarned == this.dailySideQuestXpEarned &&
+          other.dailySideQuestTreatsEarned == this.dailySideQuestTreatsEarned &&
+          other.lastSideQuestDate == this.lastSideQuestDate &&
           other.weeklyMissionRerollsUsed == this.weeklyMissionRerollsUsed &&
           other.lastMissionRerollWeek == this.lastMissionRerollWeek &&
           other.lastInteractedAt == this.lastInteractedAt);
@@ -7517,6 +7647,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
   final Value<int> dailyCozySleepCount;
   final Value<String> lastCozySleepDate;
   final Value<DateTime?> lastCozySleepAt;
+  final Value<int> dailySideQuestXpEarned;
+  final Value<int> dailySideQuestTreatsEarned;
+  final Value<String> lastSideQuestDate;
   final Value<int> weeklyMissionRerollsUsed;
   final Value<String> lastMissionRerollWeek;
   final Value<DateTime?> lastInteractedAt;
@@ -7540,6 +7673,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     this.dailyCozySleepCount = const Value.absent(),
     this.lastCozySleepDate = const Value.absent(),
     this.lastCozySleepAt = const Value.absent(),
+    this.dailySideQuestXpEarned = const Value.absent(),
+    this.dailySideQuestTreatsEarned = const Value.absent(),
+    this.lastSideQuestDate = const Value.absent(),
     this.weeklyMissionRerollsUsed = const Value.absent(),
     this.lastMissionRerollWeek = const Value.absent(),
     this.lastInteractedAt = const Value.absent(),
@@ -7564,6 +7700,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     this.dailyCozySleepCount = const Value.absent(),
     this.lastCozySleepDate = const Value.absent(),
     this.lastCozySleepAt = const Value.absent(),
+    this.dailySideQuestXpEarned = const Value.absent(),
+    this.dailySideQuestTreatsEarned = const Value.absent(),
+    this.lastSideQuestDate = const Value.absent(),
     this.weeklyMissionRerollsUsed = const Value.absent(),
     this.lastMissionRerollWeek = const Value.absent(),
     this.lastInteractedAt = const Value.absent(),
@@ -7588,6 +7727,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     Expression<int>? dailyCozySleepCount,
     Expression<String>? lastCozySleepDate,
     Expression<DateTime>? lastCozySleepAt,
+    Expression<int>? dailySideQuestXpEarned,
+    Expression<int>? dailySideQuestTreatsEarned,
+    Expression<String>? lastSideQuestDate,
     Expression<int>? weeklyMissionRerollsUsed,
     Expression<String>? lastMissionRerollWeek,
     Expression<DateTime>? lastInteractedAt,
@@ -7613,6 +7755,11 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
         'daily_cozy_sleep_count': dailyCozySleepCount,
       if (lastCozySleepDate != null) 'last_cozy_sleep_date': lastCozySleepDate,
       if (lastCozySleepAt != null) 'last_cozy_sleep_at': lastCozySleepAt,
+      if (dailySideQuestXpEarned != null)
+        'daily_side_quest_xp_earned': dailySideQuestXpEarned,
+      if (dailySideQuestTreatsEarned != null)
+        'daily_side_quest_treats_earned': dailySideQuestTreatsEarned,
+      if (lastSideQuestDate != null) 'last_side_quest_date': lastSideQuestDate,
       if (weeklyMissionRerollsUsed != null)
         'weekly_mission_rerolls_used': weeklyMissionRerollsUsed,
       if (lastMissionRerollWeek != null)
@@ -7641,6 +7788,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     Value<int>? dailyCozySleepCount,
     Value<String>? lastCozySleepDate,
     Value<DateTime?>? lastCozySleepAt,
+    Value<int>? dailySideQuestXpEarned,
+    Value<int>? dailySideQuestTreatsEarned,
+    Value<String>? lastSideQuestDate,
     Value<int>? weeklyMissionRerollsUsed,
     Value<String>? lastMissionRerollWeek,
     Value<DateTime?>? lastInteractedAt,
@@ -7665,6 +7815,11 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
       dailyCozySleepCount: dailyCozySleepCount ?? this.dailyCozySleepCount,
       lastCozySleepDate: lastCozySleepDate ?? this.lastCozySleepDate,
       lastCozySleepAt: lastCozySleepAt ?? this.lastCozySleepAt,
+      dailySideQuestXpEarned:
+          dailySideQuestXpEarned ?? this.dailySideQuestXpEarned,
+      dailySideQuestTreatsEarned:
+          dailySideQuestTreatsEarned ?? this.dailySideQuestTreatsEarned,
+      lastSideQuestDate: lastSideQuestDate ?? this.lastSideQuestDate,
       weeklyMissionRerollsUsed:
           weeklyMissionRerollsUsed ?? this.weeklyMissionRerollsUsed,
       lastMissionRerollWeek:
@@ -7733,6 +7888,19 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
     if (lastCozySleepAt.present) {
       map['last_cozy_sleep_at'] = Variable<DateTime>(lastCozySleepAt.value);
     }
+    if (dailySideQuestXpEarned.present) {
+      map['daily_side_quest_xp_earned'] = Variable<int>(
+        dailySideQuestXpEarned.value,
+      );
+    }
+    if (dailySideQuestTreatsEarned.present) {
+      map['daily_side_quest_treats_earned'] = Variable<int>(
+        dailySideQuestTreatsEarned.value,
+      );
+    }
+    if (lastSideQuestDate.present) {
+      map['last_side_quest_date'] = Variable<String>(lastSideQuestDate.value);
+    }
     if (weeklyMissionRerollsUsed.present) {
       map['weekly_mission_rerolls_used'] = Variable<int>(
         weeklyMissionRerollsUsed.value,
@@ -7771,6 +7939,9 @@ class CompanionProfilesCompanion extends UpdateCompanion<CompanionProfile> {
           ..write('dailyCozySleepCount: $dailyCozySleepCount, ')
           ..write('lastCozySleepDate: $lastCozySleepDate, ')
           ..write('lastCozySleepAt: $lastCozySleepAt, ')
+          ..write('dailySideQuestXpEarned: $dailySideQuestXpEarned, ')
+          ..write('dailySideQuestTreatsEarned: $dailySideQuestTreatsEarned, ')
+          ..write('lastSideQuestDate: $lastSideQuestDate, ')
           ..write('weeklyMissionRerollsUsed: $weeklyMissionRerollsUsed, ')
           ..write('lastMissionRerollWeek: $lastMissionRerollWeek, ')
           ..write('lastInteractedAt: $lastInteractedAt')
@@ -10172,6 +10343,409 @@ class MorningCheckInsCompanion extends UpdateCompanion<MorningCheckIn> {
   }
 }
 
+class $MoodScreeningsTable extends MoodScreenings
+    with TableInfo<$MoodScreeningsTable, MoodScreening> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MoodScreeningsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phq2ScoreMeta = const VerificationMeta(
+    'phq2Score',
+  );
+  @override
+  late final GeneratedColumn<int> phq2Score = GeneratedColumn<int>(
+    'phq2_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gad2ScoreMeta = const VerificationMeta(
+    'gad2Score',
+  );
+  @override
+  late final GeneratedColumn<int> gad2Score = GeneratedColumn<int>(
+    'gad2_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalScoreMeta = const VerificationMeta(
+    'totalScore',
+  );
+  @override
+  late final GeneratedColumn<int> totalScore = GeneratedColumn<int>(
+    'total_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    completedAt,
+    phq2Score,
+    gad2Score,
+    totalScore,
+    notes,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mood_screenings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MoodScreening> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('phq2_score')) {
+      context.handle(
+        _phq2ScoreMeta,
+        phq2Score.isAcceptableOrUnknown(data['phq2_score']!, _phq2ScoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_phq2ScoreMeta);
+    }
+    if (data.containsKey('gad2_score')) {
+      context.handle(
+        _gad2ScoreMeta,
+        gad2Score.isAcceptableOrUnknown(data['gad2_score']!, _gad2ScoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gad2ScoreMeta);
+    }
+    if (data.containsKey('total_score')) {
+      context.handle(
+        _totalScoreMeta,
+        totalScore.isAcceptableOrUnknown(data['total_score']!, _totalScoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_totalScoreMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MoodScreening map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MoodScreening(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      phq2Score: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}phq2_score'],
+      )!,
+      gad2Score: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gad2_score'],
+      )!,
+      totalScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_score'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+    );
+  }
+
+  @override
+  $MoodScreeningsTable createAlias(String alias) {
+    return $MoodScreeningsTable(attachedDatabase, alias);
+  }
+}
+
+class MoodScreening extends DataClass implements Insertable<MoodScreening> {
+  final int id;
+  final DateTime completedAt;
+  final int phq2Score;
+  final int gad2Score;
+  final int totalScore;
+  final String notes;
+  const MoodScreening({
+    required this.id,
+    required this.completedAt,
+    required this.phq2Score,
+    required this.gad2Score,
+    required this.totalScore,
+    required this.notes,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    map['phq2_score'] = Variable<int>(phq2Score);
+    map['gad2_score'] = Variable<int>(gad2Score);
+    map['total_score'] = Variable<int>(totalScore);
+    map['notes'] = Variable<String>(notes);
+    return map;
+  }
+
+  MoodScreeningsCompanion toCompanion(bool nullToAbsent) {
+    return MoodScreeningsCompanion(
+      id: Value(id),
+      completedAt: Value(completedAt),
+      phq2Score: Value(phq2Score),
+      gad2Score: Value(gad2Score),
+      totalScore: Value(totalScore),
+      notes: Value(notes),
+    );
+  }
+
+  factory MoodScreening.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MoodScreening(
+      id: serializer.fromJson<int>(json['id']),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      phq2Score: serializer.fromJson<int>(json['phq2Score']),
+      gad2Score: serializer.fromJson<int>(json['gad2Score']),
+      totalScore: serializer.fromJson<int>(json['totalScore']),
+      notes: serializer.fromJson<String>(json['notes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'phq2Score': serializer.toJson<int>(phq2Score),
+      'gad2Score': serializer.toJson<int>(gad2Score),
+      'totalScore': serializer.toJson<int>(totalScore),
+      'notes': serializer.toJson<String>(notes),
+    };
+  }
+
+  MoodScreening copyWith({
+    int? id,
+    DateTime? completedAt,
+    int? phq2Score,
+    int? gad2Score,
+    int? totalScore,
+    String? notes,
+  }) => MoodScreening(
+    id: id ?? this.id,
+    completedAt: completedAt ?? this.completedAt,
+    phq2Score: phq2Score ?? this.phq2Score,
+    gad2Score: gad2Score ?? this.gad2Score,
+    totalScore: totalScore ?? this.totalScore,
+    notes: notes ?? this.notes,
+  );
+  MoodScreening copyWithCompanion(MoodScreeningsCompanion data) {
+    return MoodScreening(
+      id: data.id.present ? data.id.value : this.id,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      phq2Score: data.phq2Score.present ? data.phq2Score.value : this.phq2Score,
+      gad2Score: data.gad2Score.present ? data.gad2Score.value : this.gad2Score,
+      totalScore: data.totalScore.present
+          ? data.totalScore.value
+          : this.totalScore,
+      notes: data.notes.present ? data.notes.value : this.notes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoodScreening(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('phq2Score: $phq2Score, ')
+          ..write('gad2Score: $gad2Score, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, completedAt, phq2Score, gad2Score, totalScore, notes);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MoodScreening &&
+          other.id == this.id &&
+          other.completedAt == this.completedAt &&
+          other.phq2Score == this.phq2Score &&
+          other.gad2Score == this.gad2Score &&
+          other.totalScore == this.totalScore &&
+          other.notes == this.notes);
+}
+
+class MoodScreeningsCompanion extends UpdateCompanion<MoodScreening> {
+  final Value<int> id;
+  final Value<DateTime> completedAt;
+  final Value<int> phq2Score;
+  final Value<int> gad2Score;
+  final Value<int> totalScore;
+  final Value<String> notes;
+  const MoodScreeningsCompanion({
+    this.id = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.phq2Score = const Value.absent(),
+    this.gad2Score = const Value.absent(),
+    this.totalScore = const Value.absent(),
+    this.notes = const Value.absent(),
+  });
+  MoodScreeningsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime completedAt,
+    required int phq2Score,
+    required int gad2Score,
+    required int totalScore,
+    this.notes = const Value.absent(),
+  }) : completedAt = Value(completedAt),
+       phq2Score = Value(phq2Score),
+       gad2Score = Value(gad2Score),
+       totalScore = Value(totalScore);
+  static Insertable<MoodScreening> custom({
+    Expression<int>? id,
+    Expression<DateTime>? completedAt,
+    Expression<int>? phq2Score,
+    Expression<int>? gad2Score,
+    Expression<int>? totalScore,
+    Expression<String>? notes,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (phq2Score != null) 'phq2_score': phq2Score,
+      if (gad2Score != null) 'gad2_score': gad2Score,
+      if (totalScore != null) 'total_score': totalScore,
+      if (notes != null) 'notes': notes,
+    });
+  }
+
+  MoodScreeningsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? completedAt,
+    Value<int>? phq2Score,
+    Value<int>? gad2Score,
+    Value<int>? totalScore,
+    Value<String>? notes,
+  }) {
+    return MoodScreeningsCompanion(
+      id: id ?? this.id,
+      completedAt: completedAt ?? this.completedAt,
+      phq2Score: phq2Score ?? this.phq2Score,
+      gad2Score: gad2Score ?? this.gad2Score,
+      totalScore: totalScore ?? this.totalScore,
+      notes: notes ?? this.notes,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (phq2Score.present) {
+      map['phq2_score'] = Variable<int>(phq2Score.value);
+    }
+    if (gad2Score.present) {
+      map['gad2_score'] = Variable<int>(gad2Score.value);
+    }
+    if (totalScore.present) {
+      map['total_score'] = Variable<int>(totalScore.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MoodScreeningsCompanion(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('phq2Score: $phq2Score, ')
+          ..write('gad2Score: $gad2Score, ')
+          ..write('totalScore: $totalScore, ')
+          ..write('notes: $notes')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -10201,6 +10775,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MorningCheckInsTable morningCheckIns = $MorningCheckInsTable(
     this,
   );
+  late final $MoodScreeningsTable moodScreenings = $MoodScreeningsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -10224,6 +10799,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     mfisCheckIns,
     dailyMissions,
     morningCheckIns,
+    moodScreenings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -13851,6 +14427,9 @@ typedef $$CompanionProfilesTableCreateCompanionBuilder =
       Value<int> dailyCozySleepCount,
       Value<String> lastCozySleepDate,
       Value<DateTime?> lastCozySleepAt,
+      Value<int> dailySideQuestXpEarned,
+      Value<int> dailySideQuestTreatsEarned,
+      Value<String> lastSideQuestDate,
       Value<int> weeklyMissionRerollsUsed,
       Value<String> lastMissionRerollWeek,
       Value<DateTime?> lastInteractedAt,
@@ -13876,6 +14455,9 @@ typedef $$CompanionProfilesTableUpdateCompanionBuilder =
       Value<int> dailyCozySleepCount,
       Value<String> lastCozySleepDate,
       Value<DateTime?> lastCozySleepAt,
+      Value<int> dailySideQuestXpEarned,
+      Value<int> dailySideQuestTreatsEarned,
+      Value<String> lastSideQuestDate,
       Value<int> weeklyMissionRerollsUsed,
       Value<String> lastMissionRerollWeek,
       Value<DateTime?> lastInteractedAt,
@@ -13982,6 +14564,21 @@ class $$CompanionProfilesTableFilterComposer
 
   ColumnFilters<DateTime> get lastCozySleepAt => $composableBuilder(
     column: $table.lastCozySleepAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailySideQuestXpEarned => $composableBuilder(
+    column: $table.dailySideQuestXpEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dailySideQuestTreatsEarned => $composableBuilder(
+    column: $table.dailySideQuestTreatsEarned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastSideQuestDate => $composableBuilder(
+    column: $table.lastSideQuestDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14105,6 +14702,21 @@ class $$CompanionProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get dailySideQuestXpEarned => $composableBuilder(
+    column: $table.dailySideQuestXpEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dailySideQuestTreatsEarned => $composableBuilder(
+    column: $table.dailySideQuestTreatsEarned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastSideQuestDate => $composableBuilder(
+    column: $table.lastSideQuestDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get weeklyMissionRerollsUsed => $composableBuilder(
     column: $table.weeklyMissionRerollsUsed,
     builder: (column) => ColumnOrderings(column),
@@ -14211,6 +14823,21 @@ class $$CompanionProfilesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get dailySideQuestXpEarned => $composableBuilder(
+    column: $table.dailySideQuestXpEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dailySideQuestTreatsEarned => $composableBuilder(
+    column: $table.dailySideQuestTreatsEarned,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastSideQuestDate => $composableBuilder(
+    column: $table.lastSideQuestDate,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get weeklyMissionRerollsUsed => $composableBuilder(
     column: $table.weeklyMissionRerollsUsed,
     builder: (column) => column,
@@ -14286,6 +14913,9 @@ class $$CompanionProfilesTableTableManager
                 Value<int> dailyCozySleepCount = const Value.absent(),
                 Value<String> lastCozySleepDate = const Value.absent(),
                 Value<DateTime?> lastCozySleepAt = const Value.absent(),
+                Value<int> dailySideQuestXpEarned = const Value.absent(),
+                Value<int> dailySideQuestTreatsEarned = const Value.absent(),
+                Value<String> lastSideQuestDate = const Value.absent(),
                 Value<int> weeklyMissionRerollsUsed = const Value.absent(),
                 Value<String> lastMissionRerollWeek = const Value.absent(),
                 Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -14309,6 +14939,9 @@ class $$CompanionProfilesTableTableManager
                 dailyCozySleepCount: dailyCozySleepCount,
                 lastCozySleepDate: lastCozySleepDate,
                 lastCozySleepAt: lastCozySleepAt,
+                dailySideQuestXpEarned: dailySideQuestXpEarned,
+                dailySideQuestTreatsEarned: dailySideQuestTreatsEarned,
+                lastSideQuestDate: lastSideQuestDate,
                 weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
                 lastMissionRerollWeek: lastMissionRerollWeek,
                 lastInteractedAt: lastInteractedAt,
@@ -14334,6 +14967,9 @@ class $$CompanionProfilesTableTableManager
                 Value<int> dailyCozySleepCount = const Value.absent(),
                 Value<String> lastCozySleepDate = const Value.absent(),
                 Value<DateTime?> lastCozySleepAt = const Value.absent(),
+                Value<int> dailySideQuestXpEarned = const Value.absent(),
+                Value<int> dailySideQuestTreatsEarned = const Value.absent(),
+                Value<String> lastSideQuestDate = const Value.absent(),
                 Value<int> weeklyMissionRerollsUsed = const Value.absent(),
                 Value<String> lastMissionRerollWeek = const Value.absent(),
                 Value<DateTime?> lastInteractedAt = const Value.absent(),
@@ -14357,6 +14993,9 @@ class $$CompanionProfilesTableTableManager
                 dailyCozySleepCount: dailyCozySleepCount,
                 lastCozySleepDate: lastCozySleepDate,
                 lastCozySleepAt: lastCozySleepAt,
+                dailySideQuestXpEarned: dailySideQuestXpEarned,
+                dailySideQuestTreatsEarned: dailySideQuestTreatsEarned,
+                lastSideQuestDate: lastSideQuestDate,
                 weeklyMissionRerollsUsed: weeklyMissionRerollsUsed,
                 lastMissionRerollWeek: lastMissionRerollWeek,
                 lastInteractedAt: lastInteractedAt,
@@ -15560,6 +16199,225 @@ typedef $$MorningCheckInsTableProcessedTableManager =
       MorningCheckIn,
       PrefetchHooks Function()
     >;
+typedef $$MoodScreeningsTableCreateCompanionBuilder =
+    MoodScreeningsCompanion Function({
+      Value<int> id,
+      required DateTime completedAt,
+      required int phq2Score,
+      required int gad2Score,
+      required int totalScore,
+      Value<String> notes,
+    });
+typedef $$MoodScreeningsTableUpdateCompanionBuilder =
+    MoodScreeningsCompanion Function({
+      Value<int> id,
+      Value<DateTime> completedAt,
+      Value<int> phq2Score,
+      Value<int> gad2Score,
+      Value<int> totalScore,
+      Value<String> notes,
+    });
+
+class $$MoodScreeningsTableFilterComposer
+    extends Composer<_$AppDatabase, $MoodScreeningsTable> {
+  $$MoodScreeningsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get phq2Score => $composableBuilder(
+    column: $table.phq2Score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gad2Score => $composableBuilder(
+    column: $table.gad2Score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MoodScreeningsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MoodScreeningsTable> {
+  $$MoodScreeningsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get phq2Score => $composableBuilder(
+    column: $table.phq2Score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gad2Score => $composableBuilder(
+    column: $table.gad2Score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MoodScreeningsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MoodScreeningsTable> {
+  $$MoodScreeningsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get phq2Score =>
+      $composableBuilder(column: $table.phq2Score, builder: (column) => column);
+
+  GeneratedColumn<int> get gad2Score =>
+      $composableBuilder(column: $table.gad2Score, builder: (column) => column);
+
+  GeneratedColumn<int> get totalScore => $composableBuilder(
+    column: $table.totalScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+}
+
+class $$MoodScreeningsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MoodScreeningsTable,
+          MoodScreening,
+          $$MoodScreeningsTableFilterComposer,
+          $$MoodScreeningsTableOrderingComposer,
+          $$MoodScreeningsTableAnnotationComposer,
+          $$MoodScreeningsTableCreateCompanionBuilder,
+          $$MoodScreeningsTableUpdateCompanionBuilder,
+          (
+            MoodScreening,
+            BaseReferences<_$AppDatabase, $MoodScreeningsTable, MoodScreening>,
+          ),
+          MoodScreening,
+          PrefetchHooks Function()
+        > {
+  $$MoodScreeningsTableTableManager(
+    _$AppDatabase db,
+    $MoodScreeningsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MoodScreeningsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MoodScreeningsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MoodScreeningsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> completedAt = const Value.absent(),
+                Value<int> phq2Score = const Value.absent(),
+                Value<int> gad2Score = const Value.absent(),
+                Value<int> totalScore = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+              }) => MoodScreeningsCompanion(
+                id: id,
+                completedAt: completedAt,
+                phq2Score: phq2Score,
+                gad2Score: gad2Score,
+                totalScore: totalScore,
+                notes: notes,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime completedAt,
+                required int phq2Score,
+                required int gad2Score,
+                required int totalScore,
+                Value<String> notes = const Value.absent(),
+              }) => MoodScreeningsCompanion.insert(
+                id: id,
+                completedAt: completedAt,
+                phq2Score: phq2Score,
+                gad2Score: gad2Score,
+                totalScore: totalScore,
+                notes: notes,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MoodScreeningsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MoodScreeningsTable,
+      MoodScreening,
+      $$MoodScreeningsTableFilterComposer,
+      $$MoodScreeningsTableOrderingComposer,
+      $$MoodScreeningsTableAnnotationComposer,
+      $$MoodScreeningsTableCreateCompanionBuilder,
+      $$MoodScreeningsTableUpdateCompanionBuilder,
+      (
+        MoodScreening,
+        BaseReferences<_$AppDatabase, $MoodScreeningsTable, MoodScreening>,
+      ),
+      MoodScreening,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15600,4 +16458,6 @@ class $AppDatabaseManager {
       $$DailyMissionsTableTableManager(_db, _db.dailyMissions);
   $$MorningCheckInsTableTableManager get morningCheckIns =>
       $$MorningCheckInsTableTableManager(_db, _db.morningCheckIns);
+  $$MoodScreeningsTableTableManager get moodScreenings =>
+      $$MoodScreeningsTableTableManager(_db, _db.moodScreenings);
 }

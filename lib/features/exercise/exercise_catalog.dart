@@ -215,9 +215,98 @@ const List<ExerciseRoutine> curatedMsRoutines = [
       ),
     ],
   ),
+  ExerciseRoutine(
+    id: 'mbct_body_scan_pain',
+    title: 'MBCT Body Scan for Pain & Spasticity',
+    category: 'mindfulness',
+    description:
+        'Audio-free mindfulness-based cognitive therapy (MBCT) scan to soften pain guarding, nervous tension, and spasticity discomfort.',
+    isSeatedFriendly: true,
+    isCoolingFriendly: true,
+    estimatedSpoons: 0,
+    steps: [
+      ExerciseStep(
+        title: 'Grounding & Breath Anchor',
+        instruction:
+            'Feel the weight of your body supported by your chair or bed. Notice the quiet rhythm of each exhale without trying to fix anything.',
+        seatedModification: 'Keep eyes open on a soft focal point or gently closed.',
+        durationSeconds: 75,
+        restSeconds: 10,
+      ),
+      ExerciseStep(
+        title: 'Upper Body Softening',
+        instruction:
+            'Bring curious awareness to your jaw, neck, and shoulders. Notice tightness as sensation rather than a threat, letting muscles drape slightly heavier.',
+        seatedModification: 'Rest hands palm-up or palm-down in your lap.',
+        durationSeconds: 75,
+        restSeconds: 10,
+      ),
+      ExerciseStep(
+        title: 'Sensation Without Judgment',
+        instruction:
+            'Observe any tingling, ache, or heaviness in your legs or hands like weather passing across a wide sky — unpleasant, yet separate from your whole self.',
+        seatedModification: 'Adjust posture or support legs with a pillow whenever needed.',
+        durationSeconds: 90,
+        restSeconds: 10,
+      ),
+      ExerciseStep(
+        title: 'Self-Compassion Closing',
+        instruction:
+            'Offer yourself one steady, kind phrase: "This moment is hard, and I can meet my body gently." Return slowly to the room.',
+        seatedModification: 'Sip cool water afterward.',
+        durationSeconds: 60,
+        restSeconds: 0,
+      ),
+    ],
+  ),
+  ExerciseRoutine(
+    id: 'mbct_flare_grounding',
+    title: 'Mindful Stress & Flare Grounding',
+    category: 'mindfulness',
+    description:
+        'Zero-spoon ACT/MBCT distress reset for anxious spirals, pain spikes, or cognitive overload.',
+    isSeatedFriendly: true,
+    isCoolingFriendly: true,
+    estimatedSpoons: 0,
+    steps: [
+      ExerciseStep(
+        title: '5-4-3-2-1 Sensory Anchor',
+        instruction:
+            'Silently name 5 neutral sights, 4 physical touch points supporting you, 3 soft sounds, 2 calm breaths, and 1 kind intention.',
+        seatedModification: 'Zero movement required — stay comfortably seated or lying down.',
+        durationSeconds: 90,
+        restSeconds: 10,
+      ),
+      ExerciseStep(
+        title: 'Unhooking From Racing Thoughts',
+        instruction:
+            'Notice worried predictions as passing thoughts ("I notice my mind is predicting..."), then gently return focus to your chest rising and falling.',
+        seatedModification: 'Place one hand softly over your chest or abdomen.',
+        durationSeconds: 75,
+        restSeconds: 10,
+      ),
+      ExerciseStep(
+        title: 'Gentle Pacing Reset',
+        instruction:
+            'Let go of urgency for the next hour and choose just one tiny, nourishing next step — even if that step is rest.',
+        seatedModification: 'Stretch fingers and breathe slowly.',
+        durationSeconds: 60,
+        restSeconds: 0,
+      ),
+    ],
+  ),
 ];
 
 class ExerciseLogic {
+  static List<ExerciseRoutine> movementRoutines(
+    List<ExerciseRoutine> all,
+  ) =>
+      all.where((r) => r.category != 'mindfulness').toList();
+
+  static List<ExerciseRoutine> mindfulnessRoutines(
+    List<ExerciseRoutine> all,
+  ) =>
+      all.where((r) => r.category == 'mindfulness').toList();
   /// Sums active minutes logged in the last 7 days (inclusive of today).
   static int weeklyActiveMinutes(List<ExerciseLog> logs, {DateTime? now}) {
     final ref = now ?? DateTime.now();

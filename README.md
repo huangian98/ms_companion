@@ -68,8 +68,8 @@
 
 ## Privacy & Security
 
-- **100% Local-Only Storage:** All health records are stored on-device in an encrypted **SQLite (SQLCipher)** database via Drift (`ms_companion_encrypted.sqlite`). There is no remote backend or user account tracking.
-- **Key Management & App Lock:** The 32-byte encryption key is stored in `flutter_secure_storage` (iOS Keychain / Android Keystore, with an app-private fallback for unsigned simulator builds). Optional **PIN + Biometric App Lock** (`local_auth`) protects access on launch.
+- **100% Local-Only Storage & Vault File Encryption:** All health records are stored on-device in an encrypted **SQLite (SQLCipher)** database (`ms_companion_encrypted.sqlite`, with `cipher_memory_security`, `secure_delete`, and in-memory `temp_store`), and imported Vault PDFs/images are individually encrypted with **AES-256-GCM** + HKDF-SHA256 per-file keys under opaque `.msv` filenames (zero-overwritten on deletion). There is no remote backend or user account tracking.
+- **Device-Only Key Management, App Lock & Key Rotation:** Separate 256-bit database and Vault master keys are stored in `flutter_secure_storage` with non-synchronizable device-only settings (`unlocked_this_device` iOS Keychain / Android Keystore with `allowBackup="false"`). Optional **210,000-iteration PBKDF2-HMAC-SHA256 PIN + Biometric App Lock** (`local_auth`) includes persistent brute-force lockout, an app-switcher privacy shield, and in-app database key rotation (`PRAGMA rekey`).
 - **Privacy Policy:** See [PRIVACY_POLICY.md](PRIVACY_POLICY.md) for full details on local data storage, permissions, and Open-Meteo weather requests.
 
 ---
@@ -82,7 +82,7 @@
 | State Management | `flutter_riverpod` |
 | Routing | `go_router` |
 | Encrypted Database | `drift` + `sqlcipher_flutter_libs` |
-| Security | `flutter_secure_storage` + `local_auth` |
+| Security | `flutter_secure_storage`, `local_auth`, `pointycastle`, `crypto` |
 | Notifications | `flutter_local_notifications` + `timezone` |
 | Weather & Location | Open-Meteo (`http`) + `geolocator` |
 | Charts & Exports | `fl_chart`, `pdf`, `csv`, `share_plus`, `file_picker` |
@@ -92,11 +92,11 @@ lib/
 ├── main.dart
 ├── app.dart
 ├── core/
-│   ├── database/       # Drift tables, migrations (schema v12), and DAOs
+│   ├── database/       # Drift tables, migrations (schema v14), and DAOs
 │   ├── layout/         # Foldable & large-screen hinge-aware adaptive layouts
 │   ├── notifications/  # Medication & refill local notifications
 │   ├── router/         # GoRouter bottom tabs & secondary routes
-│   ├── security/       # Key management, PBKDF2 PIN hashing, biometric LockScreen
+│   ├── security/       # Key management, AES-256-GCM Vault crypto, PBKDF2 PIN & LockScreen
 │   └── theme/          # Standard light theme & Low-Spoon high-contrast theme
 └── features/
     ├── companion/      # Virtual pet, interactive stage, daily missions & dialogue bank

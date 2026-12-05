@@ -10,27 +10,58 @@ import 'package:local_auth/local_auth.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Manages the database encryption key, PBKDF2 PIN hash, and biometric auth.
+/// Manages the database & vault encryption keys, PBKDF2 PIN hashing, lockout, and biometric auth.
 class SecurityService {
   SecurityService({
     FlutterSecureStorage? storage,
     LocalAuthentication? localAuth,
-  })  : _storage = storage ?? const FlutterSecureStorage(),
+  })  : _storage = storage ?? _defaultStorage,
         _localAuth = localAuth ?? LocalAuthentication();
 
+  static const _defaultStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.unlocked_this_device,
+      synchronizable: false,
+    ),
+    aOptions: AndroidOptions(
+      resetOnError: false,
+      migrateOnAlgorithmChange: true,
+      migrateWithBackup: false,
+      keyCipherAlgorithm:
+          KeyCipherAlgorithm.RSA_ECB_OAEPwithSHA_256andMGF1Padding,
+      storageCipherAlgorithm: StorageCipherAlgorithm.AES_GCM_NoPadding,
+    ),
+  );
+
   static const _dbKeyStorageKey = 'ms_companion_db_key_v1';
+  static const _vaultKeyStorageKey = 'ms_companion_vault_key_v1';
   static const _pinHashStorageKey = 'ms_companion_pin_hash_v1';
   static const _lockEnabledKey = 'ms_companion_lock_enabled_v1';
-  static const int _pbkdf2Iterations = 100000;
+  static const _pinFailCountKey = 'ms_companion_pin_fail_count_v1';
+  static const _pinLockedUntilKey = 'ms_companion_pin_locked_until_v1';
+  static const int _pbkdf2Iterations = 210000;
+  static const int _legacyPbkdf2Iterations = 100000;
+  static final RegExp _hexKeyPattern = RegExp(r'^[0-9a-fA-F]{64}$');
 
   final FlutterSecureStorage _storage;
   final LocalAuthentication _localAuth;
 
-  /// Reads from Keychain/Keystore; in debug builds only, falls back to an
-  /// app-private support file when running unsigned on iOS Simulator (-34018).
+  /// Reads from device-only Keychain/Keystore (migrating legacy iOS items if needed);
+  /// in debug builds only, falls back to an app-private file on unsigned simulator (-34018).
   Future<String?> _readSecret(String key) async {
     try {
-      return await _storage.read(key: key);
+      var val = await _storage.read(key: key);
+      if ((val == null || val.isEmpty) && Platform.isIOS) {
+        final legacy = await _storage.read(
+          key: key,
+          iOptions: IOSOptions.defaultOptions,
+        );
+        if (legacy != null && legacy.isNotEmpty) {
+          await _storage.write(key: key, value: legacy);
+          val = legacy;
+        }
+      }
+      return val;
     } on PlatformException {
       if (!kDebugMode) rethrow;
       return _readFallbackFile(key);
@@ -73,17 +104,54 @@ class SecurityService {
     await file.writeAsString(value, flush: true);
   }
 
+  /// Validates a 256-bit hex-encoded key (64 hex chars).
+  static bool isValidHexKey(String key) => _hexKeyPattern.hasMatch(key);
+
+  /// Generates a fresh cryptographically random 256-bit hex key.
+  static String generateHexKey() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    return _toHex(bytes);
+  }
+
   /// Returns the existing 32-byte hex DB key or generates and persists a new one.
   Future<String> getOrCreateDatabaseKey() async {
     final existing = await _readSecret(_dbKeyStorageKey);
-    if (existing != null && existing.isNotEmpty) {
+    if (existing != null && isValidHexKey(existing)) {
       return existing;
     }
-    final rng = Random.secure();
-    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
-    final key = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final key = generateHexKey();
     await _writeSecret(_dbKeyStorageKey, key);
     return key;
+  }
+
+  /// Persists a rotated 256-bit hex database key in secure storage.
+  Future<void> saveDatabaseKey(String newHexKey) async {
+    if (!isValidHexKey(newHexKey)) {
+      throw ArgumentError('Database encryption key must be 64 hex characters.');
+    }
+    await _writeSecret(_dbKeyStorageKey, newHexKey);
+  }
+
+  /// Returns or creates the separate 256-bit key used for Health Vault file encryption.
+  Future<String> getOrCreateVaultKey() async {
+    final existing = await _readSecret(_vaultKeyStorageKey);
+    if (existing != null && isValidHexKey(existing)) {
+      return existing;
+    }
+    final key = generateHexKey();
+    await _writeSecret(_vaultKeyStorageKey, key);
+    return key;
+  }
+
+  /// Returns raw 32-byte Health Vault master key for HKDF per-file derivation.
+  Future<Uint8List> getOrCreateVaultKeyBytes() async {
+    final hexKey = await getOrCreateVaultKey();
+    final bytes = _fromHex(hexKey);
+    if (bytes == null || bytes.length != 32) {
+      throw StateError('Stored vault key has invalid length.');
+    }
+    return Uint8List.fromList(bytes);
   }
 
   Future<bool> isLockEnabled() async {
@@ -98,6 +166,7 @@ class SecurityService {
   Future<void> setPin(String pin) async {
     final encoded = hashPinWithPbkdf2(pin);
     await _writeSecret(_pinHashStorageKey, encoded);
+    await resetPinLockout();
     await setLockEnabled(true);
   }
 
@@ -105,15 +174,76 @@ class SecurityService {
     final stored = await _readSecret(_pinHashStorageKey);
     if (stored == null) return false;
     final ok = verifyPinHash(pin, stored);
-    // Transparently upgrade any legacy static-salt hash on successful login.
-    if (ok && !stored.startsWith('pbkdf2:')) {
-      await _writeSecret(_pinHashStorageKey, hashPinWithPbkdf2(pin));
+    if (ok) {
+      await resetPinLockout();
+      // Transparently upgrade any legacy v1/SHA-256 hash to 210k PBKDF2 v2.
+      if (!stored.startsWith('pbkdf2_v2:')) {
+        await _writeSecret(_pinHashStorageKey, hashPinWithPbkdf2(pin));
+      }
     }
     return ok;
   }
 
+  static Duration computeLockoutDuration(int failedAttempts) {
+    if (failedAttempts >= 10) return const Duration(minutes: 5);
+    if (failedAttempts >= 8) return const Duration(minutes: 2);
+    if (failedAttempts >= 5) return const Duration(seconds: 30);
+    return Duration.zero;
+  }
+
+  Future<Duration> getPinLockoutRemaining({DateTime? now}) async {
+    final raw = await _readSecret(_pinLockedUntilKey);
+    if (raw == null) return Duration.zero;
+    final untilMs = int.tryParse(raw);
+    if (untilMs == null) return Duration.zero;
+    final until = DateTime.fromMillisecondsSinceEpoch(untilMs);
+    final current = now ?? DateTime.now();
+    if (!current.isBefore(until)) return Duration.zero;
+    return until.difference(current);
+  }
+
+  Future<Duration> recordFailedPinAttempt({DateTime? now}) async {
+    final current = now ?? DateTime.now();
+    final rawCount = await _readSecret(_pinFailCountKey);
+    final nextCount = (int.tryParse(rawCount ?? '') ?? 0) + 1;
+    await _writeSecret(_pinFailCountKey, nextCount.toString());
+    final backoff = computeLockoutDuration(nextCount);
+    if (backoff > Duration.zero) {
+      final until = current.add(backoff);
+      await _writeSecret(
+        _pinLockedUntilKey,
+        until.millisecondsSinceEpoch.toString(),
+      );
+    }
+    return backoff;
+  }
+
+  Future<void> resetPinLockout() async {
+    await _deleteSecret(_pinFailCountKey);
+    await _deleteSecret(_pinLockedUntilKey);
+  }
+
+  /// Verifies [pin] while enforcing persistent exponential-style lockout.
+  Future<({bool valid, Duration lockoutRemaining})> verifyPinWithLockout(
+    String pin, {
+    DateTime? now,
+  }) async {
+    final current = now ?? DateTime.now();
+    final remaining = await getPinLockoutRemaining(now: current);
+    if (remaining > Duration.zero) {
+      return (valid: false, lockoutRemaining: remaining);
+    }
+    final valid = await verifyPin(pin);
+    if (valid) {
+      return (valid: true, lockoutRemaining: Duration.zero);
+    }
+    final appliedBackoff = await recordFailedPinAttempt(now: current);
+    return (valid: false, lockoutRemaining: appliedBackoff);
+  }
+
   Future<void> clearPin() async {
     await _deleteSecret(_pinHashStorageKey);
+    await resetPinLockout();
     await setLockEnabled(false);
   }
 
@@ -138,21 +268,42 @@ class SecurityService {
     }
   }
 
-  /// Generates a salted PBKDF2-HMAC-SHA256 hash (`pbkdf2:<saltHex>:<dkHex>`).
+  /// Generates a salted PBKDF2-HMAC-SHA256 hash (`pbkdf2_v2:<iter>:<saltHex>:<dkHex>`).
   static String hashPinWithPbkdf2(String pin, {List<int>? saltBytes}) {
     final salt = saltBytes ??
-        List<int>.generate(16, (_) => Random.secure().nextInt(256));
+        List<int>.generate(32, (_) => Random.secure().nextInt(256));
     final derived = _pbkdf2HmacSha256(
       password: utf8.encode(pin),
       salt: salt,
       iterations: _pbkdf2Iterations,
       keyLength: 32,
     );
-    return 'pbkdf2:${_toHex(salt)}:${_toHex(derived)}';
+    return 'pbkdf2_v2:$_pbkdf2Iterations:${_toHex(salt)}:${_toHex(derived)}';
   }
 
-  /// Verifies a PIN against either a PBKDF2 string or a legacy SHA-256 hex hash.
+  /// Verifies a PIN against `pbkdf2_v2:`, legacy `pbkdf2:`, or legacy SHA-256 hex hashes.
   static bool verifyPinHash(String pin, String stored) {
+    if (stored.startsWith('pbkdf2_v2:')) {
+      final parts = stored.split(':');
+      if (parts.length != 4) return false;
+      final iterations = int.tryParse(parts[1]);
+      final salt = _fromHex(parts[2]);
+      final expected = _fromHex(parts[3]);
+      if (iterations == null ||
+          iterations < _legacyPbkdf2Iterations ||
+          iterations > 2000000 ||
+          salt == null ||
+          expected == null) {
+        return false;
+      }
+      final actual = _pbkdf2HmacSha256(
+        password: utf8.encode(pin),
+        salt: salt,
+        iterations: iterations,
+        keyLength: expected.length,
+      );
+      return _constantTimeEquals(actual, expected);
+    }
     if (stored.startsWith('pbkdf2:')) {
       final parts = stored.split(':');
       if (parts.length != 3) return false;
@@ -162,7 +313,7 @@ class SecurityService {
       final actual = _pbkdf2HmacSha256(
         password: utf8.encode(pin),
         salt: salt,
-        iterations: _pbkdf2Iterations,
+        iterations: _legacyPbkdf2Iterations,
         keyLength: expected.length,
       );
       return _constantTimeEquals(actual, expected);

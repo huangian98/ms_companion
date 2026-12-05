@@ -316,5 +316,68 @@ void main() {
         await db.close();
       }
     });
+
+    test('enforces daily Side Quest cap of 30 XP and 3 treats with next-day reset',
+        () async {
+      final t0 = DateTime(2026, 12, 4, 12, 0);
+      final nextDay = DateTime(2026, 12, 5, 9, 0);
+
+      final freshQuota = CompanionLogic.evaluateSideQuestQuota(
+        xpEarnedToday: 0,
+        treatsEarnedToday: 0,
+        lastSideQuestDate: '',
+        now: t0,
+      );
+      expect(freshQuota.xpRemainingToday, 30);
+      expect(freshQuota.treatsRemainingToday, 3);
+      expect(freshQuota.canClaim, isTrue);
+
+      final maxedQuota = CompanionLogic.evaluateSideQuestQuota(
+        xpEarnedToday: 30,
+        treatsEarnedToday: 3,
+        lastSideQuestDate: '2026-12-04',
+        now: t0,
+      );
+      expect(maxedQuota.xpRemainingToday, 0);
+      expect(maxedQuota.treatsRemainingToday, 0);
+      expect(maxedQuota.canClaim, isFalse);
+
+      final resetQuota = CompanionLogic.evaluateSideQuestQuota(
+        xpEarnedToday: 30,
+        treatsEarnedToday: 3,
+        lastSideQuestDate: '2026-12-04',
+        now: nextDay,
+      );
+      expect(resetQuota.xpRemainingToday, 30);
+      expect(resetQuota.treatsRemainingToday, 3);
+      expect(resetQuota.canClaim, isTrue);
+
+      final db = AppDatabase.inMemory();
+      await db.ensureDefaults();
+      try {
+        for (var i = 0; i < 3; i++) {
+          final res = await db.completeSideQuest(now: t0);
+          expect(res.grantedXp, 10);
+          expect(res.grantedTreats, 1);
+        }
+        // 4th side quest on the same day is blocked at 30 XP / 3 treats.
+        final blocked = await db.completeSideQuest(now: t0);
+        expect(blocked.grantedXp, 0);
+        expect(blocked.grantedTreats, 0);
+
+        final pet = await db.getCompanionProfile();
+        expect(pet.xp, 30);
+        expect(pet.treats, 6); // starts at 3 default treats + 3 earned
+        expect(pet.dailySideQuestXpEarned, 30);
+        expect(pet.dailySideQuestTreatsEarned, 3);
+
+        // Next day resets daily cap cleanly.
+        final nextRes = await db.completeSideQuest(now: nextDay);
+        expect(nextRes.grantedXp, 10);
+        expect(nextRes.grantedTreats, 1);
+      } finally {
+        await db.close();
+      }
+    });
   });
 }

@@ -198,6 +198,15 @@ void main() {
       expect(find.text('1 / 3'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await tester.scrollUntilVisible(find.text('Side Quests'), 150);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text('Side Quests'), findsOneWidget);
+      expect(find.text('0/30 XP • 0/3 treats'), findsOneWidget);
+      await tester.tap(find.text('Sip Cool Water (+10 XP)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('10/30 XP • 1/3 treats'), findsOneWidget);
+
       await tester.scrollUntilVisible(find.text('Cozy Sleep (2/2)'), -150);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.tap(find.text('Cozy Sleep (2/2)'));

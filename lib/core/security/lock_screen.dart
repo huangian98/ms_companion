@@ -14,21 +14,26 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   final _pinController = TextEditingController();
   String? _error;
   bool _canBiometric = false;
-  int _failedAttempts = 0;
-  DateTime? _lockedUntil;
 
   @override
   void initState() {
     super.initState();
-    _checkBiometrics();
+    _loadLockoutAndBiometrics();
   }
 
-  Future<void> _checkBiometrics() async {
+  Future<void> _loadLockoutAndBiometrics() async {
     final sec = ref.read(securityServiceProvider);
+    final remaining = await sec.getPinLockoutRemaining();
     final can = await sec.canUseBiometrics();
     if (!mounted) return;
-    setState(() => _canBiometric = can);
-    if (can) {
+    setState(() {
+      _canBiometric = can;
+      if (remaining > Duration.zero) {
+        final secs = remaining.inSeconds + 1;
+        _error = 'Too many attempts. Try again in ${secs}s.';
+      }
+    });
+    if (can && remaining == Duration.zero) {
       await _tryBiometric();
     }
   }
@@ -36,34 +41,25 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Future<void> _tryBiometric() async {
     final ok = await ref.read(securityServiceProvider).authenticateBiometric();
     if (ok && mounted) {
-      ref.read(isUnlockedProvider.notifier).unlock();
+      await ref.read(securityServiceProvider).resetPinLockout();
+      if (mounted) {
+        ref.read(isUnlockedProvider.notifier).unlock();
+      }
     }
   }
 
   Future<void> _verifyPin() async {
-    final now = DateTime.now();
-    if (_lockedUntil != null && now.isBefore(_lockedUntil!)) {
-      final secs = _lockedUntil!.difference(now).inSeconds + 1;
-      setState(() => _error = 'Too many attempts. Try again in ${secs}s.');
-      return;
-    }
-    final ok = await ref
-        .read(securityServiceProvider)
-        .verifyPin(_pinController.text.trim());
+    final sec = ref.read(securityServiceProvider);
+    final result = await sec.verifyPinWithLockout(_pinController.text.trim());
     if (!mounted) return;
-    if (ok) {
-      _failedAttempts = 0;
-      _lockedUntil = null;
+    _pinController.clear();
+    if (result.valid) {
       ref.read(isUnlockedProvider.notifier).unlock();
+    } else if (result.lockoutRemaining > Duration.zero) {
+      final secs = result.lockoutRemaining.inSeconds + 1;
+      setState(() => _error = 'Too many incorrect PINs. Wait ${secs}s.');
     } else {
-      _failedAttempts++;
-      if (_failedAttempts >= 5) {
-        _lockedUntil = DateTime.now().add(const Duration(seconds: 30));
-        _failedAttempts = 0;
-        setState(() => _error = 'Too many incorrect PINs. Wait 30 seconds.');
-      } else {
-        setState(() => _error = 'Incorrect PIN. Please try again.');
-      }
+      setState(() => _error = 'Incorrect PIN. Please try again.');
     }
   }
 

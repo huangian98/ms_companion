@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import '../heat/heat_banner.dart';
 import 'pacing_logic.dart';
 
@@ -38,128 +39,157 @@ class PacingCard extends ConsumerWidget {
     final planned = PacingLogic.plannedSpoons(tasks);
     final overBudget = PacingLogic.isOverBudget(planned, budget);
 
+    final scheme = Theme.of(context).colorScheme;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Daily Pacing & Hydration',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
+            SectionHeading(
+              title: 'Daily Pacing & Hydration',
+              icon: Icons.bolt_outlined,
+              trailing: IconButton.filledTonal(
+                tooltip: 'Share & Ask for Help',
+                onPressed: () => _showSupportShareSheet(
+                  context,
+                  remainingSpoons: remaining,
+                  budget: budget,
+                  heatWarning: heatWarning,
+                  lowSpoon: lowSpoon,
+                  tasks: tasks,
                 ),
-                IconButton(
-                  tooltip: 'Share & Ask for Help',
-                  onPressed: () => _showSupportShareSheet(
-                    context,
-                    remainingSpoons: remaining,
-                    budget: budget,
-                    heatWarning: heatWarning,
-                    lowSpoon: lowSpoon,
-                    tasks: tasks,
-                  ),
-                  icon: const Icon(Icons.share_outlined),
-                ),
-              ],
+                icon: const Icon(Icons.share_outlined, size: 18),
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Spoons left: $remaining / $budget'),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: 'Use 1 spoon',
-                  onPressed: () async {
-                    final db = ref.read(databaseProvider);
-                    final log =
-                        await db.getOrCreateTodayPacing(DateTime.now());
-                    await db.updatePacing(
-                      log.id,
-                      spoonsUsed: log.spoonsUsed + 1,
-                    );
-                  },
-                  icon: const Icon(Icons.remove),
-                ),
-                const SizedBox(width: 4),
-                IconButton.outlined(
-                  tooltip: 'Restore 1 spoon',
-                  onPressed: () async {
-                    final db = ref.read(databaseProvider);
-                    final log =
-                        await db.getOrCreateTodayPacing(DateTime.now());
-                    if (log.spoonsUsed > 0) {
-                      await db.updatePacing(
-                        log.id,
-                        spoonsUsed: log.spoonsUsed - 1,
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              value: budget > 0 ? remaining / budget : 0,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.spaceBetween,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Hydration: $hydrationMl / $goalMl mL'),
                   Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton.outlined(
-                        tooltip: 'Undo 250 mL',
-                        onPressed: hydrationMl <= 0
-                            ? null
-                            : () async {
-                                final db = ref.read(databaseProvider);
-                                final log = await db
-                                    .getOrCreateTodayPacing(DateTime.now());
-                                final next =
-                                    (log.hydrationMl - 250).clamp(0, 20000);
-                                await db.updatePacing(
-                                  log.id,
-                                  hydrationMl: next,
-                                );
-                              },
-                        icon: const Icon(Icons.remove),
+                      Expanded(
+                        child: Text(
+                          'Spoons left: $remaining / $budget',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
-                      const SizedBox(width: 4),
-                      FilledButton.tonal(
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        tooltip: 'Use 1 spoon',
                         onPressed: () async {
                           final db = ref.read(databaseProvider);
                           final log =
                               await db.getOrCreateTodayPacing(DateTime.now());
                           await db.updatePacing(
                             log.id,
-                            hydrationMl: log.hydrationMl + 250,
+                            spoonsUsed: log.spoonsUsed + 1,
                           );
                         },
-                        child: const Text('+250 mL'),
+                        icon: const Icon(Icons.remove),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton.outlined(
+                        tooltip: 'Restore 1 spoon',
+                        onPressed: () async {
+                          final db = ref.read(databaseProvider);
+                          final log =
+                              await db.getOrCreateTodayPacing(DateTime.now());
+                          if (log.spoonsUsed > 0) {
+                            await db.updatePacing(
+                              log.id,
+                              spoonsUsed: log.spoonsUsed - 1,
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.add),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: budget > 0 ? remaining / budget : 0,
+                    color: scheme.secondary,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              value:
-                  goalMl > 0 ? (hydrationMl / goalMl).clamp(0.0, 1.0) : 0,
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Hydration: $hydrationMl / $goalMl mL',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            IconButton.outlined(
+                              tooltip: 'Undo 250 mL',
+                              onPressed: hydrationMl <= 0
+                                  ? null
+                                  : () async {
+                                      final db = ref.read(databaseProvider);
+                                      final log = await db
+                                          .getOrCreateTodayPacing(
+                                              DateTime.now());
+                                      final next = (log.hydrationMl - 250)
+                                          .clamp(0, 20000);
+                                      await db.updatePacing(
+                                        log.id,
+                                        hydrationMl: next,
+                                      );
+                                    },
+                              icon: const Icon(Icons.remove),
+                            ),
+                            FilledButton.tonal(
+                              onPressed: () async {
+                                final db = ref.read(databaseProvider);
+                                final log = await db
+                                    .getOrCreateTodayPacing(DateTime.now());
+                                await db.updatePacing(
+                                  log.id,
+                                  hydrationMl: log.hydrationMl + 250,
+                                );
+                              },
+                              child: const Text('+250 mL'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value:
+                        goalMl > 0 ? (hydrationMl / goalMl).clamp(0.0, 1.0) : 0,
+                  ),
+                ],
+              ),
             ),
             const Divider(height: 24),
             Row(

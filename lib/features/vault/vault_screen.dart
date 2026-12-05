@@ -7,11 +7,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/security/vault_crypto_service.dart';
+import '../../core/theme/ui_components.dart';
 
 final careTeamProvider = StreamProvider<List<CareTeamMember>>((ref) {
   return ref.watch(databaseProvider).watchCareTeam();
@@ -71,14 +74,21 @@ class VaultScreen extends ConsumerWidget {
 }
 
 void showEmergencyCardDialog(BuildContext context, HealthProfile? profile) {
+  final scheme = Theme.of(context).colorScheme;
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.emergency, color: Colors.red),
-          SizedBox(width: 8),
-          Text('Emergency Medical ID'),
+          IconBadge(
+            icon: Icons.emergency,
+            size: 36,
+            iconSize: 20,
+            backgroundColor: scheme.errorContainer,
+            iconColor: scheme.onErrorContainer,
+          ),
+          const SizedBox(width: 10),
+          const Expanded(child: Text('Emergency Medical ID')),
         ],
       ),
       content: Column(
@@ -391,20 +401,25 @@ class _DocumentsTab extends ConsumerWidget {
               itemCount: docs.length,
               itemBuilder: (ctx, i) {
                 final d = docs[i];
+                final encrypted = d.localPath.endsWith('.msv');
                 return Card(
                   child: ListTile(
-                    leading: const Icon(Icons.description_outlined),
+                    leading: IconBadge(
+                      icon: encrypted
+                          ? Icons.enhanced_encryption_outlined
+                          : Icons.description_outlined,
+                    ),
                     title: Text(d.title),
                     subtitle: Text(
-                      '${d.category.toUpperCase()} • ${DateFormat.yMMMd().format(d.documentDate)}',
+                      '${d.category.toUpperCase()} • ${DateFormat.yMMMd().format(d.documentDate)}'
+                      '${encrypted ? ' • Encrypted (AES-256-GCM)' : ''}',
                     ),
+                    onTap: () => _openDecryptedDocument(context, ref, d),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
                         final file = File(d.localPath);
-                        if (await file.exists()) {
-                          await file.delete();
-                        }
+                        await VaultCryptoService.secureDeleteFile(file);
                         await ref
                             .read(databaseProvider)
                             .deleteVaultDocument(d.id);
@@ -417,6 +432,43 @@ class _DocumentsTab extends ConsumerWidget {
     );
   }
 
+  Future<void> _openDecryptedDocument(
+    BuildContext context,
+    WidgetRef ref,
+    VaultDocument doc,
+  ) async {
+    File? tempFile;
+    try {
+      final file = File(doc.localPath);
+      if (!await file.exists()) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Document file missing on device.')),
+          );
+        }
+        return;
+      }
+      final keyBytes =
+          await ref.read(securityServiceProvider).getOrCreateVaultKeyBytes();
+      final bytes = await VaultCryptoService.readDecryptedFile(
+        file: file,
+        masterKeyBytes: keyBytes,
+      );
+      final tmpDir = await getTemporaryDirectory();
+      final safeName = p.basename(doc.title).replaceAll(RegExp(r'[^\w.\-]'), '_');
+      tempFile = File(
+        p.join(tmpDir.path, '${DateTime.now().millisecondsSinceEpoch}_$safeName'),
+      );
+      await tempFile.writeAsBytes(bytes, flush: true);
+      await SharePlus.instance
+          .share(ShareParams(files: [XFile(tempFile.path)]));
+    } finally {
+      if (tempFile != null) {
+        await VaultCryptoService.secureDeleteFile(tempFile);
+      }
+    }
+  }
+
   Future<void> _pickAndSaveDocument(BuildContext context, WidgetRef ref) async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
@@ -427,12 +479,13 @@ class _DocumentsTab extends ConsumerWidget {
     final src = File(result.files.single.path!);
     final appDir = await getApplicationDocumentsDirectory();
     final vaultDir = Directory(p.join(appDir.path, 'vault_docs'));
-    if (!await vaultDir.exists()) {
-      await vaultDir.create(recursive: true);
-    }
-    final fileName =
-        '${DateTime.now().millisecondsSinceEpoch}_${p.basename(src.path)}';
-    final dest = await src.copy(p.join(vaultDir.path, fileName));
+    final keyBytes =
+        await ref.read(securityServiceProvider).getOrCreateVaultKeyBytes();
+    final dest = await VaultCryptoService.writeEncryptedFile(
+      sourceFile: src,
+      vaultDir: vaultDir,
+      masterKeyBytes: keyBytes,
+    );
 
     await ref.read(databaseProvider).addVaultDocument(
           VaultDocumentsCompanion.insert(

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/theme/ui_components.dart';
 import '../exercise/exercise_screen.dart';
 import '../heat/heat_banner.dart';
 import '../medications/medications_screen.dart';
@@ -291,8 +292,16 @@ class _StickyPetStageCard extends ConsumerWidget {
     return Card(
       margin: EdgeInsets.zero,
       color: flareMode
-          ? scheme.tertiaryContainer.withValues(alpha: 0.45)
-          : scheme.primaryContainer.withValues(alpha: 0.35),
+          ? scheme.tertiaryContainer.withValues(alpha: 0.42)
+          : scheme.primaryContainer.withValues(alpha: 0.34),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(
+          color: flareMode
+              ? scheme.tertiary.withValues(alpha: 0.35)
+              : scheme.primary.withValues(alpha: 0.25),
+        ),
+      ),
       child: Padding(
         padding: EdgeInsets.all(isCompact ? 10 : 14),
         child: Column(
@@ -301,6 +310,18 @@ class _StickyPetStageCard extends ConsumerWidget {
           children: [
             Row(
               children: [
+                IconBadge(
+                  icon: Icons.pets_outlined,
+                  size: isCompact ? 34 : 40,
+                  iconSize: isCompact ? 18 : 20,
+                  backgroundColor: flareMode
+                      ? scheme.tertiaryContainer
+                      : scheme.primaryContainer,
+                  iconColor: flareMode
+                      ? scheme.onTertiaryContainer
+                      : scheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,7 +339,7 @@ class _StickyPetStageCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                IconButton(
+                IconButton.filledTonal(
                   tooltip: 'Customize Companion',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => showPetCustomizeSheet(context, ref, pet),
@@ -433,11 +454,17 @@ class _PetStatusAndActionsCard extends ConsumerWidget {
             const SizedBox(height: 10),
             Text('Happiness: ${pet.happiness}%'),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: pet.happiness / 100.0),
+            LinearProgressIndicator(
+              value: pet.happiness / 100.0,
+              color: scheme.secondary,
+            ),
             const SizedBox(height: 10),
             Text('Calm & Energy: ${pet.calmEnergy}%'),
             const SizedBox(height: 4),
-            LinearProgressIndicator(value: pet.calmEnergy / 100.0),
+            LinearProgressIndicator(
+              value: pet.calmEnergy / 100.0,
+              color: scheme.tertiary,
+            ),
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
@@ -509,21 +536,17 @@ class _DailyMissionsCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.auto_awesome_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Daily Treat Missions',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Chip(label: Text('$completed / ${missions.length}')),
-              ],
+            SectionHeading(
+              title: 'Daily Treat Missions',
+              icon: Icons.auto_awesome_outlined,
+              trailing: MetricPill(
+                label: '$completed / ${missions.length}',
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                foregroundColor:
+                    Theme.of(context).colorScheme.onPrimaryContainer,
+              ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               'Small mood & energy boosters beyond the app — finish one to earn treats!',
               style: Theme.of(context).textTheme.bodySmall,
@@ -655,7 +678,13 @@ class _FlareSystemCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
     final lowSpoon = ref.watch(lowSpoonModeProvider);
+    final sideQuestQuota = CompanionLogic.evaluateSideQuestQuota(
+      xpEarnedToday: pet.dailySideQuestXpEarned,
+      treatsEarnedToday: pet.dailySideQuestTreatsEarned,
+      lastSideQuestDate: pet.lastSideQuestDate,
+    );
 
     return Card(
       child: Padding(
@@ -663,24 +692,22 @@ class _FlareSystemCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.shield_outlined),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Gamified Flare Care System',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Chip(label: Text('${pet.flareShields} Shield(s)')),
-              ],
+            SectionHeading(
+              title: 'Gamified Flare Care System',
+              icon: Icons.shield_outlined,
+              badgeColor: scheme.tertiaryContainer,
+              iconColor: scheme.onTertiaryContainer,
+              trailing: MetricPill(
+                label: '${pet.flareShields} Shield(s)',
+                backgroundColor: scheme.tertiaryContainer,
+                foregroundColor: scheme.onTertiaryContainer,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               hasActiveFlare
                   ? 'Active flare detected — Flare Shields protect your progress so you can focus on recovery.'
-                  : 'Use Flare Care anytime symptoms spike. Self-care quests reward XP & treats without streak pressure.',
+                  : 'Use Flare Care anytime symptoms spike. Self-care keeps your progress safe without streak pressure.',
             ),
             const SizedBox(height: 8),
             SwitchListTile(
@@ -712,43 +739,93 @@ class _FlareSystemCard extends ConsumerWidget {
                   ref.read(lowSpoonModeProvider.notifier).set(v),
             ),
             const Divider(height: 20),
-            Text(
-              'Zero-Guilt Flare Self-Care Quests',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.water_drop_outlined, size: 18),
-                  label: const Text('Sip Cool Water (+10 XP)'),
-                  onPressed: () => _completeQuest(
-                    context,
-                    ref,
-                    'Hydration quest complete! +10 XP & +1 treat',
-                  ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.4),
                 ),
-                ActionChip(
-                  avatar: const Icon(Icons.self_improvement, size: 18),
-                  label: const Text('Rest Without Guilt (+10 XP)'),
-                  onPressed: () => _completeQuest(
-                    context,
-                    ref,
-                    'Rest quest complete! +10 XP & +1 treat',
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Side Quests',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      MetricPill(
+                        label:
+                            '${sideQuestQuota.xpEarnedToday}/${CompanionLogic.dailySideQuestXpCap} XP • ${sideQuestQuota.treatsEarnedToday}/${CompanionLogic.dailySideQuestTreatCap} treats',
+                        backgroundColor: sideQuestQuota.canClaim
+                            ? scheme.secondaryContainer
+                            : scheme.surfaceContainerHighest,
+                        foregroundColor: sideQuestQuota.canClaim
+                            ? scheme.onSecondaryContainer
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ),
-                ),
-                ActionChip(
-                  avatar: const Icon(Icons.ac_unit, size: 18),
-                  label: const Text('Cool Down Break (+10 XP)'),
-                  onPressed: () => _completeQuest(
-                    context,
-                    ref,
-                    'Cooling quest complete! +10 XP & +1 treat',
+                  const SizedBox(height: 6),
+                  Text(
+                    sideQuestQuota.canClaim
+                        ? 'Quick gentle boosts (up to 30 XP & 3 treats daily).'
+                        : 'Daily Side Quest cap reached (30 XP & 3 treats) — resets tomorrow!',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.water_drop_outlined, size: 18),
+                        label: const Text('Sip Cool Water (+10 XP)'),
+                        onPressed: sideQuestQuota.canClaim
+                            ? () => _completeQuest(
+                                  context,
+                                  ref,
+                                  'Hydration side quest complete!',
+                                )
+                            : null,
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.self_improvement, size: 18),
+                        label: const Text('Rest Without Guilt (+10 XP)'),
+                        onPressed: sideQuestQuota.canClaim
+                            ? () => _completeQuest(
+                                  context,
+                                  ref,
+                                  'Rest side quest complete!',
+                                )
+                            : null,
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.ac_unit, size: 18),
+                        label: const Text('Cool Down Break (+10 XP)'),
+                        onPressed: sideQuestQuota.canClaim
+                            ? () => _completeQuest(
+                                  context,
+                                  ref,
+                                  'Cooling side quest complete!',
+                                )
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -759,17 +836,15 @@ class _FlareSystemCard extends ConsumerWidget {
   Future<void> _completeQuest(
     BuildContext context,
     WidgetRef ref,
-    String message,
+    String title,
   ) async {
-    await ref.read(databaseProvider).awardCompanionCare(
-          xpDelta: 10,
-          treatsDelta: 1,
-          happinessDelta: 5,
-          calmDelta: 10,
-        );
+    final result = await ref.read(databaseProvider).completeSideQuest();
     if (context.mounted) {
+      final msg = result.grantedXp == 0 && result.grantedTreats == 0
+          ? 'Daily Side Quest cap reached (30 XP & 3 treats)!'
+          : '$title +${result.grantedXp} XP & +${result.grantedTreats} treat(s)';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
+        SnackBar(content: Text(msg)),
       );
     }
   }
@@ -792,18 +867,14 @@ class _AchievementsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Achievements',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Chip(label: Text('$unlockedCount / ${achievements.length}')),
-              ],
+            SectionHeading(
+              title: 'Achievements',
+              icon: Icons.emoji_events_outlined,
+              badgeColor: Theme.of(context).colorScheme.secondaryContainer,
+              iconColor: Theme.of(context).colorScheme.onSecondaryContainer,
+              trailing: MetricPill(
+                label: '$unlockedCount / ${achievements.length}',
+              ),
             ),
             const SizedBox(height: 8),
             ...achievements.map(

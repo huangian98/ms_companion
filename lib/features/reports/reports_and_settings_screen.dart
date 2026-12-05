@@ -8,6 +8,9 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/security/security_service.dart';
+import '../../core/security/vault_crypto_service.dart';
+import '../../core/theme/ui_components.dart';
 import 'report_service.dart';
 
 class ReportsAndSettingsScreen extends ConsumerStatefulWidget {
@@ -93,6 +96,34 @@ class _ReportsAndSettingsScreenState
             ),
             const SizedBox(height: 16),
             Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SectionHeading(
+                      title: 'Encryption & Privacy Status',
+                      icon: Icons.verified_user_outlined,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      '• Database: SQLCipher AES-256 (cipher_memory_security & secure_delete active)\n'
+                      '• Health Vault Files: Authenticated AES-256-GCM with HKDF-SHA256 per-file keys\n'
+                      '• Key Storage: Device-only iOS Keychain / Android Keystore (cloud backup disabled)\n'
+                      '• App Lock PIN: 210,000-iteration PBKDF2-HMAC-SHA256 with persistent lockout',
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : _rotateDatabaseKey,
+                      icon: const Icon(Icons.key_outlined),
+                      label: const Text('Rotate Database Encryption Key'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Card(
               child: ListTile(
                 leading: const Icon(Icons.support_outlined),
                 title: const Text('Assistance & Resources'),
@@ -149,6 +180,45 @@ class _ReportsAndSettingsScreenState
     }
   }
 
+  Future<void> _rotateDatabaseKey() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rotate Database Key?'),
+        content: const Text(
+          'Re-encrypts your on-device database with a brand-new 256-bit key stored in your device Keychain/Keystore.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Rotate Key'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    setState(() => _busy = true);
+    try {
+      final newKey = SecurityService.generateHexKey();
+      await ref.read(databaseProvider).rekeyDatabase(newKey);
+      await ref.read(securityServiceProvider).saveDatabaseKey(newKey);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Database re-encrypted with a fresh 256-bit key.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _exportPdf() async {
     setState(() => _busy = true);
     File? tempFile;
@@ -162,6 +232,7 @@ class _ReportsAndSettingsScreenState
       final exercises = await db.watchExerciseLogs(limit: 90).first;
       final cogTests = await db.watchCognitiveTests(limit: 30).first;
       final mfis = await db.watchMfisCheckIns(limit: 30).first;
+      final moodScreenings = await db.watchMoodScreenings(limit: 30).first;
 
       final bytes = await ReportService.buildNeurologistVisitPdf(
         profile: profile,
@@ -172,17 +243,16 @@ class _ReportsAndSettingsScreenState
         exerciseLogs: exercises,
         cognitiveTests: cogTests,
         mfisCheckIns: mfis,
+        moodScreenings: moodScreenings,
       );
       tempFile = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);
       await SharePlus.instance
           .share(ShareParams(files: [XFile(tempFile.path)]));
     } finally {
-      try {
-        if (tempFile != null && await tempFile.exists()) {
-          await tempFile.delete();
-        }
-      } catch (_) {}
+      if (tempFile != null) {
+        await VaultCryptoService.secureDeleteFile(tempFile);
+      }
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -199,11 +269,9 @@ class _ReportsAndSettingsScreenState
       await SharePlus.instance
           .share(ShareParams(files: [XFile(tempFile.path)]));
     } finally {
-      try {
-        if (tempFile != null && await tempFile.exists()) {
-          await tempFile.delete();
-        }
-      } catch (_) {}
+      if (tempFile != null) {
+        await VaultCryptoService.secureDeleteFile(tempFile);
+      }
       if (mounted) setState(() => _busy = false);
     }
   }

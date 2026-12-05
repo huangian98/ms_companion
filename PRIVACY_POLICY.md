@@ -22,11 +22,11 @@ All information you enter stays solely on your device inside an encrypted **SQLC
 - **Medications & Logs:** Medication names, dosages, schedules, dose adherence history, injection-site rotation logs, and supply/refill thresholds.
 - **Symptoms, Flares, Sleep & Pacing:** Daily check-in ratings, trigger tags, COM-B fatigue helpers and barriers, MFIS-5 fatigue scores, Morning Check-In & Sleep Diary logs (bedtime/wake-time, sleep quality, disruptors, energy/readiness, optional daily to-dos), flare/relapse logs, hydration intake, Stamina Pacing tasks, and daily Spoon counts.
 - **Cognitive, Companion & Exercise Records:** Symbol-digit cognitive test scores, reaction times, PDQ-5 responses, baseline flags, virtual companion & Daily Missions progress, and exercise session logs.
-- **Health Document Vault:** MRI reports, lab PDFs, and images you choose to import are copied into the app's private `vault_docs` directory.
+- **Health Document Vault:** MRI reports, lab PDFs, and images you choose to import are encrypted with **AES-256-GCM** using HKDF-SHA256 derived per-file keys and stored under opaque `.msv` filenames in the app's private `vault_docs` directory.
 
 ### How Local Data Is Protected
-- **Database Encryption:** Your local database is encrypted using SQLCipher, with a randomly generated 32-byte key stored in your device's secure enclave/keystore via `flutter_secure_storage` (iOS Keychain / Android Keystore). *(In debug builds only — such as unsigned iOS Simulator developer builds without Keychain entitlements — the app falls back to an app-private support file.)*
-- **Optional App Lock:** You can enable a **PIN and/or Biometric Lock** (Face ID / Touch ID / Android Biometrics) in **Reports & Security**. PINs are stored only as salted **PBKDF2-HMAC-SHA256** hashes (100,000 iterations), and biometric authentication is handled exclusively by your device's operating system.
+- **Database & Key Encryption:** Your local database is encrypted using **SQLCipher** (with `cipher_memory_security`, `secure_delete`, and in-memory temporary storage active), and both your 256-bit database key and separate 256-bit Vault master key are stored under device-only hardware-backed Keychain / Android Keystore (`unlocked_this_device`, cloud sync disabled; `allowBackup="false"` on Android). *(In debug builds only — such as unsigned iOS Simulator developer builds without Keychain entitlements — the app falls back to an app-private support file.)* You can also rotate your database encryption key inside **Reports & Security**.
+- **Optional App Lock & Privacy Shield:** You can enable a **PIN and/or Biometric Lock** (Face ID / Touch ID / Android Biometrics) in **Reports & Security**. PINs are stored only as 210,000-iteration salted **PBKDF2-HMAC-SHA256** hashes with persistent escalating brute-force lockout, an app-switcher privacy shield hides sensitive screens when backgrounded, and biometric authentication is handled exclusively by your device's operating system.
 
 ---
 
@@ -54,8 +54,8 @@ All system permissions are optional and requested only for specific features:
 ## 5. Exports, Backups & Data Deletion
 
 - **User-Initiated Exports:** When you export a **Neurologist Visit Prep PDF** (which can include profile, medications, adherence, symptom check-ins, MFIS-5 scores, COM-B fatigue helpers/barriers, flares, exercise logs, and cognitive checks) or **Symptom History CSV**, the file is generated locally and passed to your device's standard share sheet. You are in full control of where and with whom you share exported files.
-- **Device Backups:** Depending on your operating system settings (such as iCloud Backup or Android Auto Backup), your device's OS may include app data in encrypted system backups.
-- **Deleting Your Data:** You can delete individual medication logs, medications, symptom check-ins, morning check-ins, flare entries, cognitive checks, exercise logs, appointments, contacts, and vault documents directly inside the app. Uninstalling **MS Companion** permanently removes all locally stored app data from your device.
+- **Device Backups:** Android Auto Backup is disabled (`android:allowBackup="false"`), and iOS/Android secure keys use non-synchronizable device-only Keychain/Keystore protection. Exported temporary PDF/CSV/decrypted files are zeroed before deletion when sharing completes.
+- **Deleting Your Data:** You can delete individual medication logs, medications, symptom check-ins, morning check-ins, mood checks, flare entries, cognitive checks, exercise logs, appointments, contacts, and vault documents directly inside the app (Vault documents are zero-overwritten before removal). Uninstalling **MS Companion** permanently removes all locally stored app data from your device.
 
 ---
 

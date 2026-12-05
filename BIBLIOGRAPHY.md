@@ -10,11 +10,12 @@ This document maps each clinical or wellness feature in **MS Companion** to the 
 | :--- | :--- | :--- |
 | **Cognitive Function & Brain Fog Baseline** | `CognitiveTestLogic` (`generateSymbolKey`, `calculateCognitiveScore`, `computeBaseline`, `assessBrainFog`), `CognitiveTestScreen` | SDMT (Smith, 1982); BICAMS (Langdon et al., 2012); SDMT validity in MS (Benedict et al., 2017); PDQ / PDQ-5 / MSQLI (Sullivan et al., 1990; Ritvo et al., 1997) |
 | **Heat Warning (Uhthoff's Phenomenon)** | `HeatService.evaluate`, `HeatService.coolingTips`, `HeatService.searchCities`, `HeatBanner` | Uhthoff (1890); Davis et al. (2010); Frohman et al. (2013) |
-| **MS Exercise & Mobility** | `curatedMsRoutines`, `ExerciseLogic.prioritizedRoutines`, `ExerciseScreen` | Latimer-Cheung et al. (2013); Kalb et al. (2020) |
+| **MS Exercise, Mobility & MBCT Relief** | `curatedMsRoutines`, `ExerciseLogic` (`prioritizedRoutines`, `mindfulnessRoutines`), `ExerciseScreen` | Latimer-Cheung et al. (2013); Kalb et al. (2020); Grossman et al. (2010) |
 | **Medicine Tracker & Site Rotation** | `MedicationLogic` (`recommendNextInjectionSite`, `calculateAdherencePercent`, `shouldNotifyRefill`), `MedicationsScreen` | Costello et al. (2008); Menzin et al. (2013) |
-| **Fatigue, COM-B & Energy ("Spoon") Pacing** | `PacingCard`, `PacingLogic` (`TaskPriority`, `deferrableTasks`, `buildSupportTemplates`), `FatigueFactorsLogic`, `MfisLogic`, `MfisScreen`, `lowSpoonModeProvider` | Giunti et al. (2018, PMID: 29500159); Giunti et al. (2020, PMC7435635); Silverman et al. (2024, PMC11667032); Michie et al. (2011, COM-B); Mathiowetz et al. (2005); Krupp et al. (2010); MFIS-5 / MSQLI (Ritvo et al., 1997); Miserandino (2003) |
+| **Fatigue, COM-B, Circadian & Energy Pacing** | `PacingCard`, `PacingLogic` (`TaskPriority`, `deferrableTasks`, `buildSupportTemplates`), `FatigueFactorsLogic`, `CircadianFatigueLogic`, `MfisLogic`, `MfisScreen`, `lowSpoonModeProvider` | Giunti et al. (2018, PMID: 29500159); Giunti et al. (2020, PMC7435635); Silverman et al. (2024, PMC11667032); Michie et al. (2011, COM-B); Mathiowetz et al. (2005); Krupp et al. (2010); MFIS-5 / MSQLI (Ritvo et al., 1997); Miserandino (2003) |
 | **Morning Sleep Diary & Sleep Quality** | `MorningCheckInLogic`, `MorningCheckInScreen`, `DailyMissionsLogic` | Carney et al. (2012, Consensus Sleep Diary); Snyder et al. (2018, Single-Item Sleep Quality Scale); Braley & Boudreau (2016) |
 | **Companion Missions & Behavioral Encouragement** | `PetDialogueBank`, `DailyMissionsLogic`, `CompanionLogic`, `InteractivePetStage`, `CompanionScreen` | Nery-Hurwit et al. (2018); Neff (2003); Grossman et al. (2010); van Kessel et al. (2008); Pakenham et al. (2018); Fredrickson (2001); Emmons & McCullough (2003) |
+| **Mood & Anxiety Screening (PHQ-2 / GAD-2)** | `MoodScreenerLogic`, `MoodScreenerScreen`, `ReportService.buildNeurologistVisitPdf` | Heesen et al. (2023, PMC10687804); Kroenke et al. (2003, 2007, 2009) |
 
 ---
 
@@ -154,6 +155,26 @@ This document maps each clinical or wellness feature in **MS Companion** to the 
 27. Pakenham, K. I., Mawdsley, M., Brown, F. L., & Burton, N. W. (2018). Pilot evaluation of a resilience training program for people with multiple sclerosis: READY for MS. *Rehabilitation Psychology*, 63(1), 29–42.
 28. Fredrickson, B. L. (2001). The role of positive emotions in positive psychology: The broaden-and-build theory of positive emotions. *American Psychologist*, 56(3), 218–226.
 29. Emmons, R. A., & McCullough, M. E. (2003). Counting blessings versus burdens: An experimental investigation of gratitude and subjective well-being in daily life. *Journal of Personality and Social Psychology*, 84(2), 377–389.
+
+---
+
+## 8. Invisible Mood & Anxiety Screening (PHQ-2 / GAD-2) & Circadian/MBCT Relief
+
+**Where used:**
+- [mood_screener_logic.dart](lib/features/symptoms/mood_screener_logic.dart) & [mood_screener_screen.dart](lib/features/symptoms/mood_screener_screen.dart) — Ultra-brief 4-item PHQ-4 (`PHQ-2` depression + `GAD-2` anxiety) self-check with elevated `>=3` clinical guidance and [report_service.dart](lib/features/reports/report_service.dart) Neurologist Visit Prep PDF export
+- [circadian_fatigue_logic.dart](lib/features/symptoms/circadian_fatigue_logic.dart) & [dashboard_screen.dart](lib/features/dashboard/dashboard_screen.dart) — Time-of-day (`Morning`, `Afternoon`, `Evening`, `Night`) fatigue bucketing & Afternoon Dip detection
+- [exercise_catalog.dart](lib/features/exercise/exercise_catalog.dart) & [exercise_screen.dart](lib/features/exercise/exercise_screen.dart) — Zero-spoon, audio-free MBCT pain & stress relief body scans with 4-2-6 visual breath pacer
+
+**Research Basis:**
+- **mHealth Evidence for Invisible MS Symptoms & Clinical Integration:** Heesen et al. (2023) systematically reviewed 13 randomized controlled trials of mHealth interventions in MS, finding the strongest positive evidence for targeting invisible symptoms—especially depression and fatigue—while emphasizing smoother integration into clinical neurology workflows.
+- **Ultra-Brief PHQ-4 (PHQ-2 / GAD-2) Screening:** Validated ultra-brief 2-item depression and 2-item anxiety subscales (`>=3` cutoff per subscale) minimize questionnaire fatigue while surfacing mood/anxiety concerns for specialist discussion.
+- **MBCT & Circadian Symptom Tracking:** Mindfulness-based cognitive body scans support acceptance and nervous-system softening for comorbid pain and psychological distress, while bucketing check-ins by time of day helps uncover afternoon fatigue dips for proactive pacing.
+
+**References:**
+30. Heesen, C., Bruce, J., Gearing, R., Kasper, J., Fischer, K., et al. (2023). Mobile health interventions for people with multiple sclerosis: systematic review of randomized controlled trials. *Multiple Sclerosis Journal*, 29(11–12). (PMCID: PMC10687804)
+31. Kroenke, K., Spitzer, R. L., & Williams, J. B. W. (2003). The Patient Health Questionnaire-2: Validity of a Two-Item Depression Screener. *Medical Care*, 41(11), 1284–1292.
+32. Kroenke, K., Spitzer, R. L., Williams, J. B. W., Monahan, P. O., & Löwe, B. (2007). Anxiety Disorders in Primary Care: Prevalence, Impairment, Comorbidity, and Detection (GAD-2). *Annals of Internal Medicine*, 146(5), 317–325.
+33. Kroenke, K., Spitzer, R. L., Williams, J. B. W., & Löwe, B. (2009). An Ultra-Brief Screening Scale for Anxiety and Depression: The PHQ–4. *Psychosomatics*, 50(6), 613–621.
 
 ---
 

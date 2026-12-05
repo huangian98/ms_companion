@@ -202,6 +202,22 @@ class CozySleepStatus {
       : (cooldownRemaining.inSeconds + 59) ~/ 60;
 }
 
+class SideQuestStatus {
+  const SideQuestStatus({
+    required this.xpEarnedToday,
+    required this.xpRemainingToday,
+    required this.treatsEarnedToday,
+    required this.treatsRemainingToday,
+    required this.canClaim,
+  });
+
+  final int xpEarnedToday;
+  final int xpRemainingToday;
+  final int treatsEarnedToday;
+  final int treatsRemainingToday;
+  final bool canClaim;
+}
+
 class CompanionLogic {
   static const int dailyPetXpCap = 25;
   static const int petXpPerAction = 5;
@@ -209,6 +225,10 @@ class CompanionLogic {
   static const int dailyCozySleepCap = 2;
   static const int cozySleepXp = 15;
   static const Duration cozySleepCooldown = Duration(minutes: 15);
+  static const int dailySideQuestXpCap = 30;
+  static const int dailySideQuestTreatCap = 3;
+  static const int sideQuestXpReward = 10;
+  static const int sideQuestTreatReward = 1;
 
   /// Returns true with a 35% probability so petting does not rotate dialogue every tap.
   static bool shouldChangeMessageOnPet(math.Random rng) =>
@@ -244,6 +264,32 @@ class CompanionLogic {
       cooldownRemaining: cooldownRemaining,
       canSleep: !inCooldown && remainingToday > 0,
       canFeed: !inCooldown,
+    );
+  }
+
+  /// Evaluates daily Side Quest quota (capped at 30 XP & 3 treats per day).
+  static SideQuestStatus evaluateSideQuestQuota({
+    required int xpEarnedToday,
+    required int treatsEarnedToday,
+    required String lastSideQuestDate,
+    DateTime? now,
+  }) {
+    final today = dayKey(now ?? DateTime.now());
+    final sameDay = lastSideQuestDate == today;
+    final xpUsed = sameDay ? xpEarnedToday.clamp(0, dailySideQuestXpCap) : 0;
+    final treatsUsed =
+        sameDay ? treatsEarnedToday.clamp(0, dailySideQuestTreatCap) : 0;
+    final xpRemaining =
+        (dailySideQuestXpCap - xpUsed).clamp(0, dailySideQuestXpCap);
+    final treatsRemaining =
+        (dailySideQuestTreatCap - treatsUsed).clamp(0, dailySideQuestTreatCap);
+
+    return SideQuestStatus(
+      xpEarnedToday: xpUsed,
+      xpRemainingToday: xpRemaining,
+      treatsEarnedToday: treatsUsed,
+      treatsRemainingToday: treatsRemaining,
+      canClaim: xpRemaining > 0 || treatsRemaining > 0,
     );
   }
 

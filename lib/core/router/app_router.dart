@@ -10,6 +10,7 @@ import '../../features/reports/reports_and_settings_screen.dart';
 import '../../features/resources/resources_screen.dart';
 import '../../features/symptoms/cognitive_test_screen.dart';
 import '../../features/symptoms/mfis_screen.dart';
+import '../../features/symptoms/mood_screener_screen.dart';
 import '../../features/symptoms/morning_checkin_screen.dart';
 import '../../features/vault/vault_screen.dart';
 
@@ -91,36 +92,48 @@ final appRouter = GoRouter(
 
         return Scaffold(
           body: child,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: idx,
-            onDestinationSelected: onNavigate,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.today_outlined),
-                selectedIcon: Icon(Icons.today),
-                label: 'Today',
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .outlineVariant
+                      .withValues(alpha: 0.35),
+                ),
               ),
-              NavigationDestination(
-                icon: Icon(Icons.medication_outlined),
-                selectedIcon: Icon(Icons.medication),
-                label: 'Meds',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.pets_outlined),
-                selectedIcon: Icon(Icons.pets),
-                label: 'Companion',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.folder_shared_outlined),
-                selectedIcon: Icon(Icons.folder_shared),
-                label: 'Vault',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.fitness_center_outlined),
-                selectedIcon: Icon(Icons.fitness_center),
-                label: 'Exercise',
-              ),
-            ],
+            ),
+            child: NavigationBar(
+              selectedIndex: idx,
+              onDestinationSelected: onNavigate,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.today_outlined),
+                  selectedIcon: Icon(Icons.today),
+                  label: 'Today',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.medication_outlined),
+                  selectedIcon: Icon(Icons.medication),
+                  label: 'Meds',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.pets_outlined),
+                  selectedIcon: Icon(Icons.pets),
+                  label: 'Companion',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.folder_shared_outlined),
+                  selectedIcon: Icon(Icons.folder_shared),
+                  label: 'Vault',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.fitness_center_outlined),
+                  selectedIcon: Icon(Icons.fitness_center),
+                  label: 'Exercise',
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -166,6 +179,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: '/morning',
       builder: (context, state) => const MorningCheckInScreen(),
+    ),
+    GoRoute(
+      path: '/mood',
+      builder: (context, state) => const MoodScreenerScreen(),
     ),
   ],
 );
