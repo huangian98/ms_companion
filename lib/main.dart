@@ -57,8 +57,7 @@ class _AppBootstrapState extends ConsumerState<_AppBootstrap>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.inactive ||
-        state == AppLifecycleState.paused ||
+    if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       if (_lockEnabled && mounted && !_privacyShield) {
         setState(() => _privacyShield = true);
@@ -66,12 +65,9 @@ class _AppBootstrapState extends ConsumerState<_AppBootstrap>
       ref.read(securityServiceProvider).isLockEnabled().then((enabled) {
         if (!mounted) return;
         _lockEnabled = enabled;
-        if (enabled &&
-            (state == AppLifecycleState.paused ||
-                state == AppLifecycleState.hidden)) {
+        if (enabled) {
           ref.read(isUnlockedProvider.notifier).lock();
-        }
-        if (!enabled && _privacyShield) {
+        } else if (_privacyShield) {
           setState(() => _privacyShield = false);
         }
       });
@@ -87,23 +83,31 @@ class _AppBootstrapState extends ConsumerState<_AppBootstrap>
 
   @override
   Widget build(BuildContext context) {
-    if (_privacyShield) {
-      return const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.shield_outlined, size: 56),
-                SizedBox(height: 12),
-                Text('MS Companion Protected'),
-              ],
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const MsCompanionApp(),
+          if (_privacyShield)
+            const Positioned.fill(
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                home: Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.shield_outlined, size: 56),
+                        SizedBox(height: 12),
+                        Text('MS Companion Protected'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      );
-    }
-    return const MsCompanionApp();
+        ],
+      ),
+    );
   }
 }

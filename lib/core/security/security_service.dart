@@ -250,8 +250,9 @@ class SecurityService {
   Future<bool> canUseBiometrics() async {
     try {
       final canCheck = await _localAuth.canCheckBiometrics;
-      final isSupported = await _localAuth.isDeviceSupported();
-      return canCheck || isSupported;
+      if (!canCheck) return false;
+      final available = await _localAuth.getAvailableBiometrics();
+      return available.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -261,7 +262,7 @@ class SecurityService {
     try {
       return await _localAuth.authenticate(
         localizedReason: 'Unlock your private MS health records',
-        biometricOnly: false,
+        biometricOnly: true,
       );
     } catch (_) {
       return false;

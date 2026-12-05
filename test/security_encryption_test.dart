@@ -3,9 +3,47 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ms_companion/core/providers.dart';
+import 'package:ms_companion/core/security/lock_screen.dart';
 import 'package:ms_companion/core/security/security_service.dart';
 import 'package:ms_companion/core/security/vault_crypto_service.dart';
+
+class _TrackingSecurityService extends SecurityService {
+  _TrackingSecurityService({
+    required this.biometricAvailable,
+    this.pinToMatch,
+  });
+
+  final bool biometricAvailable;
+  final String? pinToMatch;
+  int authenticateCalls = 0;
+
+  @override
+  Future<Duration> getPinLockoutRemaining({DateTime? now}) async => Duration.zero;
+
+  @override
+  Future<bool> canUseBiometrics() async => biometricAvailable;
+
+  @override
+  Future<bool> authenticateBiometric() async {
+    authenticateCalls++;
+    return true;
+  }
+
+  @override
+  Future<({bool valid, Duration lockoutRemaining})> verifyPinWithLockout(
+    String pin, {
+    DateTime? now,
+  }) async {
+    return (
+      valid: pinToMatch != null && pin == pinToMatch,
+      lockoutRemaining: Duration.zero,
+    );
+  }
+}
 
 void main() {
   group('VaultCryptoService (AES-256-GCM + HKDF-SHA256)', () {
@@ -179,6 +217,37 @@ void main() {
         SecurityService.computeLockoutDuration(10),
         const Duration(minutes: 5),
       );
+    });
+  });
+
+  group('LockScreen behavior', () {
+    testWidgets(
+        'renders PIN unlock without auto-invoking OS biometric/passcode prompt',
+        (tester) async {
+      final sec = _TrackingSecurityService(
+        biometricAvailable: true,
+        pinToMatch: '1234',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            securityServiceProvider.overrideWithValue(sec),
+            initialLockEnabledProvider.overrideWithValue(true),
+          ],
+          child: const MaterialApp(home: LockScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('MS Companion Locked'), findsOneWidget);
+      expect(find.text('Unlock with PIN'), findsOneWidget);
+      expect(find.text('Use Biometrics'), findsOneWidget);
+      expect(sec.authenticateCalls, 0);
+
+      // Explicit tap invokes biometrics.
+      await tester.tap(find.text('Use Biometrics'));
+      await tester.pumpAndSettle();
+      expect(sec.authenticateCalls, 1);
     });
   });
 }

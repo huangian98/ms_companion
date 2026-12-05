@@ -33,9 +33,6 @@ class _LockScreenState extends ConsumerState<LockScreen> {
         _error = 'Too many attempts. Try again in ${secs}s.';
       }
     });
-    if (can && remaining == Duration.zero) {
-      await _tryBiometric();
-    }
   }
 
   Future<void> _tryBiometric() async {
