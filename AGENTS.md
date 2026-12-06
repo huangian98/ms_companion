@@ -85,8 +85,8 @@ test/                               # Unit, database, security, heat, layout, an
 4. **App Lock & Anti-Passcode-Loop (`lib/core/security/lock_screen.dart`, `lib/main.dart`):**
    - NEVER auto-trigger `authenticateBiometric()` in `LockScreen.initState()`. Biometrics must only run on explicit user tap (`_tryBiometric`), and `local_auth` calls must keep `biometricOnly: true` so iOS never traps users in a repeating system passcode prompt.
    - Preserve the `_AppBootstrap` privacy overlay (`MS Companion Protected`) and `isUnlockedProvider.notifier.lock()` on `AppLifecycleState.paused` / `hidden`.
-5. **Safe Exports (`lib/core/security/vault_crypto_service.dart`, `lib/features/reports/report_service.dart`):**
-   - Scrub temporary shared files with `VaultCryptoService.secureDeleteFile` in `finally`.
+5. **Safe Exports (`lib/core/security/health_file_storage.dart`, `lib/features/reports/report_service.dart`):**
+   - Use `HealthFileStorage` to clean up app-owned picker copies, temporary exports, and Android share handoffs. Keep notification payloads free of medication details.
    - Sanitize CSV text cells via `ReportService.sanitizeCsvCell` to block spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`).
 
 ## 6. Coding, Performance & UI Conventions

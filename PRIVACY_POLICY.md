@@ -45,7 +45,7 @@ MS Companion operates offline except when you use the following optional feature
 All system permissions are optional and requested only for specific features:
 
 - **Location (When In Use):** Used solely to look up local weather conditions for heat warnings. If denied or disabled, the app uses your configured fallback city coordinates instead.
-- **Notifications:** Used solely to deliver local on-device medication reminders, low-supply refill alerts, and heat warnings.
+- **Notifications:** Used solely to deliver local on-device medication reminders, low-supply refill alerts, and heat warnings. Medication and refill notifications omit medication names, dosages, and quantities.
 - **Biometrics / Face ID:** Used solely to unlock the app when you enable App Lock.
 - **Files / Photos:** Used solely when you manually select an MRI report, lab PDF, or image to store in your local Health Vault.
 
@@ -54,7 +54,7 @@ All system permissions are optional and requested only for specific features:
 ## 5. Exports, Backups & Data Deletion
 
 - **User-Initiated Exports:** When you export a **Neurologist Visit Prep PDF** (which can include profile, medications, adherence, symptom check-ins, MFIS-5 scores, COM-B fatigue helpers/barriers, flares, exercise logs, and cognitive checks) or **Symptom History CSV**, the file is generated locally and passed to your device's standard share sheet. You are in full control of where and with whom you share exported files.
-- **Device Backups:** Android Auto Backup is disabled (`android:allowBackup="false"`), and iOS/Android secure keys use non-synchronizable device-only Keychain/Keystore protection. Exported temporary PDF/CSV/decrypted files are zeroed before deletion when sharing completes.
+- **Device Backups:** Android Auto Backup is disabled (`android:allowBackup="false"`), and iOS/Android secure keys use non-synchronizable device-only Keychain/Keystore protection. The app cleans up temporary PDF, CSV, and decrypted Vault copies after sharing. Android keeps a share copy briefly so the receiving app can read it. The app removes abandoned copies in its share cache the next time it opens.
 - **Deleting Your Data:** You can delete individual medication logs, medications, symptom check-ins, morning check-ins, mood checks, flare entries, cognitive checks, exercise logs, appointments, contacts, and vault documents directly inside the app (Vault documents are zero-overwritten before removal). Uninstalling **MS Companion** permanently removes all locally stored app data from your device.
 
 ---

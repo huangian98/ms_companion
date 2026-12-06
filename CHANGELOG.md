@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - **Repository-Relative Docs:** Replaced local filesystem path references in `AGENTS.md` with repository-relative instructions.
 
+### Security
+- Remove app-owned Vault import copies and abandoned health exports. Clean up Android shares after a short receiving-app handoff.
+- Send generic medication and refill notifications and remove detailed notifications left by earlier versions.
+
 ### Fixed
 - Made dose logging, daily pacing adjustments, and mission rewards atomic. Merged duplicate pacing rows on upgrade and refreshed daily views at local midnight and on resume.
 - Made SQLCipher key rotation recoverable after an interruption and corrected pacing dates across daylight-saving changes.
