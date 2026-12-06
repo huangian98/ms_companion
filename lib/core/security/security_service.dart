@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -164,7 +165,7 @@ class SecurityService {
   }
 
   Future<void> setPin(String pin) async {
-    final encoded = hashPinWithPbkdf2(pin);
+    final encoded = await Isolate.run(() => hashPinWithPbkdf2(pin));
     await _writeSecret(_pinHashStorageKey, encoded);
     await resetPinLockout();
     await setLockEnabled(true);
@@ -173,12 +174,13 @@ class SecurityService {
   Future<bool> verifyPin(String pin) async {
     final stored = await _readSecret(_pinHashStorageKey);
     if (stored == null) return false;
-    final ok = verifyPinHash(pin, stored);
+    final ok = await Isolate.run(() => verifyPinHash(pin, stored));
     if (ok) {
       await resetPinLockout();
       // Transparently upgrade any legacy v1/SHA-256 hash to 210k PBKDF2 v2.
       if (!stored.startsWith('pbkdf2_v2:')) {
-        await _writeSecret(_pinHashStorageKey, hashPinWithPbkdf2(pin));
+        final upgraded = await Isolate.run(() => hashPinWithPbkdf2(pin));
+        await _writeSecret(_pinHashStorageKey, upgraded);
       }
     }
     return ok;
@@ -344,10 +346,10 @@ class SecurityService {
         ..[salt.length + 2] = (block >> 8) & 0xff
         ..[salt.length + 3] = block & 0xff;
 
-      var u = Uint8List.fromList(hmac.convert(blockInput).bytes);
+      var u = hmac.convert(blockInput).bytes;
       final t = Uint8List.fromList(u);
       for (var i = 1; i < iterations; i++) {
-        u = Uint8List.fromList(hmac.convert(u).bytes);
+        u = hmac.convert(u).bytes;
         for (var j = 0; j < hashLen; j++) {
           t[j] ^= u[j];
         }

@@ -227,4 +227,53 @@ void main() {
     expect(SecurityService.verifyPinHash('1234', hashed), isTrue);
     expect(SecurityService.verifyPinHash('9999', hashed), isFalse);
   });
+
+  test('fetchVisitPrepSnapshot aggregates tables and SQLite indexes exist',
+      () async {
+    await db.updateProfile(
+      const HealthProfilesCompanion(fullName: Value('Sam')),
+    );
+    await db.addMedication(
+      MedicationsCompanion.insert(
+        name: 'Kesimpta',
+        category: 'injection',
+        dosage: '20 mg',
+        scheduleType: 'monthly',
+      ),
+    );
+    await db.addSymptomCheckIn(
+      SymptomCheckInsCompanion.insert(date: DateTime(2026, 12, 5, 9, 0)),
+    );
+    await db.addMoodScreening(
+      MoodScreeningsCompanion.insert(
+        completedAt: DateTime(2026, 12, 5, 10, 0),
+        phq2Score: 1,
+        gad2Score: 1,
+        totalScore: 2,
+      ),
+    );
+
+    final snap = await db.fetchVisitPrepSnapshot();
+    expect(snap.profile.fullName, 'Sam');
+    expect(snap.medications.length, 1);
+    expect(snap.checkIns.length, 1);
+    expect(snap.moodScreenings.length, 1);
+
+    final indexRows = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'",
+        )
+        .get();
+    final indexNames = indexRows.map((r) => r.read<String>('name')).toSet();
+    expect(
+      indexNames,
+      containsAll([
+        'idx_symptom_check_ins_date',
+        'idx_medication_logs_med_logged',
+        'idx_pacing_logs_date',
+        'idx_daily_missions_date_slot',
+        'idx_mood_screenings_completed',
+      ]),
+    );
+  });
 }

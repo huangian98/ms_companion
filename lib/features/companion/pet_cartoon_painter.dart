@@ -6,6 +6,176 @@ import 'companion_logic.dart';
 
 enum PetReaction { idle, petting, eating, resting }
 
+enum PetIdleAction {
+  none,
+  lookAround,
+  earTwitch,
+  headTilt,
+  happyHop,
+  pawWave,
+  cozyYawn,
+}
+
+/// Computed secondary-motion offsets for ambient & autonomous idle behaviors.
+class PetIdlePose {
+  const PetIdlePose({
+    this.swayX = 0.0,
+    this.hopY = 0.0,
+    this.squashBoost = 0.0,
+    this.headRoll = 0.0,
+    this.earWiggle = 0.0,
+    this.tailBoost = 0.0,
+    this.lookOffset = Offset.zero,
+    this.pawWaveLift = 0.0,
+    this.pawWaveAngle = 0.0,
+    this.yawnAmount = 0.0,
+    this.closedEyes = false,
+    this.happyEyes = false,
+  });
+
+  static const zero = PetIdlePose();
+
+  final double swayX;
+  final double hopY;
+  final double squashBoost;
+  final double headRoll;
+  final double earWiggle;
+  final double tailBoost;
+  final Offset lookOffset;
+  final double pawWaveLift;
+  final double pawWaveAngle;
+  final double yawnAmount;
+  final bool closedEyes;
+  final bool happyEyes;
+
+  static Duration durationFor(PetIdleAction action) {
+    return switch (action) {
+      PetIdleAction.lookAround => const Duration(milliseconds: 2100),
+      PetIdleAction.earTwitch => const Duration(milliseconds: 950),
+      PetIdleAction.headTilt => const Duration(milliseconds: 1850),
+      PetIdleAction.happyHop => const Duration(milliseconds: 1100),
+      PetIdleAction.pawWave => const Duration(milliseconds: 1650),
+      PetIdleAction.cozyYawn => const Duration(milliseconds: 2200),
+      PetIdleAction.none => const Duration(milliseconds: 600),
+    };
+  }
+
+  static PetIdleAction pickNextAction({
+    required math.Random rng,
+    required PetIdleAction previous,
+    required bool isNapping,
+    required bool flareMode,
+    required bool lowSpoon,
+    required bool lowSleepOrMorning,
+  }) {
+    final List<PetIdleAction> pool;
+    if (isNapping) {
+      pool = const [PetIdleAction.cozyYawn, PetIdleAction.earTwitch];
+    } else if (flareMode || lowSpoon || lowSleepOrMorning) {
+      pool = const [
+        PetIdleAction.cozyYawn,
+        PetIdleAction.headTilt,
+        PetIdleAction.lookAround,
+        PetIdleAction.earTwitch,
+      ];
+    } else {
+      pool = const [
+        PetIdleAction.lookAround,
+        PetIdleAction.earTwitch,
+        PetIdleAction.headTilt,
+        PetIdleAction.pawWave,
+        PetIdleAction.happyHop,
+        PetIdleAction.cozyYawn,
+      ];
+    }
+
+    final candidates = pool.length > 1
+        ? pool.where((a) => a != previous).toList()
+        : pool;
+    return candidates[rng.nextInt(candidates.length)];
+  }
+
+  static PetIdlePose compute({
+    required PetIdleAction action,
+    required double t,
+    required double idleT,
+    required bool isNapping,
+    required bool flareMode,
+  }) {
+    final clampedT = t.clamp(0.0, 1.0);
+    final ambientPhase = idleT * math.pi * 2;
+    final swayX = math.sin(ambientPhase) * (isNapping ? 0.9 : 2.0);
+    var headRoll = math.sin(ambientPhase) * (isNapping ? 0.015 : 0.025);
+
+    final env = math.sin(clampedT * math.pi);
+    var hopY = 0.0;
+    var squashBoost = 0.0;
+    var earWiggle = 0.0;
+    var tailBoost = 0.0;
+    var lookOffset = Offset.zero;
+    var pawWaveLift = 0.0;
+    var pawWaveAngle = 0.0;
+    var yawnAmount = 0.0;
+    var closedEyes = false;
+    var happyEyes = false;
+
+    switch (action) {
+      case PetIdleAction.none:
+        break;
+      case PetIdleAction.lookAround:
+        final sweep = math.sin(clampedT * math.pi * 2) * env;
+        lookOffset = Offset(sweep * 3.4, -0.5 * env);
+        headRoll += sweep * 0.065;
+      case PetIdleAction.earTwitch:
+        final twitch = math.sin(clampedT * math.pi * 4) * env;
+        earWiggle = twitch * 0.24;
+        tailBoost = twitch * 0.35;
+      case PetIdleAction.headTilt:
+        headRoll += env * 0.165;
+        lookOffset = Offset(1.8 * env, -0.8 * env);
+        earWiggle = env * 0.08;
+      case PetIdleAction.happyHop:
+        if (!isNapping && !flareMode) {
+          hopY = -env * 11.0;
+          squashBoost = math.sin(clampedT * math.pi * 2) * 0.045;
+          tailBoost = math.sin(clampedT * math.pi * 4) * 0.55;
+          happyEyes = clampedT > 0.12 && clampedT < 0.88;
+        }
+      case PetIdleAction.pawWave:
+        pawWaveLift = env * 19.0;
+        pawWaveAngle = math.sin(clampedT * math.pi * 6) * env * 0.38;
+        headRoll -= env * 0.06;
+        tailBoost = env * 0.25;
+      case PetIdleAction.cozyYawn:
+        yawnAmount = env;
+        squashBoost = -env * 0.035;
+        headRoll -= env * 0.045;
+        closedEyes = clampedT > 0.12 && clampedT < 0.88;
+    }
+
+    if (isNapping) {
+      closedEyes = true;
+      happyEyes = false;
+      hopY = 0.0;
+    }
+
+    return PetIdlePose(
+      swayX: swayX,
+      hopY: hopY,
+      squashBoost: squashBoost,
+      headRoll: headRoll,
+      earWiggle: earWiggle,
+      tailBoost: tailBoost,
+      lookOffset: lookOffset,
+      pawWaveLift: pawWaveLift,
+      pawWaveAngle: pawWaveAngle,
+      yawnAmount: yawnAmount,
+      closedEyes: closedEyes,
+      happyEyes: happyEyes,
+    );
+  }
+}
+
 enum ParticleKind { heart, sparkle, crumb, zzz }
 
 class PetParticle {
@@ -174,6 +344,9 @@ class PetCartoonPainter extends CustomPainter {
     required this.lookOffset,
     required this.tiltY,
     required this.particles,
+    this.idleAction = PetIdleAction.none,
+    this.idleActionT = 0.0,
+    this.isNapping = false,
   });
 
   final CompanionSpecies species;
@@ -191,15 +364,24 @@ class PetCartoonPainter extends CustomPainter {
   final Offset lookOffset;
   final double tiltY;
   final List<PetParticle> particles;
+  final PetIdleAction idleAction;
+  final double idleActionT;
+  final bool isNapping;
 
   static const Color _inkColor = Color(0xFF332233);
+  static final Map<double, Paint> _inkPaints = {};
 
-  Paint get _inkPaint => Paint()
-    ..color = _inkColor
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 2.6
-    ..strokeCap = StrokeCap.round
-    ..strokeJoin = StrokeJoin.round;
+  static Paint _ink([double strokeWidth = 2.6]) {
+    return _inkPaints.putIfAbsent(
+      strokeWidth,
+      () => Paint()
+        ..color = _inkColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -219,21 +401,33 @@ class PetCartoonPainter extends CustomPainter {
     }
 
     final breath = math.sin(idleT * math.pi * 2);
+    final activeIdle = reaction == PetReaction.idle && !isTreatHovering;
+    final idlePose = activeIdle
+        ? PetIdlePose.compute(
+            action: idleAction,
+            t: idleActionT,
+            idleT: idleT,
+            isNapping: isNapping,
+            flareMode: flareMode,
+          )
+        : PetIdlePose.zero;
     final waveBounce =
-        reaction == PetReaction.petting || reaction == PetReaction.eating
-            ? -math.sin(actionT * math.pi) * 14
-            : 0.0;
-    final squash = reaction == PetReaction.eating
-        ? 1.0 + math.sin(actionT * math.pi * 4) * 0.05
-        : reaction == PetReaction.petting
-            ? 1.0 + math.sin(actionT * math.pi * 2) * 0.035
-            : 1.0 + breath * 0.025;
+        (reaction == PetReaction.petting || reaction == PetReaction.eating
+                ? -math.sin(actionT * math.pi) * 14
+                : 0.0) +
+            idlePose.hopY;
+    final squash = (reaction == PetReaction.eating
+            ? 1.0 + math.sin(actionT * math.pi * 4) * 0.05
+            : reaction == PetReaction.petting
+                ? 1.0 + math.sin(actionT * math.pi * 2) * 0.035
+                : 1.0 + breath * 0.025) +
+        idlePose.squashBoost;
 
     // 2. Ground Shadow Ellipse.
     final shadowScale = (1.0 + waveBounce / 65).clamp(0.75, 1.05);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx, size.height * 0.855),
+        center: Offset(cx + idlePose.swayX * 0.3, size.height * 0.855),
         width: 108 * shadowScale,
         height: 20 * shadowScale,
       ),
@@ -242,12 +436,23 @@ class PetCartoonPainter extends CustomPainter {
 
     final colors = petPaletteFor(species, colorTheme);
     final parallaxX = tiltY * 16;
-    final bodyCenter = Offset(cx + parallaxX * 0.35, cy + 20 + waveBounce);
-    final headCenter =
-        Offset(cx + parallaxX, cy - 22 + waveBounce + breath * 1.8);
+    final bodyCenter = Offset(
+      cx + parallaxX * 0.35 + idlePose.swayX * 0.45,
+      cy + 20 + waveBounce,
+    );
+    final headCenter = Offset(
+      cx + parallaxX + idlePose.swayX,
+      cy - 22 + waveBounce + breath * 1.8,
+    );
 
     // 3. Back Layer: Expressive Cartoon Tail or Wings.
-    _drawTailOrWings(canvas, bodyCenter, colors, breath);
+    _drawTailOrWings(
+      canvas,
+      bodyCenter,
+      colors,
+      breath,
+      tailBoost: idlePose.tailBoost,
+    );
 
     // 4. Mid Layer: Chibi Cel-Shaded Torso & Belly.
     _drawBody(canvas, bodyCenter, colors, squash);
@@ -255,20 +460,53 @@ class PetCartoonPainter extends CustomPainter {
     // 5. Optional Neck Accessory tucked between torso and head.
     _drawNeckAccessory(canvas, headCenter, colors);
 
-    // 6. Front Layer: Ears + Chibi Cheeked Head + Hair Tuft.
-    _drawEars(canvas, headCenter, colors, breath);
+    // 6–8. Head Assembly (rotates cohesively around neck pivot during idle tilts).
+    final hasHeadRoll = idlePose.headRoll.abs() > 0.0005;
+    if (hasHeadRoll) {
+      canvas.save();
+      canvas.translate(headCenter.dx, headCenter.dy + 12);
+      canvas.rotate(idlePose.headRoll);
+      canvas.translate(-headCenter.dx, -(headCenter.dy + 12));
+    }
+
+    _drawEars(
+      canvas,
+      headCenter,
+      colors,
+      breath,
+      earWiggle: idlePose.earWiggle,
+    );
     _drawHead(canvas, headCenter, colors, squash);
 
     // 7. Species Muzzle/Markings, Glossy Cartoon Eyes, Blush, Smile.
     _drawFaceMask(canvas, headCenter, colors);
-    _drawFace(canvas, headCenter, colors);
+    _drawFace(
+      canvas,
+      headCenter,
+      colors,
+      lookOffsetOverride: lookOffset + idlePose.lookOffset,
+      forceClosedEyes: idlePose.closedEyes,
+      forceHappyEyes: idlePose.happyEyes,
+      yawnAmount: idlePose.yawnAmount,
+    );
 
     // 8. Eyewear & Headwear.
     _drawGlasses(canvas, headCenter);
     _drawHat(canvas, headCenter, breath);
 
+    if (hasHeadRoll) {
+      canvas.restore();
+    }
+
     // 9. Paws in front (rest cleanly over torso/blanket edge).
-    _drawPaws(canvas, bodyCenter, colors, waveBounce);
+    _drawPaws(
+      canvas,
+      bodyCenter,
+      colors,
+      waveBounce,
+      pawWaveLift: idlePose.pawWaveLift,
+      pawWaveAngle: idlePose.pawWaveAngle,
+    );
 
     if (petScale != 1.0) {
       canvas.restore();
@@ -591,11 +829,13 @@ class PetCartoonPainter extends CustomPainter {
     Canvas canvas,
     Offset bodyCenter,
     PetPalette colors,
-    double breath,
-  ) {
-    final wagSpeed = reaction == PetReaction.petting
-        ? math.sin(actionT * math.pi * 6)
-        : breath;
+    double breath, {
+    double tailBoost = 0.0,
+  }) {
+    final wagSpeed = (reaction == PetReaction.petting
+            ? math.sin(actionT * math.pi * 6)
+            : breath) +
+        tailBoost;
 
     if (species == CompanionSpecies.owl) {
       for (final side in [-1.0, 1.0]) {
@@ -608,7 +848,7 @@ class PetCartoonPainter extends CustomPainter {
           ..quadraticBezierTo(side * 4, 26, -side * 2, 12)
           ..close();
         canvas.drawPath(wing, Paint()..color = colors.primary);
-        canvas.drawPath(wing, _inkPaint);
+        canvas.drawPath(wing, _ink());
         canvas.restore();
       }
       return;
@@ -617,14 +857,14 @@ class PetCartoonPainter extends CustomPainter {
     if (species == CompanionSpecies.bunny) {
       final puff = bodyCenter + const Offset(34, 14);
       canvas.drawCircle(puff, 14, Paint()..color = colors.accent);
-      canvas.drawCircle(puff, 14, _inkPaint);
+      canvas.drawCircle(puff, 14, _ink());
       return;
     }
 
     if (species == CompanionSpecies.bear) {
       final pom = bodyCenter + const Offset(34, 15);
       canvas.drawCircle(pom, 11, Paint()..color = colors.shadow);
-      canvas.drawCircle(pom, 11, _inkPaint);
+      canvas.drawCircle(pom, 11, _ink());
       return;
     }
 
@@ -645,7 +885,7 @@ class PetCartoonPainter extends CustomPainter {
         5.5,
         Paint()..color = colors.accent,
       );
-      canvas.drawPath(catTail, _inkPaint);
+      canvas.drawPath(catTail, _ink());
     } else if (species == CompanionSpecies.otter) {
       final otterTail = Path()
         ..moveTo(-2, -6)
@@ -653,7 +893,7 @@ class PetCartoonPainter extends CustomPainter {
         ..quadraticBezierTo(26, 20, -2, 8)
         ..close();
       canvas.drawPath(otterTail, Paint()..color = colors.primary);
-      canvas.drawPath(otterTail, _inkPaint);
+      canvas.drawPath(otterTail, _ink());
     } else {
       // Fluffy Fox Tail with cream tip.
       final foxTail = Path()
@@ -670,7 +910,7 @@ class PetCartoonPainter extends CustomPainter {
         Paint()..color = colors.accent,
       );
       canvas.restore();
-      canvas.drawPath(foxTail, _inkPaint);
+      canvas.drawPath(foxTail, _ink());
     }
     canvas.restore();
   }
@@ -773,10 +1013,10 @@ class PetCartoonPainter extends CustomPainter {
         blanketPath,
         Paint()..color = const Color(0xFF14B8A6),
       );
-      canvas.drawPath(blanketPath, _inkPaint);
+      canvas.drawPath(blanketPath, _ink());
     }
 
-    canvas.drawPath(bodyPath, _inkPaint);
+    canvas.drawPath(bodyPath, _ink());
   }
 
   void _drawNeckAccessory(
@@ -798,7 +1038,7 @@ class PetCartoonPainter extends CustomPainter {
           ..lineTo(neck.dx + 2, neck.dy + 4)
           ..close();
         canvas.drawPath(tail, Paint()..color = const Color(0xFFFB7185));
-        canvas.drawPath(tail, _inkPaint);
+        canvas.drawPath(tail, _ink());
 
         final band = RRect.fromRectAndRadius(
           Rect.fromCenter(center: neck, width: 58, height: 15),
@@ -814,7 +1054,7 @@ class PetCartoonPainter extends CustomPainter {
             ..strokeWidth = 3.5
             ..strokeCap = StrokeCap.round,
         );
-        canvas.drawRRect(band, _inkPaint);
+        canvas.drawRRect(band, _ink());
 
       case PetNeckAccessory.bowtie:
         for (final side in [-1.0, 1.0]) {
@@ -824,14 +1064,14 @@ class PetCartoonPainter extends CustomPainter {
             ..lineTo(neck.dx + side * 18, neck.dy + 11)
             ..close();
           canvas.drawPath(wing, Paint()..color = const Color(0xFFEC4899));
-          canvas.drawPath(wing, _inkPaint);
+          canvas.drawPath(wing, _ink());
         }
         canvas.drawCircle(
           neck + const Offset(0, 2),
           5.5,
           Paint()..color = const Color(0xFFF472B6),
         );
-        canvas.drawCircle(neck + const Offset(0, 2), 5.5, _inkPaint);
+        canvas.drawCircle(neck + const Offset(0, 2), 5.5, _ink());
 
       case PetNeckAccessory.bandana:
         final kerchief = Path()
@@ -855,7 +1095,7 @@ class PetCartoonPainter extends CustomPainter {
           2,
           Paint()..color = Colors.white,
         );
-        canvas.drawPath(kerchief, _inkPaint);
+        canvas.drawPath(kerchief, _ink());
 
       case PetNeckAccessory.collar:
         final band = RRect.fromRectAndRadius(
@@ -863,7 +1103,7 @@ class PetCartoonPainter extends CustomPainter {
           const Radius.circular(6),
         );
         canvas.drawRRect(band, Paint()..color = const Color(0xFFEF4444));
-        canvas.drawRRect(band, _inkPaint);
+        canvas.drawRRect(band, _ink());
         final bell = neck + const Offset(0, 9);
         canvas.drawCircle(bell, 7.5, Paint()..color = const Color(0xFFFACC15));
         canvas.drawCircle(
@@ -871,7 +1111,7 @@ class PetCartoonPainter extends CustomPainter {
           2.2,
           Paint()..color = Colors.white,
         );
-        canvas.drawCircle(bell, 7.5, _inkPaint);
+        canvas.drawCircle(bell, 7.5, _ink());
     }
   }
 
@@ -879,17 +1119,19 @@ class PetCartoonPainter extends CustomPainter {
     Canvas canvas,
     Offset headCenter,
     PetPalette colors,
-    double breath,
-  ) {
+    double breath, {
+    double earWiggle = 0.0,
+  }) {
     if (species == CompanionSpecies.otter || species == CompanionSpecies.bear) {
       final radius = species == CompanionSpecies.bear ? 15.0 : 12.0;
       final offset = species == CompanionSpecies.bear
           ? const Offset(32, -28)
           : const Offset(34, -22);
       for (final side in [-1.0, 1.0]) {
-        final c = headCenter + Offset(side * offset.dx, offset.dy);
+        final c = headCenter +
+            Offset(side * offset.dx, offset.dy + (side > 0 ? earWiggle * 6 : -earWiggle * 3));
         canvas.drawCircle(c, radius, Paint()..color = colors.primary);
-        canvas.drawCircle(c, radius, _inkPaint);
+        canvas.drawCircle(c, radius, _ink());
         canvas.drawCircle(c, radius * 0.52, Paint()..color = colors.earInner);
       }
       return;
@@ -900,7 +1142,8 @@ class PetCartoonPainter extends CustomPainter {
         canvas.save();
         canvas.translate(headCenter.dx + side * 20, headCenter.dy - 30);
         // Cute asymmetric ear tilt: right ear gently flops outward.
-        final tilt = side > 0 ? 0.38 + breath * 0.06 : -0.14 - breath * 0.04;
+        final tilt = (side > 0 ? 0.38 + breath * 0.06 : -0.14 - breath * 0.04) +
+            side * earWiggle * 0.85;
         canvas.rotate(tilt);
         final earRect = RRect.fromRectAndRadius(
           Rect.fromCenter(center: const Offset(0, -24), width: 22, height: 50),
@@ -914,7 +1157,7 @@ class PetCartoonPainter extends CustomPainter {
           ),
           Paint()..color = colors.earInner,
         );
-        canvas.drawRRect(earRect, _inkPaint);
+        canvas.drawRRect(earRect, _ink());
         canvas.restore();
       }
       return;
@@ -923,6 +1166,11 @@ class PetCartoonPainter extends CustomPainter {
     if (species == CompanionSpecies.owl) {
       // Feathered ear tufts.
       for (final side in [-1.0, 1.0]) {
+        canvas.save();
+        final anchor = Offset(headCenter.dx + side * 24, headCenter.dy - 24);
+        canvas.translate(anchor.dx, anchor.dy);
+        canvas.rotate(side * earWiggle * 0.6);
+        canvas.translate(-anchor.dx, -anchor.dy);
         final tuft = Path()
           ..moveTo(headCenter.dx + side * 22, headCenter.dy - 28)
           ..quadraticBezierTo(
@@ -939,13 +1187,20 @@ class PetCartoonPainter extends CustomPainter {
           )
           ..close();
         canvas.drawPath(tuft, Paint()..color = colors.shadow);
-        canvas.drawPath(tuft, _inkPaint);
+        canvas.drawPath(tuft, _ink());
+        canvas.restore();
       }
       return;
     }
 
     // Fox & Cat: Softly rounded cartoon ears with inner pink.
     for (final side in [-1.0, 1.0]) {
+      canvas.save();
+      final pivot = Offset(headCenter.dx + side * 22, headCenter.dy - 24);
+      canvas.translate(pivot.dx, pivot.dy);
+      canvas.rotate(side * earWiggle * (side > 0 ? 1.0 : 0.45));
+      canvas.translate(-pivot.dx, -pivot.dy);
+
       final ear = Path()
         ..moveTo(headCenter.dx + side * 16, headCenter.dy - 30)
         ..quadraticBezierTo(
@@ -983,7 +1238,8 @@ class PetCartoonPainter extends CustomPainter {
         )
         ..close();
       canvas.drawPath(inner, Paint()..color = colors.earInner);
-      canvas.drawPath(ear, _inkPaint);
+      canvas.drawPath(ear, _ink());
+      canvas.restore();
     }
   }
 
@@ -1055,7 +1311,7 @@ class PetCartoonPainter extends CustomPainter {
     );
     canvas.restore();
 
-    canvas.drawPath(headPath, _inkPaint);
+    canvas.drawPath(headPath, _ink());
 
     // Cute cartoon forehead hair tuft when not covered by beanie/beret.
     if (hat != PetHat.beanie && hat != PetHat.beret) {
@@ -1068,7 +1324,7 @@ class PetCartoonPainter extends CustomPainter {
           headCenter.dy - h * 0.51,
         );
       canvas.drawPath(tuft, Paint()..color = colors.primary);
-      canvas.drawPath(tuft, _inkPaint);
+      canvas.drawPath(tuft, _ink());
     }
   }
 
@@ -1149,10 +1405,19 @@ class PetCartoonPainter extends CustomPainter {
     }
   }
 
-  void _drawFace(Canvas canvas, Offset headCenter, PetPalette colors) {
+  void _drawFace(
+    Canvas canvas,
+    Offset headCenter,
+    PetPalette colors, {
+    Offset? lookOffsetOverride,
+    bool forceClosedEyes = false,
+    bool forceHappyEyes = false,
+    double yawnAmount = 0.0,
+  }) {
+    final effectiveLookOffset = lookOffsetOverride ?? lookOffset;
     final isEating = reaction == PetReaction.eating;
-    final isResting = reaction == PetReaction.resting;
-    final isPetting = reaction == PetReaction.petting;
+    final isResting = reaction == PetReaction.resting || forceClosedEyes;
+    final isPetting = reaction == PetReaction.petting || forceHappyEyes;
     final isBlinking = idleT > 0.945 && !isTreatHovering;
 
     // Rosy cheek blush ovals.
@@ -1191,7 +1456,7 @@ class PetCartoonPainter extends CustomPainter {
           0.15,
           math.pi - 0.3,
           false,
-          _inkPaint..strokeWidth = 2.8,
+          _ink(2.8),
         );
       } else if (isPetting) {
         // Joyful ^ ^ curved eyes when actively stroked/petted.
@@ -1200,7 +1465,7 @@ class PetCartoonPainter extends CustomPainter {
           math.pi + 0.25,
           math.pi - 0.5,
           false,
-          _inkPaint..strokeWidth = 3.0,
+          _ink(3.0),
         );
       } else {
         final w = isTreatHovering ? 16.5 : 14.5;
@@ -1212,12 +1477,12 @@ class PetCartoonPainter extends CustomPainter {
         canvas.save();
         canvas.clipPath(Path()..addOval(eyeRect));
         canvas.drawCircle(
-          eyeCenter + const Offset(0, 7) + lookOffset * 0.45,
+          eyeCenter + const Offset(0, 7) + effectiveLookOffset * 0.45,
           w * 0.46,
           Paint()..color = colors.iris.withValues(alpha: 0.78),
         );
         canvas.drawCircle(
-          eyeCenter + lookOffset * 0.45,
+          eyeCenter + effectiveLookOffset * 0.45,
           w * 0.26,
           Paint()..color = const Color(0xFF1A101A),
         );
@@ -1227,19 +1492,19 @@ class PetCartoonPainter extends CustomPainter {
         if (isTreatHovering) {
           _drawFourPointStar(
             canvas,
-            eyeCenter + const Offset(-2.5, -3) + lookOffset * 0.35,
+            eyeCenter + const Offset(-2.5, -3) + effectiveLookOffset * 0.35,
             4.6,
             Colors.white,
           );
         } else {
           canvas.drawCircle(
-            eyeCenter + const Offset(-3.2, -3.6) + lookOffset * 0.4,
+            eyeCenter + const Offset(-3.2, -3.6) + effectiveLookOffset * 0.4,
             3.3,
             Paint()..color = Colors.white,
           );
         }
         canvas.drawCircle(
-          eyeCenter + const Offset(3.2, 3.8) + lookOffset * 0.3,
+          eyeCenter + const Offset(3.2, 3.8) + effectiveLookOffset * 0.3,
           1.5,
           Paint()..color = Colors.white.withValues(alpha: 0.9),
         );
@@ -1266,7 +1531,7 @@ class PetCartoonPainter extends CustomPainter {
         ..lineTo(headCenter.dx, headCenter.dy + 13)
         ..close();
       canvas.drawPath(beak, Paint()..color = const Color(0xFFFBBF24));
-      canvas.drawPath(beak, _inkPaint..strokeWidth = 2.0);
+      canvas.drawPath(beak, _ink(2.0));
     } else {
       final noseCenter = headCenter + const Offset(0, 8.5);
       final nose = Path()
@@ -1298,12 +1563,30 @@ class PetCartoonPainter extends CustomPainter {
         Rect.fromCenter(center: mouthCenter + const Offset(0, 5), width: 9, height: 6),
         Paint()..color = const Color(0xFFFB7185),
       );
-      canvas.drawOval(openRect, _inkPaint..strokeWidth = 2.0);
+      canvas.drawOval(openRect, _ink(2.0));
     } else if (isEating) {
       final chomp = (math.sin(actionT * math.pi * 6).abs() * 8) + 4;
       final openRect = Rect.fromCenter(center: mouthCenter + const Offset(0, 2), width: 14, height: chomp);
       canvas.drawOval(openRect, Paint()..color = const Color(0xFF9F1239));
-      canvas.drawOval(openRect, _inkPaint..strokeWidth = 2.0);
+      canvas.drawOval(openRect, _ink(2.0));
+    } else if (yawnAmount > 0.08 && species != CompanionSpecies.owl) {
+      final yawnH = 3.5 + yawnAmount * 9.5;
+      final yawnW = 8.0 + yawnAmount * 4.5;
+      final yawnRect = Rect.fromCenter(
+        center: mouthCenter + const Offset(0, 1.5),
+        width: yawnW,
+        height: yawnH,
+      );
+      canvas.drawOval(yawnRect, Paint()..color = const Color(0xFF9F1239));
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: mouthCenter + Offset(0, 2 + yawnH * 0.2),
+          width: yawnW * 0.65,
+          height: yawnH * 0.48,
+        ),
+        Paint()..color = const Color(0xFFFB7185),
+      );
+      canvas.drawOval(yawnRect, _ink(2.0));
     } else if (species != CompanionSpecies.owl) {
       // Adorable ':3' W-smile.
       final smilePaint = Paint()
@@ -1419,21 +1702,21 @@ class PetCartoonPainter extends CustomPainter {
           )
           ..close();
         canvas.drawPath(dome, Paint()..color = const Color(0xFFEF4444));
-        canvas.drawPath(dome, _inkPaint);
+        canvas.drawPath(dome, _ink());
         // Fluffy pom-pom.
         canvas.drawCircle(
           crown + const Offset(0, -21),
           8.5,
           Paint()..color = const Color(0xFFFEF3C7),
         );
-        canvas.drawCircle(crown + const Offset(0, -21), 8.5, _inkPaint);
+        canvas.drawCircle(crown + const Offset(0, -21), 8.5, _ink());
         // Ribbed brim cuff.
         final cuff = RRect.fromRectAndRadius(
           Rect.fromCenter(center: crown + const Offset(0, 4), width: 60, height: 13),
           const Radius.circular(6),
         );
         canvas.drawRRect(cuff, Paint()..color = const Color(0xFFFEF3C7));
-        canvas.drawRRect(cuff, _inkPaint);
+        canvas.drawRRect(cuff, _ink());
 
       case PetHat.bow:
         canvas.save();
@@ -1445,10 +1728,10 @@ class PetCartoonPainter extends CustomPainter {
             ..cubicTo(side * 16, -14, side * 22, 8, 0, 4)
             ..close();
           canvas.drawPath(loop, Paint()..color = const Color(0xFFF472B6));
-          canvas.drawPath(loop, _inkPaint);
+          canvas.drawPath(loop, _ink());
         }
         canvas.drawCircle(Offset.zero, 5, Paint()..color = const Color(0xFFEC4899));
-        canvas.drawCircle(Offset.zero, 5, _inkPaint);
+        canvas.drawCircle(Offset.zero, 5, _ink());
         canvas.restore();
 
       case PetHat.crown:
@@ -1462,7 +1745,7 @@ class PetCartoonPainter extends CustomPainter {
           ..lineTo(crown.dx + 19, crown.dy + 2)
           ..close();
         canvas.drawPath(c, Paint()..color = const Color(0xFFFACC15));
-        canvas.drawPath(c, _inkPaint);
+        canvas.drawPath(c, _ink());
         canvas.drawCircle(
           crown + const Offset(0, -6),
           3.5,
@@ -1477,7 +1760,7 @@ class PetCartoonPainter extends CustomPainter {
           Path()
             ..moveTo(0, 0)
             ..quadraticBezierTo(-2, -12, 0, -20),
-          _inkPaint..strokeWidth = 2.8,
+          _ink(2.8),
         );
         for (final side in [-1.0, 1.0]) {
           canvas.save();
@@ -1489,7 +1772,7 @@ class PetCartoonPainter extends CustomPainter {
             height: 10,
           );
           canvas.drawOval(leaf, Paint()..color = const Color(0xFF4ADE80));
-          canvas.drawOval(leaf, _inkPaint..strokeWidth = 2.2);
+          canvas.drawOval(leaf, _ink(2.2));
           canvas.restore();
         }
         canvas.restore();
@@ -1504,11 +1787,11 @@ class PetCartoonPainter extends CustomPainter {
           ..quadraticBezierTo(4, 9, -27, 4)
           ..close();
         canvas.drawPath(dome, Paint()..color = const Color(0xFFA855F7));
-        canvas.drawPath(dome, _inkPaint);
+        canvas.drawPath(dome, _ink());
         canvas.drawLine(
           const Offset(2, -12),
           const Offset(4, -19),
-          _inkPaint..strokeWidth = 2.6,
+          _ink(2.6),
         );
         canvas.restore();
     }
@@ -1518,12 +1801,23 @@ class PetCartoonPainter extends CustomPainter {
     Canvas canvas,
     Offset bodyCenter,
     PetPalette colors,
-    double waveBounce,
-  ) {
+    double waveBounce, {
+    double pawWaveLift = 0.0,
+    double pawWaveAngle = 0.0,
+  }) {
     final lift = reaction == PetReaction.petting ? (waveBounce * 0.35).abs() : 0.0;
     for (final side in [-1.0, 1.0]) {
-      final pawCenter = bodyCenter + Offset(side * 22, 24 - (side > 0 ? lift : 0));
+      final rightPawExtraLift = side > 0 ? pawWaveLift : 0.0;
+      final pawCenter =
+          bodyCenter + Offset(side * 22, 24 - (side > 0 ? lift : 0) - rightPawExtraLift);
       final pawRect = Rect.fromCenter(center: pawCenter, width: 19, height: 13);
+      final isWavingRightPaw = side > 0 && pawWaveLift > 0.5;
+      if (isWavingRightPaw) {
+        canvas.save();
+        canvas.translate(pawCenter.dx, pawCenter.dy);
+        canvas.rotate(pawWaveAngle);
+        canvas.translate(-pawCenter.dx, -pawCenter.dy);
+      }
       canvas.drawOval(pawRect, Paint()..color = colors.accent);
       // Tiny cute pink toe-bean dot.
       canvas.drawCircle(
@@ -1531,7 +1825,10 @@ class PetCartoonPainter extends CustomPainter {
         3,
         Paint()..color = colors.earInner.withValues(alpha: 0.7),
       );
-      canvas.drawOval(pawRect, _inkPaint..strokeWidth = 2.2);
+      canvas.drawOval(pawRect, _ink(2.2));
+      if (isWavingRightPaw) {
+        canvas.restore();
+      }
     }
   }
 
@@ -1619,5 +1916,25 @@ class PetCartoonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant PetCartoonPainter oldDelegate) => true;
+  bool shouldRepaint(covariant PetCartoonPainter oldDelegate) {
+    return oldDelegate.idleT != idleT ||
+        oldDelegate.actionT != actionT ||
+        oldDelegate.idleAction != idleAction ||
+        oldDelegate.idleActionT != idleActionT ||
+        oldDelegate.isNapping != isNapping ||
+        oldDelegate.reaction != reaction ||
+        oldDelegate.species != species ||
+        oldDelegate.colorTheme != colorTheme ||
+        oldDelegate.hat != hat ||
+        oldDelegate.glasses != glasses ||
+        oldDelegate.neckAccessory != neckAccessory ||
+        oldDelegate.backdrop != backdrop ||
+        oldDelegate.isTreatHovering != isTreatHovering ||
+        oldDelegate.flareMode != flareMode ||
+        oldDelegate.happiness != happiness ||
+        oldDelegate.lookOffset != lookOffset ||
+        oldDelegate.tiltY != tiltY ||
+        particles.isNotEmpty ||
+        oldDelegate.particles.isNotEmpty;
+  }
 }

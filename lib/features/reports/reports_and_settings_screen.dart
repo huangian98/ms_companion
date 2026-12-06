@@ -224,26 +224,18 @@ class _ReportsAndSettingsScreenState
     File? tempFile;
     try {
       final db = ref.read(databaseProvider);
-      final profile = await db.getProfile();
-      final meds = await db.getAllMedications();
-      final logs = await db.watchRecentMedicationLogs(limit: 100).first;
-      final checkIns = await db.watchRecentCheckIns(limit: 90).first;
-      final flares = await db.watchFlareLogs().first;
-      final exercises = await db.watchExerciseLogs(limit: 90).first;
-      final cogTests = await db.watchCognitiveTests(limit: 30).first;
-      final mfis = await db.watchMfisCheckIns(limit: 30).first;
-      final moodScreenings = await db.watchMoodScreenings(limit: 30).first;
+      final snap = await db.fetchVisitPrepSnapshot();
 
       final bytes = await ReportService.buildNeurologistVisitPdf(
-        profile: profile,
-        medications: meds,
-        medLogs: logs,
-        checkIns: checkIns,
-        flares: flares,
-        exerciseLogs: exercises,
-        cognitiveTests: cogTests,
-        mfisCheckIns: mfis,
-        moodScreenings: moodScreenings,
+        profile: snap.profile,
+        medications: snap.medications,
+        medLogs: snap.medLogs,
+        checkIns: snap.checkIns,
+        flares: snap.flares,
+        exerciseLogs: snap.exerciseLogs,
+        cognitiveTests: snap.cognitiveTests,
+        mfisCheckIns: snap.mfisCheckIns,
+        moodScreenings: snap.moodScreenings,
       );
       tempFile = await ReportService.writeTempFile(
           'ms_neurologist_visit_prep.pdf', bytes);
@@ -262,7 +254,7 @@ class _ReportsAndSettingsScreenState
     File? tempFile;
     try {
       final db = ref.read(databaseProvider);
-      final checkIns = await db.watchRecentCheckIns(limit: 365).first;
+      final checkIns = await db.getRecentCheckIns(limit: 365);
       final csvText = ReportService.buildCheckInsCsv(checkIns);
       tempFile = await ReportService.writeTempFile(
           'ms_symptom_history.csv', utf8.encode(csvText));

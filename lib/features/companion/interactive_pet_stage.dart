@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -65,10 +66,16 @@ class InteractivePetStageState extends State<InteractivePetStage>
     with TickerProviderStateMixin {
   late final AnimationController _idleController;
   late final AnimationController _actionController;
+  late final AnimationController _idleActionController;
+  late final Listenable _stageAnimation;
   late final math.Random _rng;
   final List<PetParticle> _particles = [];
+  Timer? _idleSchedulerTimer;
 
   PetReaction _reaction = PetReaction.idle;
+  PetIdleAction _idleAction = PetIdleAction.none;
+  PetIdleAction _lastIdleAction = PetIdleAction.none;
+  bool _isDragging = false;
   bool _isTreatHovering = false;
   double _tiltX = 0.0;
   double _tiltY = 0.0;
@@ -109,29 +116,102 @@ class InteractivePetStageState extends State<InteractivePetStage>
             _reaction = PetReaction.idle;
             _speechBubble = null;
           });
+          _scheduleNextIdleAction();
         }
       });
+
+    _idleActionController = AnimationController(
+      vsync: this,
+      duration: PetIdlePose.durationFor(PetIdleAction.none),
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          _idleAction = PetIdleAction.none;
+          _scheduleNextIdleAction();
+        }
+      });
+
+    _stageAnimation = Listenable.merge(
+      [_idleController, _actionController, _idleActionController],
+    );
+    _scheduleNextIdleAction();
   }
 
   @override
   void dispose() {
+    _idleSchedulerTimer?.cancel();
     _idleController.removeListener(_tickParticles);
     _idleController.dispose();
     _actionController.dispose();
+    _idleActionController.dispose();
     super.dispose();
+  }
+
+  void _scheduleNextIdleAction() {
+    _idleSchedulerTimer?.cancel();
+    if (!mounted) return;
+    final delayMs = 3000 + _rng.nextInt(2600);
+    _idleSchedulerTimer = Timer(
+      Duration(milliseconds: delayMs),
+      _triggerIdleAction,
+    );
+  }
+
+  void _triggerIdleAction() {
+    if (!mounted) return;
+    if (_reaction != PetReaction.idle || _isTreatHovering || _isDragging) {
+      _scheduleNextIdleAction();
+      return;
+    }
+
+    final next = PetIdlePose.pickNextAction(
+      rng: _rng,
+      previous: _lastIdleAction,
+      isNapping: !widget.canFeed,
+      flareMode: widget.flareMode,
+      lowSpoon: widget.lowSpoon,
+      lowSleepOrMorning: widget.lowSleepOrMorning,
+    );
+    _idleAction = next;
+    _lastIdleAction = next;
+    _idleActionController.duration = PetIdlePose.durationFor(next);
+
+    if (next == PetIdleAction.happyHop) {
+      _spawnParticles(
+        ParticleKind.sparkle,
+        Offset(150, widget.stageHeight * 0.34),
+        2,
+      );
+    } else if (next == PetIdleAction.cozyYawn &&
+        (!widget.canFeed || widget.flareMode || widget.lowSpoon)) {
+      _spawnParticles(
+        ParticleKind.zzz,
+        Offset(172, widget.stageHeight * 0.36),
+        1,
+      );
+    }
+
+    _idleActionController.forward(from: 0);
+  }
+
+  void _cancelIdleAction() {
+    _idleSchedulerTimer?.cancel();
+    if (_idleAction != PetIdleAction.none || _idleActionController.isAnimating) {
+      _idleAction = PetIdleAction.none;
+      _idleActionController.stop();
+      _idleActionController.reset();
+    }
   }
 
   void _tickParticles() {
     if (_particles.isEmpty) return;
-    setState(() {
-      for (final p in _particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy -= 0.04;
-        p.life -= 0.022;
-      }
-      _particles.removeWhere((p) => p.life <= 0);
-    });
+    // _idleController ticks every frame and already drives the canvas AnimatedBuilder.
+    for (final p in _particles) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy -= 0.04;
+      p.life -= 0.022;
+    }
+    _particles.removeWhere((p) => p.life <= 0);
   }
 
   void _spawnParticles(ParticleKind kind, Offset origin, int count) {
@@ -173,6 +253,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
 
   /// Plays the happy petting animation (also callable from parent buttons).
   void playPetAnimation({Offset? origin}) {
+    _cancelIdleAction();
     final earnedXp = widget.dailyPetXpRemaining > 0;
     final defaultOrigin = Offset(150, widget.stageHeight * 0.44);
     setState(() {
@@ -199,6 +280,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
 
   /// Plays the treat-eating animation (also callable from parent buttons).
   void playFeedAnimation() {
+    _cancelIdleAction();
     setState(() {
       _reaction = PetReaction.eating;
       _isTreatHovering = false;
@@ -220,6 +302,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
 
   /// Plays the calm rest animation (also callable from parent buttons).
   void playRestAnimation() {
+    _cancelIdleAction();
     setState(() {
       _reaction = PetReaction.resting;
       _speechBubble = 'Cozy sleep... +${CompanionLogic.cozySleepXp} XP';
@@ -235,6 +318,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
 
   /// Plays a cheerful sparkle animation with a fresh motivational message.
   void playEncourageAnimation() {
+    _cancelIdleAction();
     setState(() {
       _reaction = PetReaction.petting;
       _speechBubble =
@@ -274,6 +358,7 @@ class InteractivePetStageState extends State<InteractivePetStage>
   }
 
   void _handleDragEnd() {
+    _isDragging = false;
     _strokeAccum = 0;
     _awardedThisStroke = false;
     setState(() {
@@ -281,6 +366,9 @@ class InteractivePetStageState extends State<InteractivePetStage>
       _tiltY = 0;
       _lookOffset = Offset.zero;
     });
+    if (_reaction == PetReaction.idle) {
+      _scheduleNextIdleAction();
+    }
   }
 
   @override
@@ -296,12 +384,18 @@ class InteractivePetStageState extends State<InteractivePetStage>
         DragTarget<String>(
           onWillAcceptWithDetails: (details) {
             if (widget.canFeed && details.data == 'treat') {
+              _cancelIdleAction();
               setState(() => _isTreatHovering = true);
               return true;
             }
             return false;
           },
-          onLeave: (_) => setState(() => _isTreatHovering = false),
+          onLeave: (_) {
+            setState(() => _isTreatHovering = false);
+            if (_reaction == PetReaction.idle) {
+              _scheduleNextIdleAction();
+            }
+          },
           onAcceptWithDetails: (_) {
             if (!widget.canFeed) return;
             playFeedAnimation();
@@ -316,6 +410,8 @@ class InteractivePetStageState extends State<InteractivePetStage>
                   behavior: HitTestBehavior.opaque,
                   onTapUp: (details) => _handlePetTrigger(details.localPosition),
                   onPanStart: (_) {
+                    _isDragging = true;
+                    _cancelIdleAction();
                     _strokeAccum = 0;
                     _awardedThisStroke = false;
                   },
@@ -353,39 +449,42 @@ class InteractivePetStageState extends State<InteractivePetStage>
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          AnimatedBuilder(
-                            animation: Listenable.merge(
-                              [_idleController, _actionController],
-                            ),
-                            builder: (context, _) {
-                              return Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.identity()
-                                  ..setEntry(3, 2, 0.002)
-                                  ..rotateX(_tiltX)
-                                  ..rotateY(_tiltY),
-                                child: CustomPaint(
-                                  size: Size(width, height),
-                                  painter: PetCartoonPainter(
-                                    species: widget.species,
-                                    colorTheme: widget.colorTheme,
-                                    hat: widget.hat,
-                                    glasses: widget.glasses,
-                                    neckAccessory: widget.neckAccessory,
-                                    backdrop: widget.backdrop,
-                                    idleT: _idleController.value,
-                                    actionT: _actionController.value,
-                                    reaction: _reaction,
-                                    isTreatHovering: _isTreatHovering,
-                                    flareMode: widget.flareMode,
-                                    happiness: widget.happiness,
-                                    lookOffset: _lookOffset,
-                                    tiltY: _tiltY,
-                                    particles: _particles,
+                          RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: _stageAnimation,
+                              builder: (context, _) {
+                                return Transform(
+                                  alignment: Alignment.center,
+                                  transform: Matrix4.identity()
+                                    ..setEntry(3, 2, 0.002)
+                                    ..rotateX(_tiltX)
+                                    ..rotateY(_tiltY),
+                                  child: CustomPaint(
+                                    size: Size(width, height),
+                                    painter: PetCartoonPainter(
+                                      species: widget.species,
+                                      colorTheme: widget.colorTheme,
+                                      hat: widget.hat,
+                                      glasses: widget.glasses,
+                                      neckAccessory: widget.neckAccessory,
+                                      backdrop: widget.backdrop,
+                                      idleT: _idleController.value,
+                                      actionT: _actionController.value,
+                                      idleAction: _idleAction,
+                                      idleActionT: _idleActionController.value,
+                                      isNapping: !widget.canFeed,
+                                      reaction: _reaction,
+                                      isTreatHovering: _isTreatHovering,
+                                      flareMode: widget.flareMode,
+                                      happiness: widget.happiness,
+                                      lookOffset: _lookOffset,
+                                      tiltY: _tiltY,
+                                      particles: _particles,
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
                           ),
                           Positioned(
                             top: 10,

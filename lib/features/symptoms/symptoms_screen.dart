@@ -4,10 +4,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/format/app_date_formats.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import 'cognitive_test_logic.dart';
@@ -33,149 +32,6 @@ const List<String> commonMsTriggers = [
   'Illness',
   'Dehydration',
 ];
-
-class SymptomsScreen extends ConsumerWidget {
-  const SymptomsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final checkInsAsync = ref.watch(recentCheckInsProvider);
-    final cogTestsAsync = ref.watch(symptomCognitiveTestsProvider);
-    final flaresAsync = ref.watch(flareLogsProvider);
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('Symptoms & Wellbeing')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showQuickCheckInSheet(context, ref),
-        icon: const Icon(Icons.bolt),
-        label: const Text('1-Tap Check-In'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          checkInsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Text('Error: $e'),
-            data: (checkIns) {
-              final cogTests = cogTestsAsync.value ?? [];
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _InteractiveTrendCardAlias(
-                    checkIns: checkIns,
-                    cognitiveTests: cogTests,
-                  ),
-                  const SizedBox(height: 16),
-                  Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.psychology_outlined),
-                      title: const Text('Cognitive Function Check'),
-                      subtitle: const Text(
-                          '30s Symbol-Digit processing speed test & history'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/cognitive'),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Flare / Relapse Log',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      TextButton.icon(
-                        onPressed: () => showAddFlareDialog(context, ref),
-                        icon: const Icon(Icons.warning_amber_rounded),
-                        label: const Text('Log Flare'),
-                      ),
-                    ],
-                  ),
-                  flaresAsync.when(
-                    loading: () => const SizedBox.shrink(),
-                    error: (e, _) => Text('Error: $e'),
-                    data: (flares) {
-                      if (flares.isEmpty) {
-                        return const Card(
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Text('No flares logged.'),
-                          ),
-                        );
-                      }
-                      return Column(
-                        children: flares.map((f) {
-                          final active = f.endDate == null;
-                          return Card(
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.local_fire_department,
-                                color: active ? Colors.red : Colors.grey,
-                              ),
-                              title: Text(f.symptoms),
-                              subtitle: Text(
-                                'Started ${DateFormat.MMMd().format(f.startDate)}'
-                                '${f.endDate != null ? ' • Ended ${DateFormat.MMMd().format(f.endDate!)}' : ' • Ongoing'}'
-                                ' • Severity ${f.severity}/5',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (active)
-                                    TextButton(
-                                      onPressed: () => ref
-                                          .read(databaseProvider)
-                                          .resolveFlare(f.id, DateTime.now()),
-                                      child: const Text('Resolve'),
-                                    ),
-                                  IconButton(
-                                    tooltip: 'Delete flare entry',
-                                    icon: const Icon(Icons.delete_outline),
-                                    onPressed: () => ref
-                                        .read(databaseProvider)
-                                        .deleteFlareLog(f.id),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Recent Check-Ins',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  ...checkIns.take(10).map((c) {
-                    return Card(
-                      child: ListTile(
-                        title: Text(DateFormat.MMMd().add_jm().format(c.date)),
-                        subtitle: Text(
-                          'Fatigue: ${c.fatigue}/5 • Fog: ${c.brainFog}/5 • Pain: ${c.spasticityPain}/5 • Mood: ${c.mood}/5',
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Delete check-in',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => ref
-                              .read(databaseProvider)
-                              .deleteSymptomCheckIn(c.id),
-                        ),
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 80),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Dialog for logging a new MS flare / relapse.
 Future<void> showAddFlareDialog(BuildContext context, WidgetRef ref) async {
@@ -258,7 +114,7 @@ Future<void> showAddFlareDialog(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Quick 1-tap check-in bottom sheet usable from Dashboard or SymptomsScreen.
+/// Quick 1-tap check-in bottom sheet usable from DashboardScreen.
 Future<void> showQuickCheckInSheet(BuildContext context, WidgetRef ref) async {
   int fatigue = 2;
   int brainFog = 2;
@@ -480,8 +336,6 @@ enum _TrendMetric {
   final Color color;
 }
 
-typedef _InteractiveTrendCardAlias = InteractiveTrendCard;
-
 class InteractiveTrendCard extends StatefulWidget {
   const InteractiveTrendCard({
     super.key,
@@ -663,7 +517,7 @@ class _InteractiveTrendCardState extends State<InteractiveTrendCard> {
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(
-                                    DateFormat.Md().format(dt),
+                                    AppDateFormats.md.format(dt),
                                     style:
                                         Theme.of(context).textTheme.labelSmall,
                                   ),
@@ -698,7 +552,7 @@ class _InteractiveTrendCardState extends State<InteractiveTrendCard> {
                                             : '${((spot.y - 1.0) * 25.0).round()}/100')
                                         : '${spot.y.toStringAsFixed(0)}/5';
                                 return LineTooltipItem(
-                                  '${metric.label} (${DateFormat.MMMd().format(dt)}): $valueText',
+                                  '${metric.label} (${AppDateFormats.mMMd.format(dt)}): $valueText',
                                   TextStyle(
                                     color: metric.color,
                                     fontWeight: FontWeight.w600,

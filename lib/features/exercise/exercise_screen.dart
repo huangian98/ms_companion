@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/format/app_date_formats.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
 import '../../core/theme/ui_components.dart';
@@ -135,7 +135,7 @@ class ExerciseScreen extends ConsumerWidget {
                       leading: const Icon(Icons.fitness_center),
                       title: Text(log.title),
                       subtitle: Text(
-                        '${DateFormat.MMMd().add_jm().format(log.completedAt)}'
+                        '${AppDateFormats.mMMdJm.format(log.completedAt)}'
                         ' • ${log.durationMinutes} min'
                         ' • Effort ${log.effortLevel}/5'
                         '${log.spoonsUsed > 0 ? ' • ${log.spoonsUsed} spoon(s)' : ''}',

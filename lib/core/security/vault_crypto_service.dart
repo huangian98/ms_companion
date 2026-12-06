@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -168,7 +169,7 @@ class VaultCryptoService {
     return '$hex.msv';
   }
 
-  /// Reads [sourceFile], encrypts it, and writes to an opaque `.msv` file in [vaultDir].
+  /// Reads [sourceFile], encrypts it off the UI thread, and writes to an opaque `.msv` file in [vaultDir].
   static Future<File> writeEncryptedFile({
     required File sourceFile,
     required Directory vaultDir,
@@ -178,16 +179,20 @@ class VaultCryptoService {
       await vaultDir.create(recursive: true);
     }
     final plaintext = await sourceFile.readAsBytes();
-    final encrypted = encryptBytes(
-      plaintext: plaintext,
-      masterKeyBytes: masterKeyBytes,
-    );
+    final keyCopy = Uint8List.fromList(masterKeyBytes);
+    final encrypted = await Isolate.run(() {
+      try {
+        return encryptBytes(plaintext: plaintext, masterKeyBytes: keyCopy);
+      } finally {
+        keyCopy.fillRange(0, keyCopy.length, 0);
+      }
+    });
     final destFile = File(p.join(vaultDir.path, generateOpaqueFileName()));
     await destFile.writeAsBytes(encrypted, flush: true);
     return destFile;
   }
 
-  /// Reads and decrypts a vault file (supports legacy plaintext files transparently).
+  /// Reads and decrypts a vault file off the UI thread (supports legacy plaintext files transparently).
   static Future<Uint8List> readDecryptedFile({
     required File file,
     required Uint8List masterKeyBytes,
@@ -196,10 +201,17 @@ class VaultCryptoService {
     if (!isEncryptedEnvelope(raw)) {
       return raw;
     }
-    return decryptBytes(envelope: raw, masterKeyBytes: masterKeyBytes);
+    final keyCopy = Uint8List.fromList(masterKeyBytes);
+    return Isolate.run(() {
+      try {
+        return decryptBytes(envelope: raw, masterKeyBytes: keyCopy);
+      } finally {
+        keyCopy.fillRange(0, keyCopy.length, 0);
+      }
+    });
   }
 
-  /// Migrates an unencrypted legacy vault file to `.msv` and securely deletes the original.
+  /// Migrates an unencrypted legacy vault file to `.msv` off the UI thread and securely deletes the original.
   static Future<File> migratePlaintextFile({
     required File file,
     required Directory vaultDir,
@@ -209,10 +221,14 @@ class VaultCryptoService {
     if (isEncryptedEnvelope(raw)) {
       return file;
     }
-    final encrypted = encryptBytes(
-      plaintext: raw,
-      masterKeyBytes: masterKeyBytes,
-    );
+    final keyCopy = Uint8List.fromList(masterKeyBytes);
+    final encrypted = await Isolate.run(() {
+      try {
+        return encryptBytes(plaintext: raw, masterKeyBytes: keyCopy);
+      } finally {
+        keyCopy.fillRange(0, keyCopy.length, 0);
+      }
+    });
     final dest = File(p.join(vaultDir.path, generateOpaqueFileName()));
     await dest.writeAsBytes(encrypted, flush: true);
     await secureDeleteFile(file);

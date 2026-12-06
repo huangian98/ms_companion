@@ -13,7 +13,7 @@
     <img src="https://img.shields.io/badge/Privacy-100%25%20Local--Only-006B61?style=flat-square" alt="Privacy: 100% Local-Only" />
     <img src="https://img.shields.io/badge/Encryption-SQLCipher%20%2B%20AES--256--GCM-115E59?style=flat-square" alt="Encryption: SQLCipher + AES-256-GCM" />
     <a href="https://github.com/huangian98/ms_companion/releases">
-      <img src="https://img.shields.io/badge/Release-v1.0.0-0D9488?style=flat-square" alt="Release: v1.0.0" />
+      <img src="https://img.shields.io/badge/Release-v1.0.1-0D9488?style=flat-square" alt="Release: v1.0.1" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-0F766E?style=flat-square" alt="License: MIT" />

@@ -2,12 +2,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:csv/csv.dart';
-import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/database/app_database.dart';
+import '../../core/format/app_date_formats.dart';
 import '../medications/medication_logic.dart';
 import '../symptoms/cognitive_test_logic.dart';
 import '../symptoms/fatigue_factors_logic.dart';
@@ -47,7 +47,7 @@ class ReportService {
             child: pw.Text('Neurologist Visit Prep Summary'),
           ),
           pw.Text(
-            'Generated: ${DateFormat.yMMMd().add_jm().format(DateTime.now())}',
+            'Generated: ${AppDateFormats.yMMMdJm.format(DateTime.now())}',
           ),
           pw.SizedBox(height: 12),
           pw.Text('Patient: ${profile.fullName.isEmpty ? "Not set" : profile.fullName}'),
@@ -77,7 +77,7 @@ class ReportService {
           else
             ...flares.map(
               (f) => pw.Bullet(
-                text: '${DateFormat.yMMMd().format(f.startDate)}: ${f.symptoms} (Severity ${f.severity}/5)',
+                text: '${AppDateFormats.yMMMd.format(f.startDate)}: ${f.symptoms} (Severity ${f.severity}/5)',
               ),
             ),
           pw.SizedBox(height: 16),
@@ -101,7 +101,7 @@ class ReportService {
             ...cognitiveTests.take(5).map(
                   (t) => pw.Bullet(
                     text:
-                        '${DateFormat.yMMMd().format(t.completedAt)}: Cognitive Score ${CognitiveTestLogic.scoreForTest(t)}/100 - SDMT ${t.score}/${t.totalAttempts} (${t.avgReactionMs} ms avg)',
+                        '${AppDateFormats.yMMMd.format(t.completedAt)}: Cognitive Score ${CognitiveTestLogic.scoreForTest(t)}/100 - SDMT ${t.score}/${t.totalAttempts} (${t.avgReactionMs} ms avg)',
                   ),
                 ),
           ],
@@ -113,7 +113,7 @@ class ReportService {
             ...mfisCheckIns.take(5).map(
                   (m) => pw.Bullet(
                     text:
-                        '${DateFormat.yMMMd().format(m.completedAt)}: ${m.totalScore}/20 (Physical ${m.physicalScore}/8, Cognitive ${m.cognitiveScore}/8, Psychosocial ${m.psychosocialScore}/4)',
+                        '${AppDateFormats.yMMMd.format(m.completedAt)}: ${m.totalScore}/20 (Physical ${m.physicalScore}/8, Cognitive ${m.cognitiveScore}/8, Psychosocial ${m.psychosocialScore}/4)',
                   ),
                 ),
           pw.SizedBox(height: 16),
@@ -153,7 +153,7 @@ class ReportService {
               ].join(', ');
               return pw.Bullet(
                 text:
-                    '${DateFormat.yMMMd().format(m.completedAt)}: PHQ-2 ${m.phq2Score}/6, GAD-2 ${m.gad2Score}/6, Total ${m.totalScore}/12 (${eval.severityLabel}${flags.isNotEmpty ? '; $flags' : ''})',
+                    '${AppDateFormats.yMMMd.format(m.completedAt)}: PHQ-2 ${m.phq2Score}/6, GAD-2 ${m.gad2Score}/6, Total ${m.totalScore}/12 (${eval.severityLabel}${flags.isNotEmpty ? '; $flags' : ''})',
               );
             }),
         ],

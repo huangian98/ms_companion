@@ -38,19 +38,14 @@ class CompanionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final companionAsync = ref.watch(companionProfileProvider);
-    final flares = ref.watch(flareLogsProvider).value ?? [];
-    final checkIns = ref.watch(recentCheckInsProvider).value ?? [];
-    final medLogs = ref.watch(recentMedicationLogsProvider).value ?? [];
-    final cogTests = ref.watch(symptomCognitiveTestsProvider).value ?? [];
-    final exercises = ref.watch(exerciseLogsProvider).value ?? [];
-    final careTeam = ref.watch(careTeamProvider).value ?? [];
-    final docs = ref.watch(vaultDocsProvider).value ?? [];
-    final appts = ref.watch(appointmentsProvider).value ?? [];
-    final todayPacing = ref.watch(todayPacingProvider).value;
-    final profile = ref.watch(profileStreamProvider).value;
+    final hasActiveFlare = ref.watch(
+      flareLogsProvider.select(
+        (flares) => (flares.value ?? const <FlareLog>[]).any(
+          (f) => f.endDate == null,
+        ),
+      ),
+    );
     final missions = ref.watch(todayMissionsProvider).value ?? [];
-
-    final hasActiveFlare = flares.any((f) => f.endDate == null);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Companion')),
@@ -67,22 +62,6 @@ class CompanionScreen extends ConsumerWidget {
             flareCareActive: flareMode,
           );
 
-          final takenCount =
-              medLogs.where((l) => l.status == 'taken').length;
-          final achievements = CompanionLogic.evaluateAchievements(
-            checkInCount: checkIns.length,
-            medLogsTaken: takenCount,
-            maxHydrationMl: todayPacing?.hydrationMl ?? 0,
-            hydrationGoalMl: profile?.dailyHydrationGoalMl ?? 2000,
-            cognitiveTestCount: cogTests.length,
-            exerciseCount: exercises.length,
-            flareCount: flares.length,
-            flareCareActive: flareMode,
-            vaultPreparedCount: careTeam.length + docs.length + appts.length,
-            companionLevel: level,
-          );
-          final unlockedCount = achievements.where((a) => a.unlocked).length;
-
           return _CompanionBody(
             pet: pet,
             species: species,
@@ -92,8 +71,6 @@ class CompanionScreen extends ConsumerWidget {
             flareMode: flareMode,
             hasActiveFlare: hasActiveFlare,
             missions: missions,
-            achievements: achievements,
-            unlockedCount: unlockedCount,
           );
         },
       ),
@@ -111,8 +88,6 @@ class _CompanionBody extends ConsumerStatefulWidget {
     required this.flareMode,
     required this.hasActiveFlare,
     required this.missions,
-    required this.achievements,
-    required this.unlockedCount,
   });
 
   final CompanionProfile pet;
@@ -123,8 +98,6 @@ class _CompanionBody extends ConsumerStatefulWidget {
   final bool flareMode;
   final bool hasActiveFlare;
   final List<DailyMission> missions;
-  final List<AchievementStatus> achievements;
-  final int unlockedCount;
 
   @override
   ConsumerState<_CompanionBody> createState() => _CompanionBodyState();
@@ -235,9 +208,9 @@ class _CompanionBodyState extends ConsumerState<_CompanionBody> {
           flareMode: widget.flareMode,
         ),
         const SizedBox(height: 16),
-        _AchievementsCard(
-          achievements: widget.achievements,
-          unlockedCount: widget.unlockedCount,
+        _AchievementsSection(
+          level: widget.level,
+          flareMode: widget.flareMode,
         ),
         const SizedBox(height: 24),
       ],
@@ -847,6 +820,73 @@ class _FlareSystemCard extends ConsumerWidget {
         SnackBar(content: Text(msg)),
       );
     }
+  }
+}
+
+class _AchievementsSection extends ConsumerWidget {
+  const _AchievementsSection({
+    required this.level,
+    required this.flareMode,
+  });
+
+  final int level;
+  final bool flareMode;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final checkInCount = ref.watch(
+      recentCheckInsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final medLogsTaken = ref.watch(
+      recentMedicationLogsProvider.select(
+        (a) => (a.value ?? const <MedicationLog>[])
+            .where((l) => l.status == 'taken')
+            .length,
+      ),
+    );
+    final cogCount = ref.watch(
+      symptomCognitiveTestsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final exerciseCount = ref.watch(
+      exerciseLogsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final flareCount = ref.watch(
+      flareLogsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final careTeamCount = ref.watch(
+      careTeamProvider.select((a) => a.value?.length ?? 0),
+    );
+    final docCount = ref.watch(
+      vaultDocsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final apptCount = ref.watch(
+      appointmentsProvider.select((a) => a.value?.length ?? 0),
+    );
+    final hydrationMl = ref.watch(
+      todayPacingProvider.select((a) => a.value?.hydrationMl ?? 0),
+    );
+    final hydrationGoalMl = ref.watch(
+      profileStreamProvider.select((a) => a.value?.dailyHydrationGoalMl ?? 2000),
+    );
+
+    final achievements = CompanionLogic.evaluateAchievements(
+      checkInCount: checkInCount,
+      medLogsTaken: medLogsTaken,
+      maxHydrationMl: hydrationMl,
+      hydrationGoalMl: hydrationGoalMl,
+      cognitiveTestCount: cogCount,
+      exerciseCount: exerciseCount,
+      flareCount: flareCount,
+      flareCareActive: flareMode,
+      vaultPreparedCount: careTeamCount + docCount + apptCount,
+      companionLevel: level,
+    );
+    final unlockedCount = achievements.where((a) => a.unlocked).length;
+
+    return _AchievementsCard(
+      achievements: achievements,
+      unlockedCount: unlockedCount,
+    );
   }
 }
 

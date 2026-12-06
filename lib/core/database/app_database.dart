@@ -18,6 +18,31 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
+/// Aggregated snapshot of clinical data for Neurologist Visit Prep PDF export.
+class VisitPrepSnapshot {
+  const VisitPrepSnapshot({
+    required this.profile,
+    required this.medications,
+    required this.medLogs,
+    required this.checkIns,
+    required this.flares,
+    required this.exerciseLogs,
+    required this.cognitiveTests,
+    required this.mfisCheckIns,
+    required this.moodScreenings,
+  });
+
+  final HealthProfile profile;
+  final List<Medication> medications;
+  final List<MedicationLog> medLogs;
+  final List<SymptomCheckIn> checkIns;
+  final List<FlareLog> flares;
+  final List<ExerciseLog> exerciseLogs;
+  final List<CognitiveTest> cognitiveTests;
+  final List<MfisCheckIn> mfisCheckIns;
+  final List<MoodScreening> moodScreenings;
+}
+
 @DriftDatabase(
   tables: [
     HealthProfiles,
@@ -102,8 +127,32 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 14;
 
+  static const List<String> _indexStatements = [
+    'CREATE INDEX IF NOT EXISTS idx_symptom_check_ins_date ON symptom_check_ins (date DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_medication_logs_med_logged ON medication_logs (medication_id, logged_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_medication_logs_logged ON medication_logs (logged_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_pacing_logs_date ON pacing_logs (date)',
+    'CREATE INDEX IF NOT EXISTS idx_pacing_tasks_date ON pacing_tasks (date)',
+    'CREATE INDEX IF NOT EXISTS idx_daily_missions_date_slot ON daily_missions (date_key, slot_index)',
+    'CREATE INDEX IF NOT EXISTS idx_morning_check_ins_date_key ON morning_check_ins (date_key)',
+    'CREATE INDEX IF NOT EXISTS idx_exercise_logs_completed ON exercise_logs (completed_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_cognitive_tests_completed ON cognitive_tests (completed_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_mfis_check_ins_completed ON mfis_check_ins (completed_at DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_mood_screenings_completed ON mood_screenings (completed_at DESC)',
+  ];
+
+  static ({DateTime start, DateTime end}) _dayBounds(DateTime now) {
+    final start = DateTime(now.year, now.month, now.day);
+    return (start: start, end: start.add(const Duration(days: 1)));
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        beforeOpen: (details) async {
+          for (final sql in _indexStatements) {
+            await customStatement(sql);
+          }
+        },
         onUpgrade: (m, from, to) async {
           if (from < 2) {
             await m.addColumn(medications, medications.remainingAmount);
@@ -253,6 +302,64 @@ class AppDatabase extends _$AppDatabase {
             ..limit(limit))
           .watch();
 
+  Future<List<SymptomCheckIn>> getRecentCheckIns({int limit = 30}) =>
+      (select(symptomCheckIns)
+            ..orderBy([(t) => OrderingTerm.desc(t.date)])
+            ..limit(limit))
+          .get();
+
+  /// Fetches all clinical collections needed for the Visit Prep PDF in parallel.
+  Future<VisitPrepSnapshot> fetchVisitPrepSnapshot() async {
+    final (
+      profile,
+      meds,
+      medLogs,
+      checkIns,
+      flares,
+      exercises,
+      cogTests,
+      mfis,
+      moodScreeningsList,
+    ) = await (
+      getProfile(),
+      getAllMedications(),
+      (select(medicationLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.loggedAt)])
+            ..limit(100))
+          .get(),
+      getRecentCheckIns(limit: 90),
+      (select(flareLogs)..orderBy([(t) => OrderingTerm.desc(t.startDate)])).get(),
+      (select(exerciseLogs)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(90))
+          .get(),
+      (select(cognitiveTests)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(30))
+          .get(),
+      (select(mfisCheckIns)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(30))
+          .get(),
+      (select(moodScreenings)
+            ..orderBy([(t) => OrderingTerm.desc(t.completedAt)])
+            ..limit(30))
+          .get(),
+    ).wait;
+
+    return VisitPrepSnapshot(
+      profile: profile,
+      medications: meds,
+      medLogs: medLogs,
+      checkIns: checkIns,
+      flares: flares,
+      exerciseLogs: exercises,
+      cognitiveTests: cogTests,
+      mfisCheckIns: mfis,
+      moodScreenings: moodScreeningsList,
+    );
+  }
+
   Future<int> addSymptomCheckIn(SymptomCheckInsCompanion entry) =>
       into(symptomCheckIns).insert(entry);
 
@@ -275,27 +382,25 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Pacing (Spoons & Hydration) ---
   Future<PacingLog> getOrCreateTodayPacing(DateTime now) async {
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final bounds = _dayBounds(now);
     final existing = await (select(pacingLogs)
           ..where((t) =>
-              t.date.isBiggerOrEqualValue(startOfDay) &
-              t.date.isSmallerThanValue(endOfDay)))
+              t.date.isBiggerOrEqualValue(bounds.start) &
+              t.date.isSmallerThanValue(bounds.end)))
         .getSingleOrNull();
     if (existing != null) return existing;
     final id = await into(pacingLogs).insert(
-      PacingLogsCompanion.insert(date: startOfDay),
+      PacingLogsCompanion.insert(date: bounds.start),
     );
     return (select(pacingLogs)..where((t) => t.id.equals(id))).getSingle();
   }
 
   Stream<PacingLog?> watchTodayPacing(DateTime now) {
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final bounds = _dayBounds(now);
     return (select(pacingLogs)
           ..where((t) =>
-              t.date.isBiggerOrEqualValue(startOfDay) &
-              t.date.isSmallerThanValue(endOfDay)))
+              t.date.isBiggerOrEqualValue(bounds.start) &
+              t.date.isSmallerThanValue(bounds.end)))
         .watchSingleOrNull();
   }
 
@@ -539,12 +644,11 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Pacing Tasks (Stamina Credits Planner) ---
   Stream<List<PacingTask>> watchTodayPacingTasks(DateTime now) {
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final bounds = _dayBounds(now);
     return (select(pacingTasks)
           ..where((t) =>
-              t.date.isBiggerOrEqualValue(startOfDay) &
-              t.date.isSmallerThanValue(endOfDay))
+              t.date.isBiggerOrEqualValue(bounds.start) &
+              t.date.isSmallerThanValue(bounds.end))
           ..orderBy([
             (t) => OrderingTerm.asc(t.isCompleted),
             (t) => OrderingTerm.desc(t.id),
@@ -573,13 +677,12 @@ class AppDatabase extends _$AppDatabase {
 
   /// Defers incomplete non-Must-Do tasks for [now]'s day to tomorrow at 9:00 AM.
   Future<int> deferOptionalTasksToTomorrow(DateTime now) async {
-    final startOfDay = DateTime(now.year, now.month, now.day);
-    final endOfDay = startOfDay.add(const Duration(days: 1));
-    final tomorrow = startOfDay.add(const Duration(days: 1, hours: 9));
+    final bounds = _dayBounds(now);
+    final tomorrow = bounds.start.add(const Duration(days: 1, hours: 9));
     return (update(pacingTasks)
           ..where((t) =>
-              t.date.isBiggerOrEqualValue(startOfDay) &
-              t.date.isSmallerThanValue(endOfDay) &
+              t.date.isBiggerOrEqualValue(bounds.start) &
+              t.date.isSmallerThanValue(bounds.end) &
               t.isCompleted.equals(false) &
               t.priority.isNotValue('must')))
         .write(PacingTasksCompanion(date: Value(tomorrow)));
@@ -827,12 +930,11 @@ class AppDatabase extends _$AppDatabase {
     }
 
     if (syncTodosToPacing && cleanItems.isNotEmpty) {
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final endOfDay = startOfDay.add(const Duration(days: 1));
+      final bounds = _dayBounds(now);
       final existingTasks = await (select(pacingTasks)
             ..where((t) =>
-                t.date.isBiggerOrEqualValue(startOfDay) &
-                t.date.isSmallerThanValue(endOfDay)))
+                t.date.isBiggerOrEqualValue(bounds.start) &
+                t.date.isSmallerThanValue(bounds.end)))
           .get();
       final existingTitles =
           existingTasks.map((t) => t.title.trim().toLowerCase()).toSet();
