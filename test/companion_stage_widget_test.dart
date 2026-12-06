@@ -63,6 +63,15 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 100));
+      final paintFinder = find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is PetCartoonPainter,
+      );
+      final painter = tester.widget<CustomPaint>(paintFinder).painter!
+          as PetCartoonPainter;
+      final idleBefore = painter.idleT;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<CustomPaint>(paintFinder).painter, same(painter));
+      expect(painter.idleT, isNot(idleBefore));
       expect(find.text('Tap or stroke Mochi to pet'), findsOneWidget);
       expect(find.text('3 Treat(s)'), findsOneWidget);
       expect(find.textContaining('Mochi: "'), findsOneWidget);

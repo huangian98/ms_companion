@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - **Repository-Relative Docs:** Replaced local filesystem path references in `AGENTS.md` with repository-relative instructions.
 
+### Fixed
+- Made dose logging, daily pacing adjustments, and mission rewards atomic. Merged duplicate pacing rows on upgrade and refreshed daily views at local midnight and on resume.
+- Made SQLCipher key rotation recoverable after an interruption and corrected pacing dates across daylight-saving changes.
+
+### Performance
+- Processed Vault imports and share copies in bounded buffers off the UI thread, with a 25 MiB limit for new imports and continued support for existing files.
+- Repainted pet animations directly from their controllers, bypassing a widget rebuild on each animation tick.
+
 ## [1.0.1] - 2026-12-06
 
 ### Added

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
+import '../../core/notifications/notification_service.dart';
 import '../../core/providers.dart';
 import '../../core/theme/ui_components.dart';
 import 'medication_logic.dart';
@@ -61,20 +62,23 @@ class MedicationsScreen extends ConsumerWidget {
                   ),
                 )
               else
-                ...meds.map((med) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _MedicationCard(
-                        medication: med,
-                        recentLogs: logs
-                            .where((l) => l.medicationId == med.id)
-                            .toList(),
-                        onEdit: () => _showMedicationFormDialog(
-                          context,
-                          ref,
-                          existing: med,
-                        ),
+                ...meds.map(
+                  (med) => Padding(
+                    key: ValueKey(med.id),
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _MedicationCard(
+                      medication: med,
+                      recentLogs: logs
+                          .where((l) => l.medicationId == med.id)
+                          .toList(),
+                      onEdit: () => _showMedicationFormDialog(
+                        context,
+                        ref,
+                        existing: med,
                       ),
-                    )),
+                    ),
+                  ),
+                ),
             ],
             endChildren: [
               const SectionHeading(
@@ -417,7 +421,7 @@ class MedicationsScreen extends ConsumerWidget {
   }
 }
 
-class _MedicationCard extends ConsumerWidget {
+class _MedicationCard extends ConsumerStatefulWidget {
   const _MedicationCard({
     required this.medication,
     required this.recentLogs,
@@ -429,9 +433,18 @@ class _MedicationCard extends ConsumerWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MedicationCard> createState() => _MedicationCardState();
+}
+
+class _MedicationCardState extends ConsumerState<_MedicationCard> {
+  bool _loggingDose = false;
+
+  Medication get medication => widget.medication;
+
+  @override
+  Widget build(BuildContext context) {
     final recommendedSite = medication.trackInjectionSite
-        ? MedicationLogic.recommendNextInjectionSite(recentLogs)
+        ? MedicationLogic.recommendNextInjectionSite(widget.recentLogs)
         : null;
 
     return Card(
@@ -495,37 +508,45 @@ class _MedicationCard extends ConsumerWidget {
             Row(
               children: [
                 FilledButton.icon(
-                  onPressed: () =>
-                      _logDose(context, ref, 'taken', recommendedSite),
+                  onPressed: _loggingDose
+                      ? null
+                      : () => _logDose(
+                          taken: true,
+                          suggestedSite: recommendedSite,
+                        ),
                   icon: const Icon(Icons.check),
                   label: const Text('Take'),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: () => _logDose(context, ref, 'skipped', null),
+                  onPressed: _loggingDose ? null : () => _logDose(taken: false),
                   child: const Text('Skip'),
                 ),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Edit medication',
-                  onPressed: onEdit,
+                  onPressed: _loggingDose ? null : widget.onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 IconButton(
                   tooltip: 'Update supply / refill alert',
-                  onPressed: () => _showRefillDialog(context, ref),
+                  onPressed: _loggingDose
+                      ? null
+                      : () => _showRefillDialog(context, ref),
                   icon: const Icon(Icons.inventory_2_outlined),
                 ),
                 IconButton(
                   tooltip: 'Delete medication',
-                  onPressed: () async {
-                    await ref
-                        .read(notificationServiceProvider)
-                        .cancelReminder(medication.id);
-                    await ref
-                        .read(databaseProvider)
-                        .deleteMedication(medication.id);
-                  },
+                  onPressed: _loggingDose
+                      ? null
+                      : () async {
+                          await ref
+                              .read(notificationServiceProvider)
+                              .cancelReminder(medication.id);
+                          await ref
+                              .read(databaseProvider)
+                              .deleteMedication(medication.id);
+                        },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ],
@@ -536,100 +557,107 @@ class _MedicationCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _logDose(
-    BuildContext context,
-    WidgetRef ref,
-    String status,
-    String? suggestedSite,
-  ) async {
-    String? chosenSite = suggestedSite;
-    if (status == 'taken' && medication.trackInjectionSite) {
-      chosenSite = await showDialog<String>(
-        context: context,
-        builder: (ctx) => SimpleDialog(
-          title: const Text('Select Injection Site'),
-          children: injectionSiteZones
-              .map(
-                (z) => SimpleDialogOption(
-                  onPressed: () => Navigator.pop(ctx, z),
-                  child: Text(
-                    z == suggestedSite ? '$z (Recommended)' : z,
-                    style: TextStyle(
-                      fontWeight: z == suggestedSite
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                    ),
+  Future<void> _logDose({required bool taken, String? suggestedSite}) async {
+    if (_loggingDose) return;
+    setState(() => _loggingDose = true);
+    final database = ref.read(databaseProvider);
+    final notifications = ref.read(notificationServiceProvider);
+    final medicationId = medication.id;
+    try {
+      String? site;
+      if (taken && medication.trackInjectionSite) {
+        site = await showDialog<String>(
+          context: context,
+          builder: (ctx) => SimpleDialog(
+            title: const Text('Select Injection Site'),
+            children: injectionSiteZones.map((zone) {
+              final recommended = zone == suggestedSite;
+              return SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, zone),
+                child: Text(
+                  recommended ? '$zone (Recommended)' : zone,
+                  style: TextStyle(
+                    fontWeight: recommended
+                        ? FontWeight.bold
+                        : FontWeight.normal,
                   ),
                 ),
-              )
-              .toList(),
-        ),
-      );
-      if (chosenSite == null) return;
-    }
-
-    final db = ref.read(databaseProvider);
-    final now = DateTime.now();
-    await db.logMedicationDose(
-      MedicationLogsCompanion.insert(
-        medicationId: medication.id,
-        loggedAt: now,
-        status: status,
-        injectionSite: Value(chosenSite),
-      ),
-    );
-
-    final nextDue = MedicationLogic.computeNextDue(
-      scheduleType: medication.scheduleType,
-      intervalDays: medication.intervalDays,
-      reminderTime: medication.reminderTime,
-      from: now,
-    );
-    final newRemaining = status == 'taken'
-        ? MedicationLogic.decrementRemaining(medication.remainingAmount)
-        : medication.remainingAmount;
-
-    await db.updateMedication(
-      medication.id,
-      MedicationsCompanion(
-        nextDueAt: Value(nextDue),
-        remainingAmount: Value(newRemaining),
-      ),
-    );
-    if (status == 'taken') {
-      await db.awardCompanionCare(
-        xpDelta: 15,
-        treatsDelta: 1,
-        happinessDelta: 5,
-      );
-    }
-    if (nextDue != null) {
-      await ref.read(notificationServiceProvider).scheduleMedicationReminder(
-            id: medication.id,
-            title: 'Medication Due: ${medication.name}',
-            body: medication.dosage,
-            scheduledAt: nextDue,
-          );
-    }
-    if (status == 'taken' &&
-        MedicationLogic.shouldNotifyRefill(
-          newRemaining,
-          medication.refillThreshold,
-        )) {
-      await ref.read(notificationServiceProvider).showRefillAlert(
-            medId: medication.id,
-            medName: medication.name,
-            remaining: newRemaining!,
-          );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Low supply: ${medication.name} has $newRemaining left. Time to get more!',
-            ),
+              );
+            }).toList(),
           ),
         );
+        if (site == null || !mounted) return;
       }
+
+      final result = await database.recordMedicationDose(
+        medicationId: medicationId,
+        taken: taken,
+        loggedAt: DateTime.now(),
+        injectionSite: site,
+      );
+      await _syncDoseReminder(database, notifications, medicationId);
+      if (result.refillDue) {
+        final saved = result.medication;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Low supply: ${saved.name} has ${saved.remainingAmount} left. Time to get more!',
+              ),
+            ),
+          );
+        }
+        try {
+          await notifications.showRefillAlert(
+            medId: medicationId,
+            medName: saved.name,
+            remaining: saved.remainingAmount!,
+          );
+        } catch (_) {
+          // The in-app refill notice still applies if notifications are unavailable.
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not save the dose.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loggingDose = false);
+    }
+  }
+
+  Future<void> _syncDoseReminder(
+    AppDatabase database,
+    NotificationService notifications,
+    int medicationId,
+  ) async {
+    try {
+      final current = await database.getMedication(medicationId);
+      final due = current?.nextDueAt;
+      if (current == null || !current.isActive || due == null) {
+        await notifications.cancelReminder(medicationId);
+      } else {
+        await notifications.scheduleMedicationReminder(
+          id: medicationId,
+          title: 'Medication Due: ${current.name}',
+          body: current.dosage,
+          scheduledAt: due,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Dose saved. Could not update its reminder.'),
+          action: SnackBarAction(
+            label: 'Retry',
+            onPressed: () =>
+                _syncDoseReminder(database, notifications, medicationId),
+          ),
+        ),
+      );
     }
   }
 

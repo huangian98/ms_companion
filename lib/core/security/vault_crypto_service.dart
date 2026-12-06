@@ -18,6 +18,8 @@ class VaultCryptoService {
   static const int _nonceLen = 12;
   static const int _macBitLen = 128;
   static const int _tagLen = 16;
+  static const int maxImportBytes = 25 * 1024 * 1024;
+  static const int _chunkSize = 64 * 1024;
   static const int _headerLen = 4 + _saltLen + _nonceLen;
   static final Uint8List _hkdfInfo =
       Uint8List.fromList(utf8.encode('ms_companion:vault_file:v1'));
@@ -175,21 +177,134 @@ class VaultCryptoService {
     required Directory vaultDir,
     required Uint8List masterKeyBytes,
   }) async {
-    if (!await vaultDir.exists()) {
-      await vaultDir.create(recursive: true);
+    if (await sourceFile.length() > maxImportBytes) {
+      throw const VaultFileTooLarge();
     }
-    final plaintext = await sourceFile.readAsBytes();
-    final keyCopy = Uint8List.fromList(masterKeyBytes);
-    final encrypted = await Isolate.run(() {
-      try {
-        return encryptBytes(plaintext: plaintext, masterKeyBytes: keyCopy);
-      } finally {
-        keyCopy.fillRange(0, keyCopy.length, 0);
+    await vaultDir.create(recursive: true);
+    final destination = File(p.join(vaultDir.path, generateOpaqueFileName()));
+    final key = Uint8List.fromList(masterKeyBytes);
+    try {
+      await Isolate.run(() {
+        try {
+          _transformFile(sourceFile, destination, key, encrypt: true);
+        } finally {
+          key.fillRange(0, key.length, 0);
+        }
+      });
+      return destination;
+    } catch (_) {
+      await secureDeleteFile(destination);
+      rethrow;
+    }
+  }
+
+  /// Writes a temporary share copy without loading the whole file into memory.
+  /// The caller owns deletion of the successful output.
+  static Future<void> decryptToFile({
+    required File file,
+    required File destination,
+    required Uint8List masterKeyBytes,
+  }) async {
+    final key = Uint8List.fromList(masterKeyBytes);
+    try {
+      await Isolate.run(() {
+        try {
+          _transformFile(file, destination, key, encrypt: false);
+        } finally {
+          key.fillRange(0, key.length, 0);
+        }
+      });
+    } catch (_) {
+      await secureDeleteFile(destination);
+      rethrow;
+    }
+  }
+
+  static void _transformFile(
+    File source,
+    File destination,
+    Uint8List masterKey, {
+    required bool encrypt,
+  }) {
+    if (masterKey.length != 32) {
+      throw ArgumentError('Master key must be 32 bytes.');
+    }
+
+    final input = source.openSync();
+    Uint8List? fileKey;
+    try {
+      final length = input.lengthSync();
+      final header = encrypt
+          ? Uint8List.fromList([
+              ..._magic,
+              ..._randomBytes(_saltLen),
+              ..._randomBytes(_nonceLen),
+            ])
+          : input.readSync(_headerLen);
+      final hasMagic =
+          header.length >= _magic.length &&
+          _magic.indexed.every((byte) => header[byte.$1] == byte.$2);
+      if (!encrypt && !hasMagic) {
+        if (source.path.endsWith('.msv')) {
+          throw const FormatException('Invalid encrypted Vault file.');
+        }
+        // Older installations can still have unencrypted source documents.
+        source.copySync(destination.path);
+        return;
       }
-    });
-    final destFile = File(p.join(vaultDir.path, generateOpaqueFileName()));
-    await destFile.writeAsBytes(encrypted, flush: true);
-    return destFile;
+      if (!encrypt && length < _headerLen + _tagLen) {
+        throw const FormatException('Truncated encrypted Vault file.');
+      }
+
+      final salt = Uint8List.sublistView(
+        header,
+        _magic.length,
+        _magic.length + _saltLen,
+      );
+      final nonce = Uint8List.sublistView(header, _magic.length + _saltLen);
+      fileKey = _deriveFileKey(masterKeyBytes: masterKey, salt: salt);
+      final cipher = GCMBlockCipher(AESEngine())
+        ..init(
+          encrypt,
+          AEADParameters(
+            KeyParameter(fileKey),
+            _macBitLen,
+            nonce,
+            Uint8List(0),
+          ),
+        );
+      final output = destination.openSync(mode: FileMode.write);
+      try {
+        if (encrypt) output.writeFromSync(header);
+        final inputBuffer = Uint8List(_chunkSize);
+        final outputBuffer = Uint8List(_chunkSize + 2 * _tagLen);
+        var processed = 0;
+        while (true) {
+          final count = input.readIntoSync(inputBuffer);
+          if (count == 0) break;
+          processed += count;
+          if (encrypt && processed > maxImportBytes) {
+            throw const VaultFileTooLarge();
+          }
+          final written = cipher.processBytes(
+            inputBuffer,
+            0,
+            count,
+            outputBuffer,
+            0,
+          );
+          output.writeFromSync(outputBuffer, 0, written);
+        }
+        final last = cipher.doFinal(outputBuffer, 0);
+        output.writeFromSync(outputBuffer, 0, last);
+        output.flushSync();
+      } finally {
+        output.closeSync();
+      }
+    } finally {
+      fileKey?.fillRange(0, fileKey.length, 0);
+      input.closeSync();
+    }
   }
 
   /// Reads and decrypts a vault file off the UI thread (supports legacy plaintext files transparently).
@@ -263,4 +378,8 @@ class VaultCryptoService {
       } catch (_) {}
     }
   }
+}
+
+class VaultFileTooLarge implements Exception {
+  const VaultFileTooLarge();
 }

@@ -276,4 +276,81 @@ void main() {
       ]),
     );
   });
+  test('concurrent pacing calls share a row and apply every delta', () async {
+    final day = DateTime(2026, 12, 6);
+    final rows = await Future.wait([
+      db.getOrCreateTodayPacing(day),
+      db.getOrCreateTodayPacing(day),
+    ]);
+    expect(rows[0].id, rows[1].id);
+    await Future.wait([
+      db.adjustTodayPacing(day, hydrationDelta: 250),
+      db.adjustTodayPacing(day, hydrationDelta: 250, spoonsDelta: 1),
+    ]);
+    final result = await db.watchTodayPacing(day).first;
+    expect(result?.hydrationMl, 500);
+    expect(result?.spoonsUsed, 1);
+  });
+
+  test('pacing queries and deferrals follow local calendar days', () async {
+    for (final day in [DateTime(2026, 4, 5), DateTime(2026, 10, 4)]) {
+      final next = DateTime(day.year, day.month, day.day + 1);
+      await db.addPacingTask(
+        PacingTasksCompanion.insert(
+          date: DateTime(day.year, day.month, day.day, 23, 30),
+          title: 'Today',
+          priority: const Value('optional'),
+        ),
+      );
+      await db.addPacingTask(
+        PacingTasksCompanion.insert(
+          date: DateTime(next.year, next.month, next.day, 0, 30),
+          title: 'Tomorrow',
+        ),
+      );
+      expect((await db.watchTodayPacingTasks(day).first).map((t) => t.title), [
+        'Today',
+      ]);
+      expect(await db.deferOptionalTasksToTomorrow(day), 1);
+      final tasks = await db.watchTodayPacingTasks(next).first;
+      expect(tasks.singleWhere((t) => t.title == 'Today').date.hour, 9);
+    }
+  });
+
+  test(
+    'overlapping dose logs decrement fresh supply and grant both rewards',
+    () async {
+      final id = await db.addMedication(
+        MedicationsCompanion.insert(
+          name: 'Test medication',
+          category: 'oral',
+          dosage: '1',
+          scheduleType: 'daily',
+          remainingAmount: const Value(3),
+        ),
+      );
+      final time = DateTime(2026, 12, 6, 12);
+      final before = await db.getCompanionProfile();
+      await Future.wait([
+        db.recordMedicationDose(medicationId: id, taken: true, loggedAt: time),
+        db.recordMedicationDose(medicationId: id, taken: true, loggedAt: time),
+      ]);
+      expect((await db.getMedication(id))?.remainingAmount, 1);
+      expect(await db.getLogsForMedication(id), hasLength(2));
+      expect((await db.getCompanionProfile()).xp, before.xp + 30);
+    },
+  );
+
+  test('mission completion grants its reward once under concurrency', () async {
+    final day = DateTime(2026, 12, 6);
+    await db.ensureTodayMissions(now: day);
+    final mission = (await db.watchTodayMissions(day).first).first;
+    final before = await db.getCompanionProfile();
+    final results = await Future.wait([
+      db.completeDailyMission(mission.id, now: day),
+      db.completeDailyMission(mission.id, now: day),
+    ]);
+    final reward = results.nonNulls.single;
+    expect((await db.getCompanionProfile()).xp, before.xp + reward.xpReward);
+  });
 }

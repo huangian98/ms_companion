@@ -450,18 +450,24 @@ class _DocumentsTab extends ConsumerWidget {
       }
       final keyBytes =
           await ref.read(securityServiceProvider).getOrCreateVaultKeyBytes();
-      final bytes = await VaultCryptoService.readDecryptedFile(
-        file: file,
-        masterKeyBytes: keyBytes,
-      );
       final tmpDir = await getTemporaryDirectory();
       final safeName = p.basename(doc.title).replaceAll(RegExp(r'[^\w.\-]'), '_');
       tempFile = File(
         p.join(tmpDir.path, '${DateTime.now().millisecondsSinceEpoch}_$safeName'),
       );
-      await tempFile.writeAsBytes(bytes, flush: true);
+      await VaultCryptoService.decryptToFile(
+        file: file,
+        destination: tempFile,
+        masterKeyBytes: keyBytes,
+      );
       await SharePlus.instance
           .share(ShareParams(files: [XFile(tempFile.path)]));
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the Vault document.')),
+        );
+      }
     } finally {
       if (tempFile != null) {
         await VaultCryptoService.secureDeleteFile(tempFile);
@@ -476,25 +482,41 @@ class _DocumentsTab extends ConsumerWidget {
     );
     if (result == null || result.files.single.path == null) return;
 
+    if (!context.mounted) return;
+    final database = ref.read(databaseProvider);
+    final security = ref.read(securityServiceProvider);
     final src = File(result.files.single.path!);
-    final appDir = await getApplicationDocumentsDirectory();
-    final vaultDir = Directory(p.join(appDir.path, 'vault_docs'));
-    final keyBytes =
-        await ref.read(securityServiceProvider).getOrCreateVaultKeyBytes();
-    final dest = await VaultCryptoService.writeEncryptedFile(
-      sourceFile: src,
-      vaultDir: vaultDir,
-      masterKeyBytes: keyBytes,
-    );
-
-    await ref.read(databaseProvider).addVaultDocument(
-          VaultDocumentsCompanion.insert(
-            title: p.basename(src.path),
-            category: 'mri',
-            localPath: dest.path,
-            documentDate: DateTime.now(),
-          ),
-        );
+    File? destination;
+    try {
+      final appDir = await getApplicationDocumentsDirectory();
+      final vaultDir = Directory(p.join(appDir.path, 'vault_docs'));
+      final keyBytes = await security.getOrCreateVaultKeyBytes();
+      destination = await VaultCryptoService.writeEncryptedFile(
+        sourceFile: src,
+        vaultDir: vaultDir,
+        masterKeyBytes: keyBytes,
+      );
+      await database.addVaultDocument(
+        VaultDocumentsCompanion.insert(
+          title: p.basename(src.path),
+          category: 'mri',
+          localPath: destination.path,
+          documentDate: DateTime.now(),
+        ),
+      );
+    } catch (error) {
+      if (destination != null) {
+        await VaultCryptoService.secureDeleteFile(destination);
+      }
+      if (context.mounted) {
+        final message = error is VaultFileTooLarge
+            ? 'Choose a document that is 25 MiB or smaller.'
+            : 'Could not add the document to the Vault.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
   }
 }
 

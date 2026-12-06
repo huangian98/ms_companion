@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ms_companion/core/providers.dart';
 import 'package:ms_companion/core/security/lock_screen.dart';
@@ -250,4 +251,117 @@ void main() {
       expect(sec.authenticateCalls, 1);
     });
   });
+
+  test(
+    'rotation recovers before and after SQLCipher changes the key',
+    () async {
+      FlutterSecureStorage.setMockInitialValues({});
+      final service = SecurityService();
+      var liveKey = await service.openDatabase(
+        open: (key) async => key,
+        acceptsKey: (_) async => false,
+      );
+      final initialKey = liveKey;
+
+      await expectLater(
+        service.rotateDatabaseKey(
+          rekey: (_) async => throw StateError('Interrupted before rekey'),
+          acceptsKey: (key) async => key == liveKey,
+        ),
+        throwsStateError,
+      );
+      expect(
+        await service.openDatabase(
+          open: (key) async => key,
+          acceptsKey: (key) async => key == liveKey,
+        ),
+        initialKey,
+      );
+
+      await expectLater(
+        service.rotateDatabaseKey(
+          rekey: (key) async {
+            liveKey = key;
+            throw StateError('Interrupted after rekey');
+          },
+          acceptsKey: (key) async => key == liveKey,
+        ),
+        throwsStateError,
+      );
+      expect(liveKey, isNot(initialKey));
+      expect(
+        await service.openDatabase(
+          open: (key) async => key,
+          acceptsKey: (key) async => key == liveKey,
+        ),
+        liveKey,
+      );
+    },
+  );
+
+  test(
+    'Vault streaming remains compatible and removes unauthenticated output',
+    () async {
+      final folder = await Directory.systemTemp.createTemp();
+      addTearDown(() => folder.delete(recursive: true));
+      final source = File('${folder.path}/scan.pdf');
+      final output = File('${folder.path}/output.pdf');
+      final vault = Directory('${folder.path}/vault');
+      final key = Uint8List(32);
+      final bytes = Uint8List.fromList(
+        List<int>.generate(2 * 65536 + 3, (i) => i % 251),
+      );
+      await source.writeAsBytes(bytes);
+
+      final encrypted = await VaultCryptoService.writeEncryptedFile(
+        sourceFile: source,
+        vaultDir: vault,
+        masterKeyBytes: key,
+      );
+      expect(
+        VaultCryptoService.decryptBytes(
+          envelope: await encrypted.readAsBytes(),
+          masterKeyBytes: key,
+        ),
+        orderedEquals(bytes),
+      );
+
+      final legacy = VaultCryptoService.encryptBytes(
+        plaintext: bytes,
+        masterKeyBytes: key,
+      );
+      await encrypted.writeAsBytes(legacy);
+      await VaultCryptoService.decryptToFile(
+        file: encrypted,
+        destination: output,
+        masterKeyBytes: key,
+      );
+      expect(await output.readAsBytes(), orderedEquals(bytes));
+      await output.delete();
+
+      legacy.last ^= 1;
+      await encrypted.writeAsBytes(legacy);
+      await expectLater(
+        VaultCryptoService.decryptToFile(
+          file: encrypted,
+          destination: output,
+          masterKeyBytes: key,
+        ),
+        throwsA(isA<Exception>()),
+      );
+      expect(await output.exists(), isFalse);
+
+      final oversized = await source.open(mode: FileMode.write);
+      await oversized.truncate(VaultCryptoService.maxImportBytes + 1);
+      await oversized.close();
+      await expectLater(
+        VaultCryptoService.writeEncryptedFile(
+          sourceFile: source,
+          vaultDir: vault,
+          masterKeyBytes: key,
+        ),
+        throwsA(isA<VaultFileTooLarge>()),
+      );
+    },
+  );
 }

@@ -335,8 +335,8 @@ class PetCartoonPainter extends CustomPainter {
     required this.glasses,
     required this.neckAccessory,
     required this.backdrop,
-    required this.idleT,
-    required this.actionT,
+    double idleT = 0,
+    double actionT = 0,
     required this.reaction,
     required this.isTreatHovering,
     required this.flareMode,
@@ -344,10 +344,18 @@ class PetCartoonPainter extends CustomPainter {
     required this.lookOffset,
     required this.tiltY,
     required this.particles,
-    this.idleAction = PetIdleAction.none,
-    this.idleActionT = 0.0,
+    PetIdleAction idleAction = PetIdleAction.none,
+    double idleActionT = 0.0,
     this.isNapping = false,
-  });
+    super.repaint,
+    this.idleAnimation,
+    this.actionAnimation,
+    this.idleActionAnimation,
+    this.readIdleAction,
+  }) : _idleT = idleT,
+       _actionT = actionT,
+       _idleAction = idleAction,
+       _idleActionT = idleActionT;
 
   final CompanionSpecies species;
   final PetColorTheme colorTheme;
@@ -355,8 +363,17 @@ class PetCartoonPainter extends CustomPainter {
   final PetGlasses glasses;
   final PetNeckAccessory neckAccessory;
   final PetBackdrop backdrop;
-  final double idleT;
-  final double actionT;
+  final double _idleT;
+  final double _actionT;
+  final Animation<double>? idleAnimation;
+  final Animation<double>? actionAnimation;
+  final Animation<double>? idleActionAnimation;
+  final PetIdleAction Function()? readIdleAction;
+
+  double get idleT => idleAnimation?.value ?? _idleT;
+  double get actionT => actionAnimation?.value ?? _actionT;
+  double get idleActionT => idleActionAnimation?.value ?? _idleActionT;
+  PetIdleAction get idleAction => readIdleAction?.call() ?? _idleAction;
   final PetReaction reaction;
   final bool isTreatHovering;
   final bool flareMode;
@@ -364,8 +381,8 @@ class PetCartoonPainter extends CustomPainter {
   final Offset lookOffset;
   final double tiltY;
   final List<PetParticle> particles;
-  final PetIdleAction idleAction;
-  final double idleActionT;
+  final PetIdleAction _idleAction;
+  final double _idleActionT;
   final bool isNapping;
 
   static const Color _inkColor = Color(0xFF332233);
@@ -1917,7 +1934,11 @@ class PetCartoonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PetCartoonPainter oldDelegate) {
-    return oldDelegate.idleT != idleT ||
+    return oldDelegate.idleAnimation != idleAnimation ||
+        oldDelegate.actionAnimation != actionAnimation ||
+        oldDelegate.idleActionAnimation != idleActionAnimation ||
+        oldDelegate.readIdleAction != readIdleAction ||
+        oldDelegate.idleT != idleT ||
         oldDelegate.actionT != actionT ||
         oldDelegate.idleAction != idleAction ||
         oldDelegate.idleActionT != idleActionT ||

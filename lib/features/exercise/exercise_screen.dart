@@ -417,11 +417,7 @@ class ExerciseScreen extends ConsumerWidget {
       ),
     );
     if (spoonsUsed > 0) {
-      final pacing = await db.getOrCreateTodayPacing(now);
-      await db.updatePacing(
-        pacing.id,
-        spoonsUsed: pacing.spoonsUsed + spoonsUsed,
-      );
+      await db.adjustTodayPacing(now, spoonsDelta: spoonsUsed);
     }
     await db.awardCompanionCare(
       xpDelta: 20,

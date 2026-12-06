@@ -27,7 +27,7 @@ final companionProfileProvider = StreamProvider<CompanionProfile>((ref) {
 
 final todayMissionsProvider = StreamProvider<List<DailyMission>>((ref) async* {
   final db = ref.watch(databaseProvider);
-  final now = DateTime.now();
+  final now = ref.watch(localDayProvider);
   await db.ensureTodayMissions(now: now);
   yield* db.watchTodayMissions(now);
 });

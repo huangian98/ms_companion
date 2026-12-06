@@ -47,7 +47,7 @@ lib/
 ├── core/
 │   ├── providers.dart              # Root providers (databaseProvider, securityServiceProvider, notificationServiceProvider, lowSpoonModeProvider, isUnlockedProvider)
 │   ├── database/
-│   │   ├── tables.dart             # Drift tables (19 tables, schema v14)
+│   │   ├── tables.dart             # Drift tables (19 tables, schema v15)
 │   │   └── app_database.dart       # AppDatabase DAOs, migrations, beforeOpen indexes, VisitPrepSnapshot
 │   ├── format/app_date_formats.dart# Cached DateFormat singletons for lists, charts, and PDF exports
 │   ├── layout/foldable_layout.dart # NavigationRail/FoldableTwoPane hinge avoidance & AdaptiveContentContainer
@@ -76,7 +76,7 @@ test/                               # Unit, database, security, heat, layout, an
 
 1. **SQLCipher Enforcement (`lib/core/database/app_database.dart`):**
    - `AppDatabase.openEncrypted` must verify `PRAGMA cipher_version` is non-empty (refusing plaintext fallback), configure `PRAGMA cipher_compatibility = 4`, `PRAGMA cipher_memory_security = ON`, `PRAGMA secure_delete = ON`, `PRAGMA temp_store = MEMORY`, and `PRAGMA foreign_keys = ON`.
-   - `SecurityService` validates keys as 64-character hex (`isValidHexKey`) and rotates keys live via `rekeyDatabase` (`PRAGMA rekey`).
+   - `SecurityService` validates keys as 64-character hex (`isValidHexKey`) and stages the pending key in device-only secure storage before rotating keys via `rekeyDatabase` (`PRAGMA rekey`). Keep both keys available until a read-only SQLCipher connection verifies the new key.
 2. **Device-Only Key Storage (`lib/core/security/security_service.dart`):**
    - Keys are stored separately (`ms_companion_db_key_v1`, `ms_companion_vault_key_v1`) using non-synchronizable settings (`KeychainAccessibility.unlocked_this_device`, `synchronizable: false` on iOS; `allowBackup="false"` on Android).
    - App-private file fallback (`_fallbackFile`) in `_readSecret`/`_writeSecret`/`_deleteSecret` MUST remain gated behind `if (!kDebugMode) rethrow;` (strictly for unsigned debug iOS Simulator `-34018`).
@@ -105,7 +105,7 @@ test/                               # Unit, database, security, heat, layout, an
 
 ## 7. Database & Migration Rules
 
-- Current Drift schema version is **`14`** (`lib/core/database/app_database.dart`, `tables.dart`). Any schema change requires incrementing `schemaVersion`, adding an `onUpgrade` step, and regenerating `app_database.g.dart` via `build_runner`.
+- Current Drift schema version is **`15`** (`lib/core/database/app_database.dart`, `tables.dart`). Any schema change requires incrementing `schemaVersion`, adding an `onUpgrade` step, and regenerating `app_database.g.dart` via `build_runner`.
 - `beforeOpen` maintains idempotent `CREATE INDEX IF NOT EXISTS` statements via `_indexStatements`; reuse `_dayBounds(DateTime)` for day-range queries.
 - Use `VisitPrepSnapshot` (`fetchVisitPrepSnapshot()`) for one-shot multi-table PDF queries rather than `.watch(...).first`.
 - In tests, construct `AppDatabase.inMemory()`, call `await db.ensureDefaults()`, and register `addTearDown(db.close)`.
