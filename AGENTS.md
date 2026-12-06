@@ -103,14 +103,34 @@ test/                               # Unit, database, security, heat, layout, an
   - Reuse `AppDateFormats` (`lib/core/format/app_date_formats.dart`) instead of constructing `DateFormat` inside `.map()` / `build()` loops.
   - Store README images/screenshots in `docs/screenshots/` (never under `assets/` so they are not bundled into app binaries).
 
-## 7. Database & Migration Rules
+## 7. UI Style Guide (Normal vs. Low-Spoon Mode)
+
+Themes live in `lib/core/theme/app_theme.dart` and shared primitives live in `lib/core/theme/ui_components.dart`. Toggling `lowSpoonModeProvider` switches `MsCompanionApp` instantly (`themeAnimationDuration: Duration.zero`) between `ThemeMode.light` and `ThemeMode.dark`.
+
+| Token / Area | Normal Style (`AppTheme.light()`) | Low-Spoon / Flare Style (`AppTheme.lowSpoonHighContrast()`) |
+| :--- | :--- | :--- |
+| **Visual Tone** | Calm, warm-sage sanctuary for daily pacing & tracking | High-contrast, low-glare dark mode for fatigue & vision flares |
+| **Background & Surfaces** | Scaffold `#F3F7F6`; Cards/Nav/Dialogs `#FFFFFF`; Inputs `#F6FAF9`; Surface ladder `#FDFEFE` / `#F3F7F6` / `#EDF3F1` / `#E3ECE9` | Scaffold `#0B0F14`; Cards/Nav/Dialogs/Sheets `#161D26`; Container Highest `#232D3B` |
+| **Accents & Semantic Colors** | Primary seed teal `#0D736B`; Secondary warm amber `#D97706`; Tertiary soft indigo `#5B6AD0` | Primary mint-teal `#5EEAD4` (`#134E4A` / `#CCFBF1`); Secondary amber `#FBBF24` (`#451A03` / `#FEF3C7`); Tertiary `#A5B4FC` (`#1E1B4B` / `#E0E7FF`); Error `#FCA5A5` (`#450A0A` / `#FEE2E2`); all with `Colors.black` on-accent |
+| **Borders & Elevation** | `elevation: 0`; `20px` card radius with subtle `1px` `outlineVariant` (`0.45` alpha) | `elevation: 0`; `20px` card radius with high-visibility `1.5px` `#5EEAD4` border (`1.2px` on dialogs) |
+| **Typography** | M3 scale with `w700` titles (`AppBar` `21px`), `bodyLarge` height `1.45`, `bodyMedium` height `1.4` | Enlarged text (`AppBar` `22px` bold, `headlineMedium` `28px`, `titleLarge` `22px`, `titleMedium` `19px`, `bodyLarge` `18px` `#FFFFFF`, `bodyMedium` `16px` `#E2E8F0`, `labelLarge` `18px` bold) |
+| **Tap Targets & Controls** | Filled `48×48` (`14px` radius); Outlined `44×44` (`14px`); Chips `12px`; linear progress `8px` pill | Oversized Filled `64×60` (`16px` radius); Outlined `56×52` (`16px`, `1.4px` `#5EEAD4` border); Chips `14px`; linear progress `10px` pill |
+| **Dialogs, Sheets & Alerts** | `24px` dialog & top sheet radius (`showDragHandle: true`), floating SnackBars (`14px`) | `24px` dialog & top sheet radius (`showDragHandle: true`), `#161D26` fill, floating SnackBars (`16px`) |
+
+### Style Implementation Rules
+
+- **Use Theme Tokens Only:** Never hardcode light-only fills or dark text (`Colors.white`, `Colors.black87`) in feature widgets; always read `Theme.of(context).colorScheme` and `Theme.of(context).textTheme` so both Normal and Low-Spoon modes maintain readable contrast.
+- **Reuse Shared UI Primitives:** Build card headers, icons, and pills using `SectionHeading`, `IconBadge`, and `MetricPill` from `lib/core/theme/ui_components.dart`, keeping consistent `16px` card padding and `12–16px` vertical spacing between cards.
+- **Calm Flare-Mode Motion:** Keep visuals steady and soothing when `lowSpoonModeProvider` or `flareMode` is active (e.g., `PetIdlePose` omits `happyHop` and avoids sudden flashes; theme toggles use `themeAnimationDuration: Duration.zero`).
+
+## 8. Database & Migration Rules
 
 - Current Drift schema version is **`15`** (`lib/core/database/app_database.dart`, `tables.dart`). Any schema change requires incrementing `schemaVersion`, adding an `onUpgrade` step, and regenerating `app_database.g.dart` via `build_runner`.
 - `beforeOpen` maintains idempotent `CREATE INDEX IF NOT EXISTS` statements via `_indexStatements`; reuse `_dayBounds(DateTime)` for day-range queries.
 - Use `VisitPrepSnapshot` (`fetchVisitPrepSnapshot()`) for one-shot multi-table PDF queries rather than `.watch(...).first`.
 - In tests, construct `AppDatabase.inMemory()`, call `await db.ensureDefaults()`, and register `addTearDown(db.close)`.
 
-## 8. Companion Mechanics & Documentation
+## 9. Companion Mechanics & Documentation
 
 - **Companion Quotas & Rules (`lib/features/companion/companion_logic.dart`):**
   - **Patting:** `35%` (`petMessageChangeChance = 0.35`) chance to cycle the research quote; `+5 XP` per pet up to `25 XP/day`.

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Agent UI Style Guide:** Documented Normal (`AppTheme.light()`) and Low-Spoon / Flare (`AppTheme.lowSpoonHighContrast()`) design tokens, tap-target rules, and shared UI primitives in `AGENTS.md`.
+
 ### Changed
 - **Repository-Relative Docs:** Replaced local filesystem path references in `AGENTS.md` with repository-relative instructions.
 
