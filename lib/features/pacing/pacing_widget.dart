@@ -11,11 +11,15 @@ import '../heat/heat_banner.dart';
 import 'pacing_logic.dart';
 
 final todayPacingProvider = StreamProvider<PacingLog?>((ref) {
-  return ref.watch(databaseProvider).watchTodayPacing(DateTime.now());
+  return ref
+      .watch(databaseProvider)
+      .watchTodayPacing(ref.watch(localDayProvider));
 });
 
 final todayPacingTasksProvider = StreamProvider<List<PacingTask>>((ref) {
-  return ref.watch(databaseProvider).watchTodayPacingTasks(DateTime.now());
+  return ref
+      .watch(databaseProvider)
+      .watchTodayPacingTasks(ref.watch(localDayProvider));
 });
 
 /// Daily Energy ("Spoon") Task Planner, Hydration & Invisible Fatigue Share card.
@@ -86,11 +90,9 @@ class PacingCard extends ConsumerWidget {
                         tooltip: 'Use 1 spoon',
                         onPressed: () async {
                           final db = ref.read(databaseProvider);
-                          final log =
-                              await db.getOrCreateTodayPacing(DateTime.now());
-                          await db.updatePacing(
-                            log.id,
-                            spoonsUsed: log.spoonsUsed + 1,
+                          await db.adjustTodayPacing(
+                            DateTime.now(),
+                            spoonsDelta: 1,
                           );
                         },
                         icon: const Icon(Icons.remove),
@@ -100,14 +102,10 @@ class PacingCard extends ConsumerWidget {
                         tooltip: 'Restore 1 spoon',
                         onPressed: () async {
                           final db = ref.read(databaseProvider);
-                          final log =
-                              await db.getOrCreateTodayPacing(DateTime.now());
-                          if (log.spoonsUsed > 0) {
-                            await db.updatePacing(
-                              log.id,
-                              spoonsUsed: log.spoonsUsed - 1,
-                            );
-                          }
+                          await db.adjustTodayPacing(
+                            DateTime.now(),
+                            spoonsDelta: -1,
+                          );
                         },
                         icon: const Icon(Icons.add),
                       ),
@@ -154,14 +152,9 @@ class PacingCard extends ConsumerWidget {
                                   ? null
                                   : () async {
                                       final db = ref.read(databaseProvider);
-                                      final log = await db
-                                          .getOrCreateTodayPacing(
-                                              DateTime.now());
-                                      final next = (log.hydrationMl - 250)
-                                          .clamp(0, 20000);
-                                      await db.updatePacing(
-                                        log.id,
-                                        hydrationMl: next,
+                                      await db.adjustTodayPacing(
+                                        DateTime.now(),
+                                        hydrationDelta: -250,
                                       );
                                     },
                               icon: const Icon(Icons.remove),
@@ -169,11 +162,9 @@ class PacingCard extends ConsumerWidget {
                             FilledButton.tonal(
                               onPressed: () async {
                                 final db = ref.read(databaseProvider);
-                                final log = await db
-                                    .getOrCreateTodayPacing(DateTime.now());
-                                await db.updatePacing(
-                                  log.id,
-                                  hydrationMl: log.hydrationMl + 250,
+                                await db.adjustTodayPacing(
+                                  DateTime.now(),
+                                  hydrationDelta: 250,
                                 );
                               },
                               child: const Text('+250 mL'),
@@ -493,8 +484,7 @@ class PacingCard extends ConsumerWidget {
       actualSpoons: actual,
       heatWarningActive: heatWarning,
     );
-    final pacing = await db.getOrCreateTodayPacing(now);
-    await db.updatePacing(pacing.id, spoonsUsed: pacing.spoonsUsed + actual);
+    await db.adjustTodayPacing(now, spoonsDelta: actual);
     await db.awardCompanionCare(xpDelta: 10, treatsDelta: 1, happinessDelta: 5);
   }
 }

@@ -100,7 +100,7 @@ class _DashboardDateRow extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              AppDateFormats.yMMMEd.format(DateTime.now()),
+              AppDateFormats.yMMMEd.format(ref.watch(localDayProvider)),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

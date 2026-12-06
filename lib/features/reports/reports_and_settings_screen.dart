@@ -6,9 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
-import '../../core/security/security_service.dart';
 import '../../core/security/vault_crypto_service.dart';
 import '../../core/theme/ui_components.dart';
 import 'report_service.dart';
@@ -204,14 +204,24 @@ class _ReportsAndSettingsScreenState
 
     setState(() => _busy = true);
     try {
-      final newKey = SecurityService.generateHexKey();
-      await ref.read(databaseProvider).rekeyDatabase(newKey);
-      await ref.read(securityServiceProvider).saveDatabaseKey(newKey);
+      final db = ref.read(databaseProvider);
+      await ref
+          .read(securityServiceProvider)
+          .rotateDatabaseKey(
+            rekey: db.rekeyDatabase,
+            acceptsKey: AppDatabase.acceptsEncryptionKey,
+          );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Database re-encrypted with a fresh 256-bit key.'),
           ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not finish rotating the key.')),
         );
       }
     } finally {

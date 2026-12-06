@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
@@ -8,9 +9,11 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlcipher_flutter_libs/sqlcipher_flutter_libs.dart';
 import 'package:sqlite3/open.dart';
+import 'package:sqlite3/sqlite3.dart' as sql;
 
 import '../../features/companion/companion_logic.dart';
 import '../../features/companion/daily_missions_logic.dart';
+import '../../features/medications/medication_logic.dart';
 import '../../features/pacing/pacing_logic.dart';
 import '../../features/symptoms/morning_checkin_logic.dart';
 import '../security/security_service.dart';
@@ -71,32 +74,13 @@ class AppDatabase extends _$AppDatabase {
 
   /// Opens the encrypted SQLCipher database on device and verifies cipher activation.
   static Future<AppDatabase> openEncrypted(String encryptionKey) async {
-    if (!SecurityService.isValidHexKey(encryptionKey)) {
-      throw ArgumentError(
-        'Database encryption key must be a 64-character hex string.',
-      );
-    }
-    if (Platform.isAndroid) {
-      open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
-    }
-    final dir = await getApplicationDocumentsDirectory();
-    final dbFile = File(p.join(dir.path, 'ms_companion_encrypted.sqlite'));
-
+    _validateEncryptionKey(encryptionKey);
+    final dbFile = await _encryptedDatabaseFile();
     final executor = NativeDatabase.createInBackground(
       dbFile,
+      isolateSetup: _loadSqlCipher,
       setup: (rawDb) {
-        final escaped = encryptionKey.replaceAll("'", "''");
-        rawDb.execute("PRAGMA key = '$escaped';");
-        final cipherRows = rawDb.select('PRAGMA cipher_version;');
-        final cipherVersion = cipherRows.isNotEmpty
-            ? cipherRows.first.values.first?.toString().trim() ?? ''
-            : '';
-        if (cipherVersion.isEmpty) {
-          throw StateError(
-            'SQLCipher encryption engine unavailable; refusing plaintext storage.',
-          );
-        }
-        rawDb.execute('PRAGMA cipher_compatibility = 4;');
+        _configureEncryption(rawDb, encryptionKey);
         rawDb.execute('PRAGMA cipher_memory_security = ON;');
         rawDb.execute('PRAGMA secure_delete = ON;');
         rawDb.execute('PRAGMA temp_store = MEMORY;');
@@ -104,19 +88,69 @@ class AppDatabase extends _$AppDatabase {
       },
     );
     final db = AppDatabase(executor);
-    await db.ensureDefaults();
-    return db;
+    try {
+      await db.ensureDefaults();
+      return db;
+    } catch (_) {
+      await db.close();
+      rethrow;
+    }
+  }
+
+  static Future<File> _encryptedDatabaseFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(p.join(dir.path, 'ms_companion_encrypted.sqlite'));
+  }
+
+  static void _loadSqlCipher() {
+    if (Platform.isAndroid) {
+      open.overrideFor(OperatingSystem.android, openCipherOnAndroid);
+    }
+  }
+
+  static void _validateEncryptionKey(String key) {
+    if (!SecurityService.isValidHexKey(key)) {
+      throw ArgumentError('Database encryption key must be 64 hex characters.');
+    }
+  }
+
+  static void _configureEncryption(sql.Database db, String key) {
+    final cipherRows = db.select('PRAGMA cipher_version;');
+    final version = cipherRows.isEmpty
+        ? ''
+        : cipherRows.first.values.first?.toString().trim() ?? '';
+    if (version.isEmpty) {
+      throw StateError('SQLCipher unavailable; refusing plaintext storage.');
+    }
+    db.execute("PRAGMA key = '$key';");
+    db.execute('PRAGMA cipher_compatibility = 4;');
+  }
+
+  /// Tests a candidate key on a separate read-only SQLCipher connection.
+  static Future<bool> acceptsEncryptionKey(String key) async {
+    _validateEncryptionKey(key);
+    final path = (await _encryptedDatabaseFile()).path;
+    return Isolate.run(() {
+      _loadSqlCipher();
+      final db = sql.sqlite3.open(path, mode: sql.OpenMode.readOnly);
+      try {
+        _configureEncryption(db, key);
+        db.select('SELECT count(*) FROM sqlite_master;');
+        return true;
+      } on sql.SqliteException catch (error) {
+        // SQLCipher reports SQLITE_NOTADB for an incorrect key.
+        if (error.resultCode == 26) return false;
+        rethrow;
+      } finally {
+        db.dispose();
+      }
+    });
   }
 
   /// Rotates the live SQLCipher encryption key via PRAGMA rekey.
   Future<void> rekeyDatabase(String newHexKey) async {
-    if (!SecurityService.isValidHexKey(newHexKey)) {
-      throw ArgumentError(
-        'New database encryption key must be a 64-character hex string.',
-      );
-    }
-    final escaped = newHexKey.replaceAll("'", "''");
-    await customStatement("PRAGMA rekey = '$escaped';");
+    _validateEncryptionKey(newHexKey);
+    await customStatement("PRAGMA rekey = '$newHexKey';");
   }
 
   /// In-memory database for unit tests.
@@ -125,13 +159,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   static const List<String> _indexStatements = [
     'CREATE INDEX IF NOT EXISTS idx_symptom_check_ins_date ON symptom_check_ins (date DESC)',
     'CREATE INDEX IF NOT EXISTS idx_medication_logs_med_logged ON medication_logs (medication_id, logged_at DESC)',
     'CREATE INDEX IF NOT EXISTS idx_medication_logs_logged ON medication_logs (logged_at DESC)',
-    'CREATE INDEX IF NOT EXISTS idx_pacing_logs_date ON pacing_logs (date)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_pacing_logs_date ON pacing_logs (date)',
     'CREATE INDEX IF NOT EXISTS idx_pacing_tasks_date ON pacing_tasks (date)',
     'CREATE INDEX IF NOT EXISTS idx_daily_missions_date_slot ON daily_missions (date_key, slot_index)',
     'CREATE INDEX IF NOT EXISTS idx_morning_check_ins_date_key ON morning_check_ins (date_key)',
@@ -143,7 +177,7 @@ class AppDatabase extends _$AppDatabase {
 
   static ({DateTime start, DateTime end}) _dayBounds(DateTime now) {
     final start = DateTime(now.year, now.month, now.day);
-    return (start: start, end: start.add(const Duration(days: 1)));
+    return (start: start, end: DateTime(now.year, now.month, now.day + 1));
   }
 
   @override
@@ -221,6 +255,29 @@ class AppDatabase extends _$AppDatabase {
           if (from < 14) {
             await m.createTable(moodScreenings);
           }
+          if (from < 15) {
+            await transaction(() async {
+              // Preserve the highest recorded counters in duplicate snapshots.
+              await customStatement("""
+                  UPDATE pacing_logs
+                  SET spoons_used = (
+                    SELECT MAX(other.spoons_used) FROM pacing_logs other
+                    WHERE other.date = pacing_logs.date
+                  ), hydration_ml = (
+                    SELECT MAX(other.hydration_ml) FROM pacing_logs other
+                    WHERE other.date = pacing_logs.date
+                  )
+                  WHERE id IN (
+                    SELECT MIN(id) FROM pacing_logs GROUP BY date HAVING COUNT(*) > 1
+                  )
+                """);
+              await customStatement("""
+                  DELETE FROM pacing_logs
+                  WHERE id NOT IN (SELECT MIN(id) FROM pacing_logs GROUP BY date)
+                """);
+              await customStatement('DROP INDEX IF EXISTS idx_pacing_logs_date');
+            });
+          }
         },
       );
 
@@ -291,6 +348,59 @@ class AppDatabase extends _$AppDatabase {
 
   Future<int> logMedicationDose(MedicationLogsCompanion entry) =>
       into(medicationLogs).insert(entry);
+
+  /// Records a dose and updates its medication and reward in one commit.
+  Future<({Medication medication, bool refillDue})> recordMedicationDose({
+    required int medicationId,
+    required bool taken,
+    required DateTime loggedAt,
+    String? injectionSite,
+  }) => transaction(() async {
+    final medication = await (select(
+      medications,
+    )..where((t) => t.id.equals(medicationId))).getSingle();
+    final nextDue = MedicationLogic.computeNextDue(
+      scheduleType: medication.scheduleType,
+      intervalDays: medication.intervalDays,
+      reminderTime: medication.reminderTime,
+      from: loggedAt,
+    );
+    final remaining = taken
+        ? MedicationLogic.decrementRemaining(medication.remainingAmount)
+        : medication.remainingAmount;
+    await logMedicationDose(
+      MedicationLogsCompanion.insert(
+        medicationId: medicationId,
+        loggedAt: loggedAt,
+        status: taken ? 'taken' : 'skipped',
+        injectionSite: Value(injectionSite),
+      ),
+    );
+    final updated = medication.copyWith(
+      nextDueAt: Value(nextDue),
+      remainingAmount: Value(remaining),
+    );
+    await updateMedication(
+      medicationId,
+      MedicationsCompanion(
+        nextDueAt: Value(nextDue),
+        remainingAmount: Value(remaining),
+      ),
+    );
+    if (taken) await awardCompanionCare();
+    return (
+      medication: updated,
+      refillDue:
+          taken &&
+          MedicationLogic.shouldNotifyRefill(
+            remaining,
+            medication.refillThreshold,
+          ),
+    );
+  });
+
+  Future<Medication?> getMedication(int id) =>
+      (select(medications)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<int> deleteMedicationLog(int id) =>
       (delete(medicationLogs)..where((t) => t.id.equals(id))).go();
@@ -381,7 +491,10 @@ class AppDatabase extends _$AppDatabase {
       (delete(flareLogs)..where((t) => t.id.equals(id))).go();
 
   // --- Pacing (Spoons & Hydration) ---
-  Future<PacingLog> getOrCreateTodayPacing(DateTime now) async {
+  Future<PacingLog> getOrCreateTodayPacing(DateTime now) =>
+      transaction(() => _getOrCreateTodayPacing(now));
+
+  Future<PacingLog> _getOrCreateTodayPacing(DateTime now) async {
     final bounds = _dayBounds(now);
     final existing = await (select(pacingLogs)
           ..where((t) =>
@@ -389,10 +502,9 @@ class AppDatabase extends _$AppDatabase {
               t.date.isSmallerThanValue(bounds.end)))
         .getSingleOrNull();
     if (existing != null) return existing;
-    final id = await into(pacingLogs).insert(
-      PacingLogsCompanion.insert(date: bounds.start),
-    );
-    return (select(pacingLogs)..where((t) => t.id.equals(id))).getSingle();
+    return into(
+      pacingLogs,
+    ).insertReturning(PacingLogsCompanion.insert(date: bounds.start));
   }
 
   Stream<PacingLog?> watchTodayPacing(DateTime now) {
@@ -404,15 +516,23 @@ class AppDatabase extends _$AppDatabase {
         .watchSingleOrNull();
   }
 
-  Future<void> updatePacing(int id, {int? spoonsUsed, int? hydrationMl}) =>
-      (update(pacingLogs)..where((t) => t.id.equals(id))).write(
-        PacingLogsCompanion(
-          spoonsUsed:
-              spoonsUsed != null ? Value(spoonsUsed) : const Value.absent(),
-          hydrationMl:
-              hydrationMl != null ? Value(hydrationMl) : const Value.absent(),
-        ),
-      );
+  Future<void> adjustTodayPacing(
+    DateTime now, {
+    int spoonsDelta = 0,
+    int hydrationDelta = 0,
+  }) => transaction(() async {
+    final log = await _getOrCreateTodayPacing(now);
+    final spoons = math.max(0, log.spoonsUsed + spoonsDelta);
+    final hydration = hydrationDelta < 0
+        ? (log.hydrationMl + hydrationDelta).clamp(0, 20000)
+        : log.hydrationMl + hydrationDelta;
+    await (update(pacingLogs)..where((t) => t.id.equals(log.id))).write(
+      PacingLogsCompanion(
+        spoonsUsed: Value(spoons),
+        hydrationMl: Value(hydration),
+      ),
+    );
+  });
 
   // --- Heat Settings ---
   Stream<HeatSetting> watchHeatSettings() =>
@@ -678,7 +798,7 @@ class AppDatabase extends _$AppDatabase {
   /// Defers incomplete non-Must-Do tasks for [now]'s day to tomorrow at 9:00 AM.
   Future<int> deferOptionalTasksToTomorrow(DateTime now) async {
     final bounds = _dayBounds(now);
-    final tomorrow = bounds.start.add(const Duration(days: 1, hours: 9));
+    final tomorrow = DateTime(now.year, now.month, now.day + 1, 9);
     return (update(pacingTasks)
           ..where((t) =>
               t.date.isBiggerOrEqualValue(bounds.start) &
@@ -748,34 +868,37 @@ class AppDatabase extends _$AppDatabase {
 
   /// Marks [id] completed and grants treats, XP, happiness, and calm energy.
   /// Returns the completed mission template, or null if already done / missing.
-  Future<DailyMissionTemplate?> completeDailyMission(
-    int id, {
-    DateTime? now,
-  }) async {
-    final row = await (select(dailyMissions)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
-    if (row == null || row.isCompleted) return null;
+  Future<DailyMissionTemplate?> completeDailyMission(int id, {DateTime? now}) =>
+      transaction(() async {
+        final row = await (select(
+          dailyMissions,
+        )..where((t) => t.id.equals(id))).getSingleOrNull();
+        if (row == null || row.isCompleted) return null;
 
-    final template = DailyMissionsLogic.resolveMission(
-      missionId: row.missionId,
-      customTitle: row.customTitle,
-      customBenefit: row.customBenefit,
-    );
-    final timestamp = now ?? DateTime.now();
-    await (update(dailyMissions)..where((t) => t.id.equals(id))).write(
-      DailyMissionsCompanion(
-        isCompleted: const Value(true),
-        completedAt: Value(timestamp),
-      ),
-    );
-    await awardCompanionCare(
-      xpDelta: template.xpReward,
-      treatsDelta: template.treatReward,
-      happinessDelta: 8,
-      calmDelta: 5,
-    );
-    return template;
-  }
+        final updated =
+            await (update(dailyMissions)
+                  ..where((t) => t.id.equals(id) & t.isCompleted.equals(false)))
+                .write(
+                  DailyMissionsCompanion(
+                    isCompleted: const Value(true),
+                    completedAt: Value(now ?? DateTime.now()),
+                  ),
+                );
+        if (updated == 0) return null;
+
+        final template = DailyMissionsLogic.resolveMission(
+          missionId: row.missionId,
+          customTitle: row.customTitle,
+          customBenefit: row.customBenefit,
+        );
+        await awardCompanionCare(
+          xpDelta: template.xpReward,
+          treatsDelta: template.treatReward,
+          happinessDelta: 8,
+          calmDelta: 5,
+        );
+        return template;
+      });
 
   /// Swaps an incomplete mission slot if the user has weekly rerolls remaining.
   Future<bool> rerollDailyMission(

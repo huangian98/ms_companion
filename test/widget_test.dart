@@ -8,6 +8,29 @@ import 'package:ms_companion/features/heat/heat_banner.dart';
 import 'package:ms_companion/features/heat/heat_service.dart';
 
 void main() {
+  testWidgets('local day refreshes at midnight and after a missed refresh', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 6, 23, 59, 59);
+    final container = ProviderContainer(
+      overrides: [
+        localDayProvider.overrideWith(() => LocalDayNotifier(now: () => now)),
+      ],
+    );
+    try {
+      expect(container.read(localDayProvider), DateTime(2026, 12, 6));
+      now = DateTime(2026, 12, 7);
+      await tester.pump(const Duration(seconds: 1));
+      expect(container.read(localDayProvider), DateTime(2026, 12, 7));
+
+      now = DateTime(2026, 12, 9, 10);
+      container.read(localDayProvider.notifier).refresh();
+      expect(container.read(localDayProvider), DateTime(2026, 12, 9));
+    } finally {
+      container.dispose();
+    }
+  });
+
   testWidgets('App renders Dashboard and toggles Low-Spoon Mode',
       (tester) async {
     final db = AppDatabase.inMemory();

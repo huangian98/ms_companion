@@ -35,6 +35,7 @@ class SecurityService {
   );
 
   static const _dbKeyStorageKey = 'ms_companion_db_key_v1';
+  static const _pendingDbKeyStorageKey = 'ms_companion_db_pending_key_v1';
   static const _vaultKeyStorageKey = 'ms_companion_vault_key_v1';
   static const _pinHashStorageKey = 'ms_companion_pin_hash_v1';
   static const _lockEnabledKey = 'ms_companion_lock_enabled_v1';
@@ -115,23 +116,63 @@ class SecurityService {
     return _toHex(bytes);
   }
 
-  /// Returns the existing 32-byte hex DB key or generates and persists a new one.
-  Future<String> getOrCreateDatabaseKey() async {
-    final existing = await _readSecret(_dbKeyStorageKey);
-    if (existing != null && isValidHexKey(existing)) {
-      return existing;
+  /// Recovers an interrupted rotation using the key accepted by SQLCipher.
+  Future<T> openDatabase<T>({
+    required Future<T> Function(String) open,
+    required Future<bool> Function(String) acceptsKey,
+  }) async {
+    final current = await _readSecret(_dbKeyStorageKey);
+    final pending = await _readSecret(_pendingDbKeyStorageKey);
+    if (pending != null && isValidHexKey(pending)) {
+      if (await acceptsKey(pending)) {
+        await _commitDatabaseKey(pending);
+        return open(pending);
+      }
+      if (current == null ||
+          !isValidHexKey(current) ||
+          !await acceptsKey(current)) {
+        throw StateError('Could not recover the database encryption key.');
+      }
+      await _deleteSecret(_pendingDbKeyStorageKey);
+      return open(current);
     }
+    if (current != null && isValidHexKey(current)) return open(current);
+
     final key = generateHexKey();
     await _writeSecret(_dbKeyStorageKey, key);
-    return key;
+    return open(key);
   }
 
-  /// Persists a rotated 256-bit hex database key in secure storage.
-  Future<void> saveDatabaseKey(String newHexKey) async {
-    if (!isValidHexKey(newHexKey)) {
-      throw ArgumentError('Database encryption key must be 64 hex characters.');
+  /// Keeps both keys available until the new key can reopen the database.
+  Future<void> rotateDatabaseKey({
+    required Future<void> Function(String) rekey,
+    required Future<bool> Function(String) acceptsKey,
+  }) async {
+    final staged = await _readSecret(_pendingDbKeyStorageKey);
+    final current = await _readSecret(_dbKeyStorageKey);
+    if (staged != null && isValidHexKey(staged)) {
+      if (await acceptsKey(staged)) {
+        await _commitDatabaseKey(staged);
+        return;
+      }
+      if (current == null ||
+          !isValidHexKey(current) ||
+          !await acceptsKey(current)) {
+        throw StateError('Could not recover the database encryption key.');
+      }
     }
-    await _writeSecret(_dbKeyStorageKey, newHexKey);
+    final next = generateHexKey();
+    await _writeSecret(_pendingDbKeyStorageKey, next);
+    await rekey(next);
+    if (!await acceptsKey(next)) {
+      throw StateError('The database could not be reopened with its new key.');
+    }
+    await _commitDatabaseKey(next);
+  }
+
+  Future<void> _commitDatabaseKey(String key) async {
+    await _writeSecret(_dbKeyStorageKey, key);
+    await _deleteSecret(_pendingDbKeyStorageKey);
   }
 
   /// Returns or creates the separate 256-bit key used for Health Vault file encryption.

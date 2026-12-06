@@ -11,8 +11,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final security = SecurityService();
-  final dbKey = await security.getOrCreateDatabaseKey();
-  final db = await AppDatabase.openEncrypted(dbKey);
+  final db = await security.openDatabase(
+    open: AppDatabase.openEncrypted,
+    acceptsKey: AppDatabase.acceptsEncryptionKey,
+  );
   final lockEnabled = await security.isLockEnabled();
 
   final notifications = NotificationService();
@@ -72,6 +74,7 @@ class _AppBootstrapState extends ConsumerState<_AppBootstrap>
         }
       });
     } else if (state == AppLifecycleState.resumed) {
+      ref.read(localDayProvider.notifier).refresh();
       if (_privacyShield && mounted) {
         setState(() => _privacyShield = false);
       }

@@ -11,7 +11,9 @@ import '../pacing/pacing_logic.dart';
 import 'morning_checkin_logic.dart';
 
 final todayMorningCheckInProvider = StreamProvider<MorningCheckIn?>((ref) {
-  return ref.watch(databaseProvider).watchTodayMorningCheckIn(DateTime.now());
+  return ref
+      .watch(databaseProvider)
+      .watchTodayMorningCheckIn(ref.watch(localDayProvider));
 });
 
 final recentMorningCheckInsProvider =

@@ -146,6 +146,8 @@ class InteractivePetStageState extends State<InteractivePetStage>
     super.dispose();
   }
 
+  PetIdleAction _readIdleAction() => _idleAction;
+
   void _scheduleNextIdleAction() {
     _idleSchedulerTimer?.cancel();
     if (!mounted) return;
@@ -450,40 +452,36 @@ class InteractivePetStageState extends State<InteractivePetStage>
                         alignment: Alignment.center,
                         children: [
                           RepaintBoundary(
-                            child: AnimatedBuilder(
-                              animation: _stageAnimation,
-                              builder: (context, _) {
-                                return Transform(
-                                  alignment: Alignment.center,
-                                  transform: Matrix4.identity()
-                                    ..setEntry(3, 2, 0.002)
-                                    ..rotateX(_tiltX)
-                                    ..rotateY(_tiltY),
-                                  child: CustomPaint(
-                                    size: Size(width, height),
-                                    painter: PetCartoonPainter(
-                                      species: widget.species,
-                                      colorTheme: widget.colorTheme,
-                                      hat: widget.hat,
-                                      glasses: widget.glasses,
-                                      neckAccessory: widget.neckAccessory,
-                                      backdrop: widget.backdrop,
-                                      idleT: _idleController.value,
-                                      actionT: _actionController.value,
-                                      idleAction: _idleAction,
-                                      idleActionT: _idleActionController.value,
-                                      isNapping: !widget.canFeed,
-                                      reaction: _reaction,
-                                      isTreatHovering: _isTreatHovering,
-                                      flareMode: widget.flareMode,
-                                      happiness: widget.happiness,
-                                      lookOffset: _lookOffset,
-                                      tiltY: _tiltY,
-                                      particles: _particles,
-                                    ),
-                                  ),
-                                );
-                              },
+                            child: Transform(
+                              alignment: Alignment.center,
+                              transform: Matrix4.identity()
+                                ..setEntry(3, 2, 0.002)
+                                ..rotateX(_tiltX)
+                                ..rotateY(_tiltY),
+                              child: CustomPaint(
+                                size: Size(width, height),
+                                painter: PetCartoonPainter(
+                                  species: widget.species,
+                                  colorTheme: widget.colorTheme,
+                                  hat: widget.hat,
+                                  glasses: widget.glasses,
+                                  neckAccessory: widget.neckAccessory,
+                                  backdrop: widget.backdrop,
+                                  repaint: _stageAnimation,
+                                  idleAnimation: _idleController,
+                                  actionAnimation: _actionController,
+                                  idleActionAnimation: _idleActionController,
+                                  readIdleAction: _readIdleAction,
+                                  isNapping: !widget.canFeed,
+                                  reaction: _reaction,
+                                  isTreatHovering: _isTreatHovering,
+                                  flareMode: widget.flareMode,
+                                  happiness: widget.happiness,
+                                  lookOffset: _lookOffset,
+                                  tiltY: _tiltY,
+                                  particles: _particles,
+                                ),
+                              ),
                             ),
                           ),
                           Positioned(

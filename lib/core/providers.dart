@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'database/app_database.dart';
@@ -49,3 +51,34 @@ final isUnlockedProvider = NotifierProvider<UnlockedNotifier, bool>(
 final profileStreamProvider = StreamProvider<HealthProfile>((ref) {
   return ref.watch(databaseProvider).watchProfile();
 });
+
+/// The current calendar day on this device, refreshed at midnight and on resume.
+final localDayProvider = NotifierProvider<LocalDayNotifier, DateTime>(
+  LocalDayNotifier.new,
+);
+
+class LocalDayNotifier extends Notifier<DateTime> {
+  LocalDayNotifier({DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+  Timer? _midnight;
+
+  @override
+  DateTime build() {
+    ref.onDispose(() => _midnight?.cancel());
+    return _scheduleMidnight();
+  }
+
+  void refresh() {
+    final day = _scheduleMidnight();
+    if (state != day) state = day;
+  }
+
+  DateTime _scheduleMidnight() {
+    final now = _now();
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    _midnight?.cancel();
+    _midnight = Timer(tomorrow.difference(now), refresh);
+    return DateTime(now.year, now.month, now.day);
+  }
+}
