@@ -1,6 +1,6 @@
 # AGENTS.md — MS Companion
 
-Instructions and architectural invariants for coding agents working in `/Users/i4/Documents/ms_companion`.
+Instructions and architectural invariants for coding agents working in this repository (`ms_companion`).
 
 > **Mandatory:** Read [CHANGELOG.md](CHANGELOG.md) before starting any task to stay aligned with recent changes, and record notable additions, refactors, fixes, or security updates under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) as part of your work.
 
@@ -20,7 +20,7 @@ Every change must preserve three core product principles:
 
 ## 3. Essential Commands
 
-Run commands inside `/Users/i4/Documents/ms_companion`:
+Run commands from the repository root:
 
 ```sh
 # Install / update dependencies
