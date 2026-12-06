@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
-import '../../core/security/vault_crypto_service.dart';
+import '../../core/security/health_file_storage.dart';
 import '../../core/theme/ui_components.dart';
 import 'report_service.dart';
 
@@ -231,7 +230,6 @@ class _ReportsAndSettingsScreenState
 
   Future<void> _exportPdf() async {
     setState(() => _busy = true);
-    File? tempFile;
     try {
       final db = ref.read(databaseProvider);
       final snap = await db.fetchVisitPrepSnapshot();
@@ -247,33 +245,36 @@ class _ReportsAndSettingsScreenState
         mfisCheckIns: snap.mfisCheckIns,
         moodScreenings: snap.moodScreenings,
       );
-      tempFile = await ReportService.writeTempFile(
-          'ms_neurologist_visit_prep.pdf', bytes);
-      await SharePlus.instance
-          .share(ShareParams(files: [XFile(tempFile.path)]));
+      final files = await HealthFileStorage.open();
+      await files.share(
+        filename: 'ms_neurologist_visit_prep.pdf',
+        prepare: (file) => file.writeAsBytes(bytes, flush: true),
+        deliver: (file) async {
+          if (!mounted) return const ShareResult('', ShareResultStatus.dismissed);
+          return SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+        },
+      );
     } finally {
-      if (tempFile != null) {
-        await VaultCryptoService.secureDeleteFile(tempFile);
-      }
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _exportCsv() async {
     setState(() => _busy = true);
-    File? tempFile;
     try {
       final db = ref.read(databaseProvider);
       final checkIns = await db.getRecentCheckIns(limit: 365);
       final csvText = ReportService.buildCheckInsCsv(checkIns);
-      tempFile = await ReportService.writeTempFile(
-          'ms_symptom_history.csv', utf8.encode(csvText));
-      await SharePlus.instance
-          .share(ShareParams(files: [XFile(tempFile.path)]));
+      final files = await HealthFileStorage.open();
+      await files.share(
+        filename: 'ms_symptom_history.csv',
+        prepare: (file) => file.writeAsBytes(utf8.encode(csvText), flush: true),
+        deliver: (file) async {
+          if (!mounted) return const ShareResult('', ShareResultStatus.dismissed);
+          return SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+        },
+      );
     } finally {
-      if (tempFile != null) {
-        await VaultCryptoService.secureDeleteFile(tempFile);
-      }
       if (mounted) setState(() => _busy = false);
     }
   }

@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:csv/csv.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/database/app_database.dart';
@@ -202,12 +199,5 @@ class ReportService {
           ]),
     ];
     return const ListToCsvConverter().convert(rows);
-  }
-
-  /// Writes bytes to a temporary file for sharing via share_plus.
-  static Future<File> writeTempFile(String filename, List<int> bytes) async {
-    final dir = await getTemporaryDirectory();
-    final file = File(p.join(dir.path, filename));
-    return file.writeAsBytes(bytes, flush: true);
   }
 }

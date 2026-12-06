@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,11 +7,13 @@ import 'app.dart';
 import 'core/database/app_database.dart';
 import 'core/notifications/notification_service.dart';
 import 'core/providers.dart';
+import 'core/security/health_file_storage.dart';
 import 'core/security/security_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  final files = await _cleanHealthFileCache();
   final security = SecurityService();
   final db = await security.openDatabase(
     open: AppDatabase.openEncrypted,
@@ -17,8 +21,23 @@ Future<void> main() async {
   );
   final lockEnabled = await security.isLockEnabled();
 
+  if (Platform.isIOS && files != null) {
+    final documents = await db.watchVaultDocuments().first;
+    await files.cleanupKnownIosPickerCopies(documents.map((doc) => doc.title));
+  }
+
   final notifications = NotificationService();
   await notifications.init();
+  try {
+    final medications = await db.getAllMedications();
+    await notifications.refreshMedicationNotificationPrivacy({
+      for (final item in medications)
+        if (item.isActive && item.nextDueAt != null) item.id: item.nextDueAt!,
+    });
+  } catch (_) {
+    // The platform may temporarily reject notification queries or scheduling.
+    // Retry the cleanup at the next cold start without blocking the journal.
+  }
 
   runApp(
     ProviderScope(
@@ -31,6 +50,17 @@ Future<void> main() async {
       child: const _AppBootstrap(),
     ),
   );
+}
+
+Future<HealthFileStorage?> _cleanHealthFileCache() async {
+  try {
+    final files = await HealthFileStorage.open();
+    await files.cleanupAfterRestart();
+    return files;
+  } catch (_) {
+    // The cache can be temporarily unavailable. Retry on next launch.
+    return null;
+  }
 }
 
 class _AppBootstrap extends ConsumerStatefulWidget {

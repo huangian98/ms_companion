@@ -394,8 +394,6 @@ class MedicationsScreen extends ConsumerWidget {
                       .read(notificationServiceProvider)
                       .scheduleMedicationReminder(
                         id: medId,
-                        title: 'Medication Due: $name',
-                        body: dosageText,
                         scheduledAt: nextDue,
                       );
                 } else {
@@ -608,11 +606,7 @@ class _MedicationCardState extends ConsumerState<_MedicationCard> {
           );
         }
         try {
-          await notifications.showRefillAlert(
-            medId: medicationId,
-            medName: saved.name,
-            remaining: saved.remainingAmount!,
-          );
+          await notifications.showRefillAlert(medId: medicationId);
         } catch (_) {
           // The in-app refill notice still applies if notifications are unavailable.
         }
@@ -641,8 +635,6 @@ class _MedicationCardState extends ConsumerState<_MedicationCard> {
       } else {
         await notifications.scheduleMedicationReminder(
           id: medicationId,
-          title: 'Medication Due: ${current.name}',
-          body: current.dosage,
           scheduledAt: due,
         );
       }

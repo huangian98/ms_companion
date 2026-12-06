@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/database/app_database.dart';
 import '../../core/layout/foldable_layout.dart';
 import '../../core/providers.dart';
+import '../../core/security/health_file_storage.dart';
 import '../../core/security/vault_crypto_service.dart';
 import '../../core/theme/ui_components.dart';
 
@@ -437,7 +438,6 @@ class _DocumentsTab extends ConsumerWidget {
     WidgetRef ref,
     VaultDocument doc,
   ) async {
-    File? tempFile;
     try {
       final file = File(doc.localPath);
       if (!await file.exists()) {
@@ -448,46 +448,50 @@ class _DocumentsTab extends ConsumerWidget {
         }
         return;
       }
+      if (!context.mounted) return;
       final keyBytes =
           await ref.read(securityServiceProvider).getOrCreateVaultKeyBytes();
-      final tmpDir = await getTemporaryDirectory();
-      final safeName = p.basename(doc.title).replaceAll(RegExp(r'[^\w.\-]'), '_');
-      tempFile = File(
-        p.join(tmpDir.path, '${DateTime.now().millisecondsSinceEpoch}_$safeName'),
+      final files = await HealthFileStorage.open();
+      await files.share(
+        filename: doc.title,
+        prepare: (destination) => VaultCryptoService.decryptToFile(
+          file: file,
+          destination: destination,
+          masterKeyBytes: keyBytes,
+        ),
+        deliver: (sharedFile) async {
+          if (!context.mounted) {
+            return const ShareResult('', ShareResultStatus.dismissed);
+          }
+          return SharePlus.instance.share(
+            ShareParams(files: [XFile(sharedFile.path)]),
+          );
+        },
       );
-      await VaultCryptoService.decryptToFile(
-        file: file,
-        destination: tempFile,
-        masterKeyBytes: keyBytes,
-      );
-      await SharePlus.instance
-          .share(ShareParams(files: [XFile(tempFile.path)]));
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open the Vault document.')),
         );
       }
-    } finally {
-      if (tempFile != null) {
-        await VaultCryptoService.secureDeleteFile(tempFile);
-      }
     }
   }
 
   Future<void> _pickAndSaveDocument(BuildContext context, WidgetRef ref) async {
+    final files = await HealthFileStorage.open();
+    if (!context.mounted) return;
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
     );
     if (result == null || result.files.single.path == null) return;
 
-    if (!context.mounted) return;
-    final database = ref.read(databaseProvider);
-    final security = ref.read(securityServiceProvider);
     final src = File(result.files.single.path!);
     File? destination;
     try {
+      if (!context.mounted) return;
+      final database = ref.read(databaseProvider);
+      final security = ref.read(securityServiceProvider);
       final appDir = await getApplicationDocumentsDirectory();
       final vaultDir = Directory(p.join(appDir.path, 'vault_docs'));
       final keyBytes = await security.getOrCreateVaultKeyBytes();
@@ -516,6 +520,8 @@ class _DocumentsTab extends ConsumerWidget {
           context,
         ).showSnackBar(SnackBar(content: Text(message)));
       }
+    } finally {
+      await files.removePickerCopy(src);
     }
   }
 }
