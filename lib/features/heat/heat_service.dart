@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 
 import '../../core/database/app_database.dart';
+import '../../core/format/app_date_formats.dart';
 
 class GeocodedCity {
   const GeocodedCity({
@@ -47,6 +49,30 @@ class GeocodedCity {
   }
 }
 
+class HeatForecastDay {
+  const HeatForecastDay({
+    required this.date,
+    required this.maxTempC,
+    required this.maxApparentTempC,
+    required this.isHighHeat,
+    required this.reason,
+    required this.daysAhead,
+  });
+
+  final DateTime date;
+  final double maxTempC;
+  final double maxApparentTempC;
+  final bool isHighHeat;
+  final String reason;
+  final int daysAhead;
+
+  String get shortLabel =>
+      daysAhead == 1 ? 'Tmrw' : AppDateFormats.e.format(date);
+
+  String get fullLabel =>
+      daysAhead == 1 ? 'Tomorrow' : AppDateFormats.eMMMd.format(date);
+}
+
 class HeatWeatherSnapshot {
   const HeatWeatherSnapshot({
     required this.tempC,
@@ -56,6 +82,7 @@ class HeatWeatherSnapshot {
     required this.isWarning,
     required this.reason,
     this.locationLabel = '',
+    this.upcomingDays = const [],
   });
 
   final double tempC;
@@ -65,6 +92,15 @@ class HeatWeatherSnapshot {
   final bool isWarning;
   final String reason;
   final String locationLabel;
+  final List<HeatForecastDay> upcomingDays;
+
+  List<HeatForecastDay> get upcomingHighHeatDays =>
+      upcomingDays.where((d) => d.isHighHeat).toList();
+
+  bool get hasAdvanceHeatWarning => upcomingHighHeatDays.isNotEmpty;
+
+  HeatForecastDay? get nextHighHeatDay =>
+      upcomingHighHeatDays.isEmpty ? null : upcomingHighHeatDays.first;
 
   static String formatTemp(double c, String unit) {
     if (unit == 'F') {
@@ -72,6 +108,31 @@ class HeatWeatherSnapshot {
       return '${f.toStringAsFixed(1)}°F';
     }
     return '${c.toStringAsFixed(1)}°C';
+  }
+
+  static String formatWholeTemp(double c, String unit) {
+    if (unit == 'F') {
+      final f = (c * 9 / 5) + 32;
+      return '${f.round()}°F';
+    }
+    return '${c.round()}°C';
+  }
+
+  /// Summarizes upcoming high-heat days in the next 5 days for alerts and banners.
+  String buildAdvanceWarningSummary(String unit) {
+    final hot = upcomingHighHeatDays;
+    if (hot.isEmpty) return '';
+    final first = hot.first;
+    if (hot.length == 1) {
+      return 'High heat forecast ${first.fullLabel} (${formatTemp(first.maxTempC, unit)}) — plan cooling & lighter pacing ahead.';
+    }
+    var peak = first;
+    for (final day in hot.skip(1)) {
+      if (day.maxTempC > peak.maxTempC) peak = day;
+    }
+    return 'High heat forecast on ${hot.length} of the next ${upcomingDays.length} days '
+        '(starting ${first.fullLabel} at ${formatTemp(first.maxTempC, unit)}; '
+        'peak ${peak.fullLabel} at ${formatTemp(peak.maxTempC, unit)}).';
   }
 }
 
@@ -145,6 +206,53 @@ class HeatService {
     'Pace demanding tasks for cooler morning or evening hours.',
   ];
 
+  /// Evaluates daily forecast arrays (index 0 = today) across up to [maxAdvanceDays] ahead.
+  static List<HeatForecastDay> evaluateUpcomingDays({
+    List<String> dates = const [],
+    required List<double> maxTempsC,
+    List<double> maxApparentTempsC = const [],
+    required double tempThresholdC,
+    required double apparentThresholdC,
+    int maxAdvanceDays = 5,
+    DateTime? referenceNow,
+  }) {
+    if (maxTempsC.length <= 1 || maxAdvanceDays <= 0) return const [];
+    final baseNow = referenceNow ?? DateTime.now();
+    final limit = math.min(maxAdvanceDays, maxTempsC.length - 1);
+    final result = <HeatForecastDay>[];
+
+    for (var i = 1; i <= limit; i++) {
+      final maxTemp = maxTempsC[i];
+      final apparentMax =
+          i < maxApparentTempsC.length ? maxApparentTempsC[i] : maxTemp;
+      final parsedDate = i < dates.length ? DateTime.tryParse(dates[i]) : null;
+      final dayDate = parsedDate ??
+          DateTime(baseNow.year, baseNow.month, baseNow.day)
+              .add(Duration(days: i));
+
+      final tempOver = maxTemp >= tempThresholdC;
+      final apparentOver = apparentMax >= apparentThresholdC;
+      final isHot = tempOver || apparentOver;
+      final reason = tempOver
+          ? 'Peak ${maxTemp.toStringAsFixed(1)}°C reaches limit'
+          : apparentOver
+              ? 'Feels-like ${apparentMax.toStringAsFixed(1)}°C reaches limit'
+              : 'Comfortable';
+
+      result.add(
+        HeatForecastDay(
+          date: dayDate,
+          maxTempC: maxTemp,
+          maxApparentTempC: apparentMax,
+          isHighHeat: isHot,
+          reason: reason,
+          daysAhead: i,
+        ),
+      );
+    }
+    return result;
+  }
+
   /// Evaluates weather data against user thresholds (pure logic for easy testing).
   static HeatWeatherSnapshot evaluate({
     required double tempC,
@@ -154,6 +262,7 @@ class HeatService {
     required double tempThresholdC,
     required double apparentThresholdC,
     String locationLabel = '',
+    List<HeatForecastDay> upcomingDays = const [],
   }) {
     final reasons = <String>[];
     if (tempC >= tempThresholdC) {
@@ -178,11 +287,12 @@ class HeatService {
           ? 'Conditions are within your comfortable range.'
           : reasons.join(' • '),
       locationLabel: locationLabel,
+      upcomingDays: upcomingDays,
     );
   }
 
-  /// Fetches current weather from Open-Meteo (keyless). Uses GPS if enabled
-  /// & permitted; otherwise uses saved fallback coordinates.
+  /// Fetches current weather & 5-day advance forecast from Open-Meteo (keyless).
+  /// Uses GPS if enabled & permitted; otherwise uses saved fallback coordinates.
   Future<HeatWeatherSnapshot> fetchCurrentWeather(HeatSetting settings) async {
     double lat = settings.savedLat;
     double lon = settings.savedLon;
@@ -216,9 +326,9 @@ class HeatService {
       '?latitude=$lat&longitude=$lon'
       '&current=temperature_2m,relative_humidity_2m,apparent_temperature'
       '&hourly=temperature_2m'
-      '&daily=temperature_2m_max'
+      '&daily=temperature_2m_max,apparent_temperature_max'
       '&timezone=auto'
-      '&forecast_days=1',
+      '&forecast_days=6',
     );
 
     final response = await _client.get(uri).timeout(const Duration(seconds: 8));
@@ -235,11 +345,21 @@ class HeatService {
             .toList() ??
         const <double>[];
     final daily = json['daily'] as Map<String, dynamic>?;
+    final dailyDates = (daily?['time'] as List<dynamic>?)
+            ?.whereType<String>()
+            .toList() ??
+        const <String>[];
     final dailyMaxTemps = (daily?['temperature_2m_max'] as List<dynamic>?)
             ?.whereType<num>()
             .map((e) => e.toDouble())
             .toList() ??
         const <double>[];
+    final dailyMaxApparent =
+        (daily?['apparent_temperature_max'] as List<dynamic>?)
+                ?.whereType<num>()
+                .map((e) => e.toDouble())
+                .toList() ??
+            const <double>[];
 
     final tempC = (current['temperature_2m'] as num).toDouble();
     final apparentC = (current['apparent_temperature'] as num).toDouble();
@@ -249,6 +369,14 @@ class HeatService {
         : hourlyTemps.isEmpty
             ? tempC
             : hourlyTemps.reduce((a, b) => a > b ? a : b);
+
+    final upcomingDays = evaluateUpcomingDays(
+      dates: dailyDates,
+      maxTempsC: dailyMaxTemps,
+      maxApparentTempsC: dailyMaxApparent,
+      tempThresholdC: settings.tempThresholdC,
+      apparentThresholdC: settings.apparentTempThresholdC,
+    );
 
     final locationLabel = usedGps
         ? 'Current GPS (${lat.toStringAsFixed(2)}, ${lon.toStringAsFixed(2)})'
@@ -262,6 +390,7 @@ class HeatService {
       tempThresholdC: settings.tempThresholdC,
       apparentThresholdC: settings.apparentTempThresholdC,
       locationLabel: locationLabel,
+      upcomingDays: upcomingDays,
     );
   }
 }

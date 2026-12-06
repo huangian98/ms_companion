@@ -43,13 +43,14 @@ class NotificationService {
     );
   }
 
-  Future<void> showHeatAlert({
+  Future<void> _showHeatNotification({
+    required int id,
     required String title,
     required String body,
   }) async {
     if (!_initialized) return;
     await _plugin.show(
-      id: 9001,
+      id: id,
       title: title,
       body: body,
       notificationDetails: _buildDetails(
@@ -58,6 +59,20 @@ class NotificationService {
         "Alerts for Uhthoff's phenomenon heat thresholds",
       ),
     );
+  }
+
+  Future<void> showHeatAlert({
+    required String title,
+    required String body,
+  }) {
+    return _showHeatNotification(id: 9001, title: title, body: body);
+  }
+
+  Future<void> showAdvanceHeatAlert({
+    required String title,
+    required String body,
+  }) {
+    return _showHeatNotification(id: 9002, title: title, body: body);
   }
 
   Future<void> scheduleMedicationReminder({

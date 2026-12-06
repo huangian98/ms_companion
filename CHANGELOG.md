@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **5-Day Advance Heat Warnings:** Extended Open-Meteo weather checks (`forecast_days=6`) to flag upcoming high-heat days up to 5 days ahead (`HeatForecastDay`, `HeatService.evaluateUpcomingDays`), surface an advance warning pill/summary and 5-day outlook strip inside `HeatBanner`, and send separate advance heat notifications (`NotificationService.showAdvanceHeatAlert`).
 - **Agent UI Style Guide:** Documented Normal (`AppTheme.light()`) and Low-Spoon / Flare (`AppTheme.lowSpoonHighContrast()`) design tokens, tap-target rules, and shared UI primitives in `AGENTS.md`.
 
 ### Changed

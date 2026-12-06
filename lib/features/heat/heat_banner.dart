@@ -14,13 +14,22 @@ final heatServiceProvider = Provider<HeatService>((ref) {
 });
 
 final currentHeatProvider = FutureProvider<HeatWeatherSnapshot>((ref) async {
-  final settings = await ref.watch(databaseProvider).getHeatSettings();
+  final db = ref.watch(databaseProvider);
+  final settings = await db.getHeatSettings();
   final snapshot = await ref.read(heatServiceProvider).fetchCurrentWeather(settings);
-  if (settings.alertsEnabled && snapshot.isWarning) {
-    await ref.read(notificationServiceProvider).showHeatAlert(
-          title: "Heat Warning (Uhthoff's Alert)",
-          body: snapshot.reason,
-        );
+  if (settings.alertsEnabled) {
+    if (snapshot.isWarning) {
+      await ref.read(notificationServiceProvider).showHeatAlert(
+            title: "Heat Warning (Uhthoff's Alert)",
+            body: snapshot.reason,
+          );
+    } else if (snapshot.hasAdvanceHeatWarning) {
+      final profile = await db.getProfile();
+      await ref.read(notificationServiceProvider).showAdvanceHeatAlert(
+            title: 'Advance Heat Warning (Next 5 Days)',
+            body: snapshot.buildAdvanceWarningSummary(profile.tempUnit),
+          );
+    }
   }
   return snapshot;
 });
@@ -54,25 +63,39 @@ class HeatBanner extends ConsumerWidget {
       ),
       data: (snap) {
         final isWarn = snap.isWarning;
+        final hasAdvanceWarn = snap.hasAdvanceHeatWarning;
         final scheme = Theme.of(context).colorScheme;
         final bgColor = isWarn
             ? scheme.errorContainer
-            : scheme.primaryContainer.withValues(alpha: 0.42);
-        final fgColor = isWarn ? scheme.onErrorContainer : scheme.onSurface;
+            : hasAdvanceWarn
+                ? scheme.secondaryContainer.withValues(alpha: 0.72)
+                : scheme.primaryContainer.withValues(alpha: 0.42);
+        final fgColor = isWarn
+            ? scheme.onErrorContainer
+            : hasAdvanceWarn
+                ? scheme.onSecondaryContainer
+                : scheme.onSurface;
         final badgeBg = isWarn
             ? scheme.error.withValues(alpha: 0.16)
-            : scheme.primary.withValues(alpha: 0.14);
-        final badgeFg = isWarn ? scheme.onErrorContainer : scheme.primary;
+            : hasAdvanceWarn
+                ? scheme.secondary.withValues(alpha: 0.18)
+                : scheme.primary.withValues(alpha: 0.14);
+        final badgeFg = isWarn
+            ? scheme.onErrorContainer
+            : hasAdvanceWarn
+                ? scheme.onSecondaryContainer
+                : scheme.primary;
+        final borderColor = isWarn
+            ? scheme.error.withValues(alpha: 0.5)
+            : hasAdvanceWarn
+                ? scheme.secondary.withValues(alpha: 0.55)
+                : scheme.primary.withValues(alpha: 0.25);
 
         return Card(
           color: bgColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: isWarn
-                  ? scheme.error.withValues(alpha: 0.5)
-                  : scheme.primary.withValues(alpha: 0.25),
-            ),
+            side: BorderSide(color: borderColor),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -84,7 +107,9 @@ class HeatBanner extends ConsumerWidget {
                     IconBadge(
                       icon: isWarn
                           ? Icons.warning_amber_rounded
-                          : Icons.wb_sunny_outlined,
+                          : hasAdvanceWarn
+                              ? Icons.event_note_outlined
+                              : Icons.wb_sunny_outlined,
                       size: 36,
                       iconSize: 19,
                       borderRadius: 10,
@@ -140,7 +165,15 @@ class HeatBanner extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(snap.reason, style: TextStyle(color: fgColor)),
-                if (isWarn) ...[
+                if (snap.upcomingDays.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _FiveDayHeatOutlook(
+                    snapshot: snap,
+                    unit: unit,
+                    foregroundColor: fgColor,
+                  ),
+                ],
+                if (isWarn || hasAdvanceWarn) ...[
                   const SizedBox(height: 8),
                   TextButton.icon(
                     onPressed: () => _showCoolingTips(context),
@@ -188,6 +221,129 @@ class HeatBanner extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (_) => _HeatSettingsDialog(initialSettings: settings),
+    );
+  }
+}
+
+class _FiveDayHeatOutlook extends StatelessWidget {
+  const _FiveDayHeatOutlook({
+    required this.snapshot,
+    required this.unit,
+    required this.foregroundColor,
+  });
+
+  final HeatWeatherSnapshot snapshot;
+  final String unit;
+  final Color foregroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final days = snapshot.upcomingDays;
+    final hotCount = snapshot.upcomingHighHeatDays.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (snapshot.hasAdvanceHeatWarning) ...[
+          MetricPill(
+            icon: Icons.calendar_today_outlined,
+            label: '$hotCount hot day(s) in next ${days.length}d',
+            backgroundColor: scheme.errorContainer,
+            foregroundColor: scheme.onErrorContainer,
+            borderColor: scheme.error.withValues(alpha: 0.4),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            snapshot.buildAdvanceWarningSummary(unit),
+            style: textTheme.bodySmall?.copyWith(
+              color: foregroundColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ] else
+          Text(
+            '5-Day Heat Outlook • All comfortable',
+            style: textTheme.labelMedium?.copyWith(color: foregroundColor),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < days.length; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(right: i == days.length - 1 ? 0 : 6),
+                  child: _ForecastDayTile(day: days[i], unit: unit),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ForecastDayTile extends StatelessWidget {
+  const _ForecastDayTile({
+    required this.day,
+    required this.unit,
+  });
+
+  final HeatForecastDay day;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isHot = day.isHighHeat;
+    final fg = isHot ? scheme.onErrorContainer : scheme.onSurface;
+    final bg = isHot
+        ? scheme.errorContainer
+        : scheme.surface.withValues(alpha: 0.72);
+    final border = isHot
+        ? scheme.error.withValues(alpha: 0.65)
+        : scheme.outlineVariant.withValues(alpha: 0.5);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            day.shortLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Icon(
+            isHot
+                ? Icons.local_fire_department_outlined
+                : Icons.check_circle_outline,
+            size: 15,
+            color: fg,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            HeatWeatherSnapshot.formatWholeTemp(day.maxTempC, unit),
+            maxLines: 1,
+            style: textTheme.labelSmall?.copyWith(
+              color: fg,
+              fontWeight: isHot ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

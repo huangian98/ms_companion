@@ -10,4 +10,6 @@ class AppDateFormats {
   static final DateFormat mMMd = DateFormat.MMMd();
   static final DateFormat mMMdJm = DateFormat.MMMd().add_jm();
   static final DateFormat md = DateFormat.Md();
+  static final DateFormat e = DateFormat.E();
+  static final DateFormat eMMMd = DateFormat('E, MMM d');
 }
